@@ -2386,7 +2386,9 @@ export function LabHub(_ref175) {
       style: {
         borderBottom: '1px solid var(--line)'
       }
-    }, c);
+    }, c || React.createElement("span", {
+      className: "sr-only"
+    }, "Open"));
   }))), React.createElement("tbody", null, LAB_SIMS.map(function (s) {
     return React.createElement("tr", {
       key: s.id,

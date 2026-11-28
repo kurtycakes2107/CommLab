@@ -83,6 +83,9 @@ export function ModPanel(_ref23) {
     className: "lab mb-1 g"
   }, s.mode === 'AM' ? 'AM envelope summary' : 'Bessel sideband table'), React.createElement("div", {
     className: "inset p-3 mono text-[12.5px] overflow-auto",
+    tabIndex: 0,
+    role: "region",
+    "aria-label": s.mode === 'AM' ? 'AM envelope summary' : 'Bessel sideband table',
     style: {
       height: 250
     }
