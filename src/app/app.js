@@ -1727,6 +1727,11 @@ export function App() {
       } catch (x) {}
     }
   }, [cur]);
+  useEffect(function () {
+    // a single-page app has to keep the document title in step with the view (WCAG 2.4.2)
+    var m = NV.mod(cur);
+    document.title = m ? m.name + ' \u2013 ' + BR.NAME : BR.TITLE;
+  }, [cur]);
   var closeDrawer = function closeDrawer() {
     setDrawer(false);
     var b = mbtn.current;
@@ -1821,7 +1826,19 @@ export function App() {
       maxWidth: 1480,
       margin: '0 auto'
     }
-  }, React.createElement("header", {
+  }, React.createElement("a", {
+    href: "#main",
+    className: "skip-link",
+    onClick: function onClick(e) {
+      // the page uses #hash for routing, so the link must not change the hash
+      e.preventDefault();
+      var m = document.getElementById('main');
+      if (m) {
+        m.setAttribute('tabindex', '-1');
+        m.focus();
+      }
+    }
+  }, "Skip to content"), React.createElement("header", {
     ref: hdr,
     className: "sticky z-20 mb-4 py-2",
     style: {

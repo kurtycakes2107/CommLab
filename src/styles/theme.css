@@ -100,3 +100,8 @@ h1,h2,h3{letter-spacing:.02em!important}
 .boot-tag{color:var(--cyan);font-weight:500;font-size:13px;letter-spacing:.04em}
 @keyframes bootw{0%{stroke-dashoffset:100}60%,100%{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.boot-mark .w{animation:none;stroke-dashoffset:0}}
+
+/* Skip link: first tab stop, visible only while it has focus */
+.skip-link{position:absolute;left:8px;top:-60px;z-index:100;padding:8px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--cyan);border-radius:8px;text-decoration:none;font-weight:500}
+.skip-link:focus{top:8px}
+#main:focus{outline:none}
