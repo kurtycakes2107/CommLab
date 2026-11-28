@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm run build:single",
+    "build": "vite build && npm run build:single && node tools/assemble.mjs",
     "build:site": "vite build",
     "build:single": "cross-env COMMSLAB_SINGLE=1 vite build",
     "preview": "vite preview",

@@ -562,7 +562,9 @@ export function syOfflineHtml() {
     mt = els.filter(function (e) {
       return e.tagName === 'META' || e.tagName === 'LINK';
     });
-  if (!sc.length) return null;
+  if (!sc.some(function (e) {
+    return e.type === 'module' && e.textContent;
+  })) return null; // multi-file build: the code is not inline, see syOfflineFetch
   return '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>' + BR.NAME + ' (offline copy)</title>\n' + mt.map(function (e) {
     return e.outerHTML;
   }).join('\n') + '\n' + st.map(function (e) {
@@ -570,6 +572,18 @@ export function syOfflineHtml() {
   }).join('\n') + '\n</head><body>\n<div id="root"></div>\n' + sc.map(function (e) {
     return e.outerHTML;
   }).join('\n') + '\n</body></html>\n';
+}
+// The multi-file site cannot re-serialise itself (its code lives in separate files), so it ships the single-file build
+// next to index.html as commslab-offline.html (see tools/assemble.mjs) and the offline copy is that file.
+export async function syOfflineFetch() {
+  try {
+    var r = await fetch(new URL('commslab-offline.html', document.baseURI), { cache: 'no-cache' });
+    if (!r.ok) return null;
+    var t = await r.text();
+    return t.indexOf('<div id="root">') >= 0 ? t : null;
+  } catch (e) {
+    return null;
+  }
 }
 export function sySaveFile(_x15, _x16, _x17) {
   return _sySaveFile.apply(this, arguments);
@@ -670,54 +684,34 @@ export function OfflineBox() {
     busy = _useState330[0],
     setBusy = _useState330[1];
   var can = useMemo(function () {
-    return !!document.querySelector('script[data-keep]');
+    return !!document.querySelector('script[data-keep][type="module"]') || /^https?:$/.test(window.location.protocol);
   }, []);
   var online = typeof navigator !== 'undefined' && navigator.onLine === false ? 'This device looks offline right now.' : '';
-  var save = function () {
-    var _ref263 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee() {
-      var h, r;
-      return _regeneratorRuntime().wrap(function _callee$(_context) {
-        while (1) switch (_context.prev = _context.next) {
-          case 0:
-            setBusy(true);
-            setMsg(null);
-            h = syOfflineHtml();
-            if (h) {
-              _context.next = 7;
-              break;
-            }
-            setMsg({
-              ok: false,
-              t: 'This build of the page does not carry its own libraries, so it cannot make an offline copy.'
-            });
-            setBusy(false);
-            return _context.abrupt("return");
-          case 7:
-            _context.next = 9;
-            return sySaveFile('commslab-offline.html', h, 'text/html');
-          case 9:
-            r = _context.sent;
-            setMsg(r.ok ? {
-              ok: true,
-              t: 'Offered the file (' + SY.kb(h.length) + '). Open it in a browser: it needs no internet.'
-            } : r.declined ? {
-              ok: false,
-              t: 'Not saved.'
-            } : {
-              ok: false,
-              t: 'This view could not save the file. Open the page in a normal browser tab and try again.'
-            });
-            setBusy(false);
-          case 12:
-          case "end":
-            return _context.stop();
-        }
-      }, _callee);
-    }));
-    return function save() {
-      return _ref263.apply(this, arguments);
-    };
-  }();
+  var save = async function save() {
+    setBusy(true);
+    setMsg(null);
+    var h = syOfflineHtml() || (await syOfflineFetch());
+    if (!h) {
+      setMsg({
+        ok: false,
+        t: 'This build of the page does not carry its own libraries, so it cannot make an offline copy.'
+      });
+      setBusy(false);
+      return;
+    }
+    var r = await sySaveFile('commslab-offline.html', h, 'text/html');
+    setMsg(r.ok ? {
+      ok: true,
+      t: 'Offered the file (' + SY.kb(h.length) + '). Open it in a browser: it needs no internet.'
+    } : r.declined ? {
+      ok: false,
+      t: 'Not saved.'
+    } : {
+      ok: false,
+      t: 'This view could not save the file. Open the page in a normal browser tab and try again.'
+    });
+    setBusy(false);
+  };
   return React.createElement(Box, {
     title: "Use it without internet"
   }, React.createElement("div", {

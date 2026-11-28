@@ -181,6 +181,10 @@ for (const st of live) {
     for (const n of r.names) { nm.get(tm).add(n); exportsOf.get(tm).add(n); }
   }
 }
+if (fs.existsSync(outDir) && fs.readdirSync(outDir).length && !process.argv.includes('--force')) {
+  console.error(`${outDir} already exists. The source in src/ has been edited by hand since the split: re-running would overwrite it. Pass --force only to regenerate into a scratch directory.`);
+  process.exit(1);
+}
 fs.rmSync(outDir, { recursive: true, force: true });
 const sizes = [];
 for (const m of modules) {
