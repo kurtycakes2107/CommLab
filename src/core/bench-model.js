@@ -1,0 +1,230 @@
+// Live-bench models: bands, superheterodyne, AM, FM, digital constellations, BER theory, link budget
+// Recovered from CommsLab v34 (main script lines 114-338).
+import { KB, Q, R50, T0, besselJ, fromDB, toDB } from './units.js';
+import { _toConsumableArray } from './helpers.js';
+
+export var BANDS = {
+  AM: {
+    label: 'AM BC',
+    min: 0.54,
+    max: 1.7,
+    IF: 0.455,
+    ifBw: 0.010,
+    step: 0.001,
+    def: 1.010
+  },
+  FM: {
+    label: 'FM BC',
+    min: 88,
+    max: 108,
+    IF: 10.7,
+    ifBw: 0.2,
+    step: 0.1,
+    def: 98.1
+  },
+  SW: {
+    label: 'HF / SW',
+    min: 3,
+    max: 30,
+    IF: 0.455,
+    ifBw: 0.006,
+    step: 0.01,
+    def: 9.5
+  }
+};
+export var loRange = function loRange(b) {
+  var B = BANDS[b];
+  return [Math.max(0.05, B.min - 2 * B.IF), B.max + 2 * B.IF];
+};
+export function rxMath(s) {
+  var B = BANDS[s.band];
+  var fIF = Math.abs(s.fLO - s.fc);
+  var fImg = 2 * s.fLO - s.fc;
+  var rho = fImg > 0 ? fImg / s.fc - s.fc / fImg : 0;
+  var irr = Math.sqrt(1 + s.Q * s.Q * rho * rho);
+  var dIF = fIF - B.IF;
+  var ifAtt = 10 * Math.log10(1 + Math.pow(2 * dIF / B.ifBw, 6));
+  var high = s.fLO > s.fc;
+  return {
+    fIF: fIF,
+    fImg: fImg,
+    rho: rho,
+    irr: irr,
+    irrDb: 20 * Math.log10(irr),
+    dIF: dIF,
+    ifAtt: ifAtt,
+    high: high,
+    B: B,
+    ifOk: ifAtt < 3
+  };
+}
+export function amModel(Vc, Vm) {
+  var N = 512,
+    A = [];
+  var a0 = 0;
+  for (var i = 0; i < N; i++) {
+    var a = Math.max(0, Vc + Vm * Math.sin(2 * Math.PI * i / N));
+    A.push(a);
+    a0 += a;
+  }
+  a0 /= N;
+  var sb = [];
+  for (var k = 1; k <= 8; k++) {
+    var re = 0,
+      im = 0;
+    for (var _i = 0; _i < N; _i++) {
+      var ph = 2 * Math.PI * k * _i / N;
+      re += A[_i] * Math.cos(ph);
+      im += A[_i] * Math.sin(ph);
+    }
+    sb.push(2 / N * Math.hypot(re, im) / 2);
+  }
+  var m = Vm / Vc,
+    Pc = Vc * Vc / (2 * R50);
+  return {
+    m: m,
+    a0: a0,
+    sb: sb,
+    Pc: Pc,
+    Pt: Pc * (1 + m * m / 2),
+    Psb: m * m * Pc / 4,
+    eff: m * m / (2 + m * m),
+    over: m > 1
+  };
+}
+export function fmModel(Vc, df, fm) {
+  var m = df / fm,
+    nmax = Math.min(Math.ceil(m + 4), 120),
+    J = [];
+  for (var n = 0; n <= nmax; n++) J.push(besselJ(n, m));
+  var pairs = 0;
+  for (var _n = 1; _n <= nmax; _n++) if (Math.abs(J[_n]) > 0.01) pairs = _n;
+  return {
+    m: m,
+    J: J,
+    nmax: nmax,
+    pairs: pairs,
+    carson: 2 * (df + fm),
+    pct: df / 75 * 100,
+    cls: m < 1 ? 'Narrowband (m<1)' : m > 10 ? 'Wideband (m>10)' : 'Intermediate'
+  };
+}
+export var DIG = {
+  BPSK: {
+    M: 1,
+    k: 1,
+    pts: [[1, 0], [-1, 0]]
+  },
+  QPSK: {
+    M: 4,
+    k: 2,
+    pts: [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(function (p) {
+      return [p[0] / Math.SQRT2, p[1] / Math.SQRT2];
+    })
+  },
+  '8PSK': {
+    M: 8,
+    k: 3,
+    pts: _toConsumableArray(Array(8)).map(function (_, i) {
+      return [Math.cos(Math.PI / 8 + i * Math.PI / 4), Math.sin(Math.PI / 8 + i * Math.PI / 4)];
+    })
+  },
+  '16QAM': {
+    M: 16,
+    k: 4,
+    pts: qam(4)
+  },
+  '64QAM': {
+    M: 64,
+    k: 6,
+    pts: qam(8)
+  }
+};
+DIG.BPSK.M = 2;
+function qam(L) {
+  var lv = _toConsumableArray(Array(L)).map(function (_, i) {
+    return 2 * i - (L - 1);
+  });
+  var p = [];
+  lv.forEach(function (a) {
+    return lv.forEach(function (b) {
+      return p.push([a, b]);
+    });
+  });
+  var e = p.reduce(function (s, q) {
+    return s + q[0] * q[0] + q[1] * q[1];
+  }, 0) / p.length;
+  return p.map(function (q) {
+    return [q[0] / Math.sqrt(e), q[1] / Math.sqrt(e)];
+  });
+}
+export function berTheory(sch, esn0Db) {
+  var d = DIG[sch],
+    eb = fromDB(esn0Db) / d.k;
+  if (sch === 'BPSK' || sch === 'QPSK') return Q(Math.sqrt(2 * eb));
+  if (sch === '8PSK') return 2 / d.k * Q(Math.sqrt(2 * d.k * eb) * Math.sin(Math.PI / d.M));
+  return 4 / d.k * (1 - 1 / Math.sqrt(d.M)) * Q(Math.sqrt(3 * d.k / (d.M - 1) * eb));
+}
+export function randn() {
+  var u = 0,
+    v = 0;
+  while (!u) u = Math.random();
+  while (!v) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+export function linkMath(s, fcMHz) {
+  var fspl = 32.44 + 20 * Math.log10(Math.max(s.dist, 1e-3)) + 20 * Math.log10(fcMHz);
+  var Sant = s.Ps + s.Gt + s.Gr - fspl;
+  var stages = [{
+    n: 'Feed',
+    G: -s.feed,
+    NF: s.feed
+  }, {
+    n: 'LNA/RF',
+    G: s.lnaG,
+    NF: s.lnaNF
+  }, {
+    n: 'Mixer',
+    G: s.mixG,
+    NF: s.mixNF
+  }, {
+    n: 'IF amp',
+    G: s.ifG,
+    NF: s.ifNF
+  }];
+  var F = 1,
+    Gacc = 1;
+  stages.forEach(function (st, i) {
+    var f = fromDB(st.NF),
+      g = fromDB(st.G);
+    F += i === 0 ? f - 1 : (f - 1) / Gacc;
+    Gacc *= g;
+  });
+  var Gchain = toDB(Gacc),
+    NFdB = toDB(F),
+    Te = T0 * (F - 1);
+  var Nin = KB * s.T * s.B,
+    Nsys = KB * (s.T + Te) * s.B;
+  var Sw = fromDB(Sant) * 1e-3;
+  var snrIn = toDB(Sw / Nin),
+    snrOut = toDB(Sw / Nsys);
+  var C = s.B * Math.log2(1 + Sw / Nsys);
+  return {
+    fspl: fspl,
+    Sant: Sant,
+    Gchain: Gchain,
+    NFdB: NFdB,
+    Te: Te,
+    Nin: Nin,
+    Nsys: Nsys,
+    snrIn: snrIn,
+    snrOut: snrOut,
+    C: C,
+    att: fspl + s.feed,
+    gain: s.Gt + s.Gr + Gchain - fspl,
+    Pout: Sant + Gchain,
+    Nout: toDB(Nsys / 1e-3) + Gchain,
+    stages: stages,
+    Sw: Sw
+  };
+}

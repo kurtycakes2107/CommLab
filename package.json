@@ -1,0 +1,35 @@
+{
+  "name": "commslab",
+  "version": "35.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CommsLab: interactive Communications Engineering learning and simulation platform",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && npm run build:single",
+    "build:site": "vite build",
+    "build:single": "cross-env COMMSLAB_SINGLE=1 vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:equiv": "node tests/equivalence/run.mjs",
+    "verify": "npm run build && npm test && npm run test:e2e"
+  },
+  "dependencies": {
+    "lucide": "0.294.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "playwright": "1.63.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vite-plugin-singlefile": "^2.3.3",
+    "vitest": "^2.1.9"
+  }
+}
