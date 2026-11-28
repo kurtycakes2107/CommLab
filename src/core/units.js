@@ -1,6 +1,8 @@
 // Physical constants, dB helpers, erfc/Q, Bessel J, number and unit formatting
 // Recovered from CommsLab v34 (main script lines 44-113).
 
+/** Speed of light in vacuum, m/s (exact by definition of the metre). The one value every model uses. */
+export var C_LIGHT = 299792458;
 export var KB = 1.380649e-23,
   T0 = 290,
   R50 = 50;

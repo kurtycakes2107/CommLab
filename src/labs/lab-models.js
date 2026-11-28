@@ -1,5 +1,6 @@
 // Engineering Lab physics: DAS, microwave link, drive test, fibre, challenge checks
 // Recovered from CommsLab v34 (main script lines 16670-18364).
+import { C_LIGHT } from '../core/units.js';
 import { useEffect, useState } from '../core/react-hooks.js';
 import { _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
@@ -489,7 +490,7 @@ LAB.mw = {
     return 92.45 + 20 * lgx(fGHz) + 20 * lgx(dKm);
   },
   dishGain: function dishGain(Dm, fGHz, eff) {
-    return DB(eff * Math.pow(Math.PI * Dm * fGHz * 1e9 / 299792458, 2));
+    return DB(eff * Math.pow(Math.PI * Dm * fGHz * 1e9 / C_LIGHT, 2));
   },
   gasDefault: function gasDefault(f) {
     var F = [4, 10, 15, 18, 20, 23, 26, 30, 35, 40],

@@ -1,6 +1,7 @@
 // Specialty physics: satellite, telephony, radar, Wi-Fi/IoT, arrays/MIMO, OSPF, PON/DWDM, HF, VHF, EMC, crypto
 // Recovered from CommsLab v34 (main script lines 28286-31187).
 import { DB, LAB, LU, UNDB, lgx } from '../labs/lab-models.js';
+import { C_LIGHT } from '../core/units.js';
 import { _createForOfIteratorHelper, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
 export var SP = {};
@@ -74,7 +75,7 @@ SP.sat = {
     return 2 * lam / (2 * Math.PI) * SP.sat.period(h);
   },
   dishGain: function dishGain(D, f, eta) {
-    return DB(eta * Math.pow(Math.PI * D * f * 1e9 / 3e8, 2));
+    return DB(eta * Math.pow(Math.PI * D * f * 1e9 / C_LIGHT, 2));
   },
   gamma: function gamma(f, R, el, tau) {
     if (!(R > 0)) return 0;
@@ -2073,7 +2074,7 @@ SP.chal = {
         tol: Math.max(1, delay * 0.01),
         dp: 0
       }],
-      steps: ['d = sqrt((' + 6371 + ' + ' + h + ')^2 - (6371 cos ' + el + ')^2) - 6371 sin ' + el + ' = ' + f2(d, 0) + ' km', 'FSPL = 92.45 + 20 log10(' + f + ') + 20 log10(' + f2(d, 0) + ') = ' + f2(fs, 2) + ' dB', 'Dish gain = 10 log10(0.65 (pi x ' + D + ' x ' + f + 'e9 / 3e8)^2) = ' + f2(G, 2) + ' dBi; G/T = ' + f2(G, 2) + ' - 10 log10(' + T + ') = ' + f2(GT, 2) + ' dB/K', 'C/N0 = EIRP - FSPL - losses + G/T - k = ' + eirp + ' - ' + f2(fs, 2) + ' - ' + lo + ' + ' + f2(GT, 2) + ' + 228.6 = ' + f2(cn0, 2) + ' dB-Hz', 'Time = 2 x ' + f2(d, 0) + ' km / 299 792 km/s = ' + f2(delay, 1) + ' ms'],
+      steps: ['d = sqrt((' + 6371 + ' + ' + h + ')^2 - (6371 cos ' + el + ')^2) - 6371 sin ' + el + ' = ' + f2(d, 0) + ' km', 'FSPL = 92.45 + 20 log10(' + f + ') + 20 log10(' + f2(d, 0) + ') = ' + f2(fs, 2) + ' dB', 'Dish gain = 10 log10(0.65 (pi x ' + D + ' x ' + f + 'e9 / 299792458)^2) = ' + f2(G, 2) + ' dBi; G/T = ' + f2(G, 2) + ' - 10 log10(' + T + ') = ' + f2(GT, 2) + ' dB/K', 'C/N0 = EIRP - FSPL - losses + G/T - k = ' + eirp + ' - ' + f2(fs, 2) + ' - ' + lo + ' + ' + f2(GT, 2) + ' + 228.6 = ' + f2(cn0, 2) + ' dB-Hz', 'Time = 2 x ' + f2(d, 0) + ' km / 299 792 km/s = ' + f2(delay, 1) + ' ms'],
       hint: 'Work in dB. The distance in the path loss is the slant range, not the altitude. G/T uses the noise temperature in kelvin converted to dB.'
     };
   },

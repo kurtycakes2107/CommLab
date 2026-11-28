@@ -97,6 +97,15 @@ describe('live bench: receiver, AM, FM, link budget', () => {
   });
 });
 
+describe('constants', () => {
+  it('one speed of light everywhere: the satellite lab and the radar lab give the same gain for the same dish', () => {
+    // v34 used c = 3e8 in the satellite dish gain and 299 792 458 m/s elsewhere (0.006 dB at 14 GHz, 1.8 m)
+    const sat = SP.sat.dishGain(1.8, 14, 0.65), rad = SP.rad.gain({ eta: 0.65, D: 1.8, f: 14 });
+    expect(Math.abs(sat - rad)).toBeLessThan(1e-9);
+    expect(LAB.mw.dishGain(1.8, 14, 0.65)).toBeCloseTo(rad, 9);
+  });
+});
+
 describe('radar', () => {
   const alb = (pd, pfa, n) => { const A = Math.log(0.62 / pfa), B = Math.log(pd / (1 - pd)); return -5 * Math.log10(n) + (6.2 + 4.54 / Math.sqrt(n + 0.44)) * Math.log10(A + 0.12 * A * B + 1.7 * B); };
   it("Albersheim's required SNR", () => { for (const pd of [0.1, 0.5, 0.9]) for (const pfa of [1e-3, 1e-6, 1e-7]) for (const n of [1, 10, 100]) expect(SP.rad.snrReq(pd, pfa, n)).toBeCloseTo(alb(pd, pfa, n), 10); });
