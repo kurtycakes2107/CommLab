@@ -7,14 +7,17 @@ import { clamp, dec, fmtF } from '../core/units.js';
 import { useEffect, useRef } from '../core/react-hooks.js';
 import { _slicedToArray } from '../core/helpers.js';
 
+// AudioContext.close() returns a promise that rejects when the context is already closed, which a try/catch cannot see
+// (v34 closed it twice when the speaker was switched off: once in the effect clean-up, once in the `!on` branch).
+function closeAudio(ctx) {
+  if (ctx && ctx.state !== 'closed') ctx.close().catch(function () {});
+}
 export function useSpeaker(on, ref) {
   var au = useRef(null);
   useEffect(function () {
     if (!on) {
       if (au.current) {
-        try {
-          au.current.ctx.close();
-        } catch (e) {}
+        closeAudio(au.current.ctx);
         au.current = null;
       }
       return;
@@ -53,9 +56,7 @@ export function useSpeaker(on, ref) {
       au.current.id = id;
       return function () {
         clearInterval(id);
-        try {
-          ctx.close();
-        } catch (e) {}
+        closeAudio(ctx);
       };
     } catch (e) {}
   }, [on]);

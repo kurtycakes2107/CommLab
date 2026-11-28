@@ -12,7 +12,8 @@ import { launch, deterministicContext } from '../lib/browser.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ROUTES = ['home', ...Array.from({ length: 19 }, (_, i) => 'm' + (i + 1))];
 const results = [];
-const check = async (name, fn) => { try { await fn(); results.push([true, name]); console.log('  ok   ' + name); } catch (e) { results.push([false, name]); console.log('  FAIL ' + name + '\n       ' + String(e.message).split('\n').join('\n       ')); } };
+const only = process.argv[2] ? new RegExp(process.argv[2], 'i') : null;   // e.g. `node tests/e2e/run.mjs speaker` runs matching checks only
+const check = async (name, fn) => { if (only && !only.test(name)) return; try { await fn(); results.push([true, name]); console.log('  ok   ' + name); } catch (e) { results.push([false, name]); console.log('  FAIL ' + name + '\n       ' + String(e.message).split('\n').join('\n       ')); } };
 const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
 
 const dist = path.join(root, 'dist'), single = path.join(root, 'dist-single/index.html');
@@ -73,6 +74,82 @@ try {
   });
   await check('offline copy saved from the multi-file site is the complete app and runs with no network', async () => { const n = await offlineRoundTrip(srv.url); console.log(`       (${(n / 1048576).toFixed(2)} MB)`); });
   await check('offline copy saved from the single-file build is the complete app and runs with no network', async () => { const n = await offlineRoundTrip(pathToFileURL(single).href); console.log(`       (${(n / 1048576).toFixed(2)} MB)`); });
+
+  // ---- behaviour fixed after v34 (each of these failed on the v34 build; see CHANGELOG.md) ----
+  const requireFromHere = (await import('node:module')).createRequire(import.meta.url);
+  const axeSource = fs.readFileSync(requireFromHere.resolve('axe-core/axe.min.js'), 'utf8');
+
+  await check('document structure: title and description are in <head>, none in <body>', async () => {
+    const { ctx, page } = await open(srv.url);
+    const r = await page.evaluate(() => ({ headTitle: !!document.head.querySelector('title'), headDesc: !!document.head.querySelector('meta[name=description]'), headOg: !!document.head.querySelector('meta[property="og:title"]'), bodyTitle: !!document.querySelector('body > title'), bodyMeta: document.body.querySelectorAll('meta').length }));
+    assert(r.headTitle && r.headDesc && r.headOg && !r.bodyTitle && r.bodyMeta === 0, JSON.stringify(r));
+    await ctx.close();
+  });
+  await check('turning the speaker on and off raises no uncaught error (AudioContext closed twice in v34)', async () => {
+    const { ctx, page, errors } = await open(srv.url);
+    await routeTo(page, 'm2');
+    const btn = page.locator('#m2 button', { hasText: /speaker/i }).first();
+    for (let i = 0; i < 4; i++) { await btn.click(); await page.waitForTimeout(250); }
+    assert(errors.length === 0, 'uncaught errors: ' + errors.join(' | '));
+    await ctx.close();
+  });
+  await check('accessibility: axe finds no WCAG 2 A/AA or best-practice violation on any of the 20 routes', async () => {
+    const { ctx, page } = await open(srv.url);
+    await page.addScriptTag({ content: axeSource });
+    const bad = [];
+    for (const r of ROUTES) {
+      await routeTo(page, r);
+      const v = await page.evaluate(async (id) => (await axe.run(document.getElementById(id) || document.body, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] })).violations.map((x) => x.id + ' x' + x.nodes.length), r === 'home' ? 'root' : r);
+      if (v.length) bad.push(r + ': ' + v.join(', '));
+    }
+    assert(!bad.length, bad.join('; '));
+    await ctx.close();
+  });
+  await check('keyboard: a "Skip to content" link is the first tab stop, and it focuses the main area without changing the route', async () => {
+    const { ctx, page } = await open(srv.url + '#m4');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => ({ text: document.activeElement.textContent.trim(), tag: document.activeElement.tagName }));
+    assert(/skip to content/i.test(first.text), 'first tab stop is "' + first.text + '"');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    const after = await page.evaluate(() => ({ hash: location.hash, inMain: !!document.activeElement.closest('main') }));
+    assert(after.hash === '#m4' && after.inMain, 'after Enter: ' + JSON.stringify(after));
+    await ctx.close();
+  });
+  await check('each module sets its own page title, and home restores the product title', async () => {
+    const { ctx, page } = await open(srv.url);
+    const titles = {};
+    for (const r of ['m4', 'm15', 'home']) { await routeTo(page, r); titles[r] = await page.title(); }
+    assert(/Link Budget/i.test(titles.m4) && /Smith/i.test(titles.m15) && titles.m4 !== titles.m15, JSON.stringify(titles));
+    assert(/^CommsLab/.test(titles.home) && !/Smith|Link Budget/.test(titles.home), JSON.stringify(titles));
+    await ctx.close();
+  });
+  await check('"Link noise to Link Lab SNR" states that it treats the link SNR as Es/N0 (exact only when B equals the symbol rate)', async () => {
+    const { ctx, page } = await open(srv.url);
+    await routeTo(page, 'm3');
+    await page.locator('#m3 button', { hasText: /^Digital$/ }).first().click();
+    await page.locator('#m3 button', { hasText: /Link noise to Link Lab SNR/ }).first().click();
+    const t = await page.evaluate(() => document.getElementById('m3').innerText);
+    assert(/Es\/N0 is taken as the Link Lab SNR/.test(t) && /symbol rate/.test(t), 'no disclosure found next to the button');
+    await ctx.close();
+  });
+  await check('every utility class used on screen has a style rule (nothing relied on the Tailwind CDN)', async () => {
+    const { ctx, page } = await open(srv.url);
+    const missing = new Set();
+    for (const r of ROUTES) {
+      await routeTo(page, r);
+      const list = await page.evaluate(() => {
+        const rules = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } }).map((x) => x.cssText || '').join('\n');
+        const util = /^(sm:|md:|lg:|xl:|hover:|focus:)?(-?(m|p|w|h|gap|space|text|bg|border|rounded|flex|grid|col|row|min|max|overflow|items|justify|content|self|order|leading|tracking|font|opacity|z|top|right|bottom|left|inset|cursor|select|truncate|break|whitespace|inline|block|hidden|sr|ring|shadow|transition|duration|ease|translate|rotate|scale|object|aspect|list|underline|no|uppercase|lowercase|capitalize|italic|mx|my|px|py|pt|pr|pb|pl|mt|mr|mb|ml)\b|-?[a-z]+-\[)/;
+        const seen = new Set(); document.querySelectorAll('#root [class]').forEach((e) => (typeof e.className === 'string' ? e.className : '').split(/\s+/).forEach((c) => { if (c && util.test(c)) seen.add(c); }));
+        const esc = (c) => c.replace(/([^a-zA-Z0-9_-])/g, '\\$1');
+        return [...seen].filter((c) => !rules.includes('.' + esc(c))).sort();
+      });
+      list.forEach((c) => missing.add(c));
+    }
+    assert(!missing.size, 'classes with no CSS rule: ' + [...missing].join(' '));
+    await ctx.close();
+  });
 } finally { await browser.close(); await srv.close(); }
 
 const failed = results.filter((r) => !r[0]).length;
