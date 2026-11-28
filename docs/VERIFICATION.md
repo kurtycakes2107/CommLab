@@ -1,0 +1,63 @@
+# How the engineering is verified
+
+An educational engineering platform is only as good as its numbers. Correctness is checked in three layers that fail in
+different ways. `npm test` runs layers 1 and 2; `npm run test:e2e` and `npm run test:equiv` run layer 3.
+
+## Layer 1: the in-app Answer Checker (module 16)
+
+Every one of the 95 calculators in the formula library has a **second, separately written route** (`CK.make` in
+`src/tools/answer-checker.js`). The checker draws random inputs from the same generators the practice problems use and compares
+both routes. `tests/content.test.js` runs it on every `npm test`: 47,098 samples, 112,505 comparisons, zero mismatches, largest
+relative difference 1.7e-11 with the course constants and 2.8e-3 (tolerance 1e-2) with CODATA constants.
+
+*Limit:* both routes were written inside this project, so a mistake copied into both (a wrong textbook formula) would pass.
+That is what layer 2 is for.
+
+## Layer 2: independent references (`tests/physics.test.js`)
+
+References that share no code with the app:
+
+| Reference | Used for |
+|---|---|
+| scipy `erfc`, `jv` (Bessel J), mpmath exact Erlang B/C, in `tests/fixtures/reference.json` (`tools/reference/make_fixtures.py`) | erfc and Q, FM line amplitudes, Erlang B and C |
+| ITU-R P.838-3 Gaussian-sum coefficient fit, taken from `../link-planner/src/core/p838.ts` (validated there against measured links) | rain specific attenuation k, α |
+| Closed forms written out again in the test from textbook definitions | BER of BPSK/QPSK/8-PSK/16-QAM/64-QAM, Friis cascade, FSPL, kTB, Shannon, superheterodyne image/IRR, AM power and efficiency, Carson, Albersheim, radar range equation, unambiguous range/velocity, radio horizon, slant range and delay, HF secant law, EMC power density and ICNIRP-1998 levels, array directivity, Smith-chart Γ/VSWR, ITU-R P.530 distance factor and time-percentage scaling |
+| Published values | B(10 E, 10 channels) = 0.2146 · BPSK needs 9.6 dB for 10⁻⁵ · DVB-T2 32K/8 MHz: 27,841 carriers, Tu = 3584 µs |
+
+Also tested: one speed of light across labs, unit-energy constellations, the content inventory (lessons, formulas, glossary,
+register counts), and that every module imports on its own.
+
+**Not independently verified yet** (they run, and the answer checker covers what it can): DAS designer, drive-test
+visualiser, fibre budget details, backhaul, data-centre and TV models beyond DVB-T2 timing, OSPF paths, PON/DWDM beyond
+splitter loss, crypto strength, MIMO capacity, Wi-Fi/LoRa link tables, spectrum-analyser display model.
+
+## Layer 3: behaviour (`tests/e2e`, `tests/equivalence`)
+
+* **e2e** (Playwright, Chromium): all 20 routes render; the offline copy saved from each build is the complete app and boots
+  with no network; axe finds no WCAG 2 A/AA or best-practice violation on any route; skip link, page titles; no CSP violation
+  under the exact `vercel.json` headers; the Es/N0 note; no on-screen utility class without a CSS rule.
+* **equivalence**: the untouched v34 file, the multi-file build and the single-file build run the same seeded, clock-frozen
+  session (20 routes × 25 scripted clicks and control changes). Any difference not listed in `INTENDED`/`TOLERANT` fails.
+
+## Known model limits (stated in the app where they matter)
+
+| Limit | Size / where |
+|---|---|
+| Rain coefficients interpolate a 22-point table (4–40 GHz; the lab warns outside) | γ_R within 2.3 % of the P.838-3 fit from 6 GHz, within 6.7 % between 4 and 6 GHz (about 0.04 dB/km there); *k* alone can be 16 % off between nodes. Test: `microwave: ITU-R rain model` |
+| BER of 8-PSK and M-QAM are nearest-neighbour, Gray-coded, high-SNR approximations | accurate above about Es/N0 = 10 dB; no exact low-SNR form |
+| "Link noise to Link Lab SNR" sets Es/N0 = link SNR over B | exact only when B = symbol rate; the panel shows the offset 10 log(B/R_s) |
+| Radar: Albersheim's SNR, non-fluctuating target (Swerling 0), non-coherent integration | stated in the radar assumptions; valid for 0.1 ≤ Pd ≤ 0.9, 10⁻⁷ ≤ Pfa ≤ 10⁻³ |
+| EMC: ICNIRP 1998 reference levels, worst-case ground reflection 2.56, co-located sectors added | stated in the EMC assumptions, with the 2020 revision noted |
+| Earth radius 6371 km (mean), k = 4/3 | slant range, horizon |
+| Practice problems use c = 3×10⁸ m/s (course convention) | everything else uses 299 792 458 m/s |
+
+When you change a model, change its assumptions text and its test in the same commit.
+
+## Regenerating the reference fixtures
+
+```bash
+python3 -m pip install numpy scipy mpmath
+python3 tools/reference/make_fixtures.py
+```
+
+The JSON is committed, so the tests need neither Python nor scipy.
