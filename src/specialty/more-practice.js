@@ -1229,8 +1229,8 @@ MP.mistake = function (ch, seed) {
   }
   return null;
 };
-var MP_FORMATS = [['tf', 'True or false'], ['mk', 'Find the mistake'], ['dg', 'Design problem']];
-var mpShuffle = function mpShuffle(a, seed) {
+export var MP_FORMATS = [['tf', 'True or false'], ['mk', 'Find the mistake'], ['dg', 'Design problem']];
+export var mpShuffle = function mpShuffle(a, seed) {
   var R = DEP.rng(seed >>> 0),
     b = a.slice();
   for (var i = b.length - 1; i > 0; i--) {
@@ -1244,13 +1244,13 @@ var mpShuffle = function mpShuffle(a, seed) {
 export var mpSecName = function mpSecName(pk) {
   return pk && pk.key === 'comms-spec-v1' ? 'Section 10 · ' : 'Section 9 · ';
 };
-var mpStmtKey = function mpStmtKey(pk, sim, s) {
+export var mpStmtKey = function mpStmtKey(pk, sim, s) {
   return 'S:' + pk + ':' + sim + ':' + rvHash(s);
 };
-var mpSeed = function mpSeed() {
+export var mpSeed = function mpSeed() {
   return 1 + Math.floor(Math.random() * 9000);
 };
-var mpAnother = function mpAnother(s) {
+export var mpAnother = function mpAnother(s) {
   var n = mpSeed();
   return n === s ? n + 1 : n;
 };
@@ -1277,7 +1277,7 @@ export function MorePractice(_ref209) {
     simId: simId
   }));
 }
-function MpTrueFalse(_ref210) {
+export function MpTrueFalse(_ref210) {
   var simId = _ref210.simId;
   var PK = usePack().key,
     list = MP.tf[simId] || [];

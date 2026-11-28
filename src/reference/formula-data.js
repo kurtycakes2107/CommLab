@@ -2,7 +2,7 @@
 // Recovered from CommsLab v34 (main script lines 6400-7612).
 
 export var FORMS = [];
-function fr(s, topic, name, x, vars, pg, o) {
+export function fr(s, topic, name, x, vars, pg, o) {
   o = o || {};
   FORMS.push({
     id: 'F' + (FORMS.length + 1),
@@ -29,7 +29,7 @@ export var fnum = function fnum(n) {
   if (a >= 1e7 || a < 1e-3) return n.toExponential(3).replace('e+', 'e');
   return String(Number(n.toPrecision(6)));
 };
-var lg10 = Math.log10;
+export var lg10 = Math.log10;
 export var CONSTS = [['k_{B}', 'Boltzmann constant', '1.38 × 10^{-23} J/K', 13], ['q', 'Electron charge', '1.6 × 10^{-19} C', 13], ['c', 'Speed of light', '3 × 10^{8} m/s', 9], ['Z_{0}', 'Free-space impedance', '377 Ω', 10], ['T_{a}', 'Reference ambient temperature', '290 K', 18], ['T', 'Kelvin from Celsius', 'T_{c} + 273', 13], ['IF_{AM}', 'AM intermediate frequency', '455 kHz', 13], ['f_{AM}', 'AM broadcast band', '535 – 1605 kHz', 13]];
 export var FTABLES = [{
   id: 't-ip',
@@ -690,7 +690,7 @@ fr('D', 'ATM', 'ATM cell', 'Cell = 53 octets = 5 header + 48 payload', 'Header =
     }
   }
 });
-var cx = {
+export var cx = {
   add: function add(a, b) {
     return [a[0] + b[0], a[1] + b[1]];
   },
@@ -722,9 +722,9 @@ var cx = {
     return [m, s];
   }
 };
-var DEG = Math.PI / 180,
+export var DEG = Math.PI / 180,
   C0 = 3e8;
-var stubLen = function stubLen(t) {
+export var stubLen = function stubLen(t) {
   var a = Math.atan(t);
   if (a < 0) a += Math.PI;
   return [['βs', a, 'rad'], ['βs', a / DEG, '°'], ['Stub length s', a / (2 * Math.PI), 'λ']];

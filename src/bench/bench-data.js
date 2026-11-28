@@ -9,7 +9,7 @@ import { _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpe
 export var BD = {
   sec: {}
 };
-var bW = DEP.sig;
+export var bW = DEP.sig;
 BD.state = function (patch) {
   return _objectSpread(_objectSpread({}, DEFAULTS), patch);
 };
@@ -486,14 +486,14 @@ BD.sec.m4.scen = [{
     return ["FSPL ".concat(dec(c.lk.fspl, 1), " dB, signal ").concat(dec(c.lk.Sant, 1), " dBm"), "SNR out ".concat(dec(c.lk.snrOut, 1), " dB, capacity ").concat(fmtBps(c.lk.C))];
   }
 }];
-var bChk = function bChk(label, test, read) {
+export var bChk = function bChk(label, test, read) {
   return {
     label: label,
     test: test,
     read: read
   };
 };
-var bKHz = function bKHz(c) {
+export var bKHz = function bKHz(c) {
   return (c.rx.dIF * 1000 >= 0 ? '+' : '') + dec(c.rx.dIF * 1000, 1) + ' kHz';
 };
 BD.sec.m1.chal = [{
@@ -1094,14 +1094,14 @@ BP.add = function (sec, id, name, gen) {
   };
   BP.sec[sec].push(id);
 };
-var bq = function bq(label, unit, ans, o) {
+export var bq = function bq(label, unit, ans, o) {
   return _objectSpread({
     label: label,
     unit: DEP.unit(unit),
     ans: ans
   }, o || {});
 };
-var bLog = function bLog(x) {
+export var bLog = function bLog(x) {
   return Math.log10(x);
 };
 BP.add('m1', 'B1-P1', 'Mixer sum frequency', function (R, P) {
@@ -1177,7 +1177,7 @@ BP.add('m1', 'B1-P6', 'Discriminator output voltage', function (R, P) {
     w: ["Deviation from the IF centre: f_{i} \u2212 f_{IF} = ".concat(DEP.sig(fi), " \u2212 10.7 = ").concat(DEP.sig(df / 1000), " MHz = ").concat(DEP.sig(df), " kHz."), "v_{out} = k_{d}(f_{i} \u2212 f_{IF}) = ".concat(DEP.sig(kd), " \xD7 ").concat(DEP.sig(df), " = ").concat(DEP.sig(v), " mV."), df < 0 ? 'The sign is negative because the frequency is below the IF centre.' : 'The sign is positive because the frequency is above the IF centre.']
   };
 });
-var bBand = function bBand(R, P) {
+export var bBand = function bBand(R, P) {
   return R() < .5 ? {
     u: 'kHz',
     k: 1000,
@@ -1544,7 +1544,7 @@ BP.make = function (tid, seed) {
   }
   return null;
 };
-var _depSteps = DEP.steps;
+export var _depSteps = DEP.steps;
 DEP.steps = function (p) {
   return p.w ? p.w : _depSteps(p);
 };

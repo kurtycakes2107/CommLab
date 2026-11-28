@@ -14,8 +14,8 @@ import { Icon } from '../ui/primitives.js';
 import { useEffect, useState } from '../core/react-hooks.js';
 import { _slicedToArray } from '../core/helpers.js';
 
-var _glBy = null;
-function glBeyond() {
+export var _glBy = null;
+export function glBeyond() {
   if (_glBy) return _glBy;
   var by = new Set();
   try {
@@ -25,8 +25,8 @@ function glBeyond() {
   } catch (e) {}
   return _glBy = by;
 }
-var GL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-function GlossCard(_ref54) {
+export var GL_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+export function GlossCard(_ref54) {
   var e = _ref54.e,
     hi = _ref54.hi,
     jumpTo = _ref54.jumpTo,

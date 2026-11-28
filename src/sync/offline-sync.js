@@ -252,7 +252,7 @@ SY.readFile = function (text) {
 SY.kb = function (n) {
   return n < 1000 ? n + ' bytes' : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
 };
-var _sy = null;
+export var _sy = null;
 export function syMeta() {
   if (_sy) return _sy;
   var j = null;
@@ -283,7 +283,7 @@ export function syFlush() {
     if (_mkTimer) mkFlush();
   } catch (e) {}
 }
-var syDate = function syDate(t) {
+export var syDate = function syDate(t) {
   return t ? new Date(t).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -310,13 +310,13 @@ export function syErr(e) {
   if (c === 'revoked' || c === 'not_granted') return 'Permission to use the page’s storage was withdrawn.';
   return 'Syncing failed (' + (c || 'unknown error') + '). Nothing on this device was changed.';
 }
-var syCol = function syCol(db, uid) {
+export var syCol = function syCol(db, uid) {
   return db.collection('data/users/' + uid);
 };
 export function syReadMan(_x2, _x3) {
   return _syReadMan.apply(this, arguments);
 }
-function _syReadMan() {
+export function _syReadMan() {
   _syReadMan = _asyncToGenerator(_regeneratorRuntime().mark(function _callee12(db, uid) {
     var s;
     return _regeneratorRuntime().wrap(function _callee12$(_context12) {
@@ -338,7 +338,7 @@ function _syReadMan() {
 export function syReadStore(_x4, _x5, _x6, _x7) {
   return _syReadStore.apply(this, arguments);
 }
-function _syReadStore() {
+export function _syReadStore() {
   _syReadStore = _asyncToGenerator(_regeneratorRuntime().mark(function _callee13(db, uid, k, man) {
     var e, out, i, s;
     return _regeneratorRuntime().wrap(function _callee13$(_context13) {
@@ -377,10 +377,10 @@ function _syReadStore() {
   }));
   return _syReadStore.apply(this, arguments);
 }
-function syWriteStore(_x8, _x9, _x10, _x11, _x12) {
+export function syWriteStore(_x8, _x9, _x10, _x11, _x12) {
   return _syWriteStore.apply(this, arguments);
 }
-function _syWriteStore() {
+export function _syWriteStore() {
   _syWriteStore = _asyncToGenerator(_regeneratorRuntime().mark(function _callee14(db, uid, k, text, now) {
     var col, m, pieces, old, i, man, _i34;
     return _regeneratorRuntime().wrap(function _callee14$(_context14) {
@@ -446,10 +446,10 @@ function _syWriteStore() {
   }));
   return _syWriteStore.apply(this, arguments);
 }
-function syDeleteAll(_x13, _x14) {
+export function syDeleteAll(_x13, _x14) {
   return _syDeleteAll.apply(this, arguments);
 }
-function _syDeleteAll() {
+export function _syDeleteAll() {
   _syDeleteAll = _asyncToGenerator(_regeneratorRuntime().mark(function _callee15(db, uid) {
     var col, man, _i35, _Object$keys6, k, i;
     return _regeneratorRuntime().wrap(function _callee15$(_context15) {
@@ -551,7 +551,7 @@ export function syReload() {
     } catch (e) {}
   }, 700);
 }
-function syOfflineHtml() {
+export function syOfflineHtml() {
   var els = _toConsumableArray(document.querySelectorAll('[data-keep]')),
     st = els.filter(function (e) {
       return e.tagName === 'STYLE';
@@ -574,7 +574,7 @@ function syOfflineHtml() {
 export function sySaveFile(_x15, _x16, _x17) {
   return _sySaveFile.apply(this, arguments);
 }
-function _sySaveFile() {
+export function _sySaveFile() {
   _sySaveFile = _asyncToGenerator(_regeneratorRuntime().mark(function _callee16(name, data, mime) {
     var dl, u, a;
     return _regeneratorRuntime().wrap(function _callee16$(_context16) {
@@ -660,7 +660,7 @@ export var syDay = function syDay() {
   var d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
-function OfflineBox() {
+export function OfflineBox() {
   var _useState327 = useState(null),
     _useState328 = _slicedToArray(_useState327, 2),
     msg = _useState328[0],
@@ -747,7 +747,7 @@ function OfflineBox() {
     className: "text-[12.5px] mt-2 ".concat(msg ? msg.ok ? 'g' : 'r' : '')
   }, msg && msg.t));
 }
-function ProgressFile() {
+export function ProgressFile() {
   var _useState331 = useState(null),
     _useState332 = _slicedToArray(_useState331, 2),
     msg = _useState332[0],
@@ -1015,7 +1015,7 @@ function ProgressFile() {
 export var syLive = function syLive() {
   return typeof window !== 'undefined' && !!window.claude && typeof window.claude.use === 'function';
 };
-function SyncBox() {
+export function SyncBox() {
   var meta = syMeta();
   var _useState343 = useState(meta.dev),
     _useState344 = _slicedToArray(_useState343, 2),

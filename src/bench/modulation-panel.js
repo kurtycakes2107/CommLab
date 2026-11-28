@@ -320,7 +320,7 @@ export function ModPanel(_ref23) {
     className: "col-span-2 d text-[11.5px]"
   }, "Scope time axis is compressed (", s.mode === 'AM' ? '18' : s.mode === 'FM' ? '~14–30' : '3', " carrier cycles shown). Spectrum labels give offsets from f_c = ", fmtF(s.fc), "."))));
 }
-function AMSummary(_ref24) {
+export function AMSummary(_ref24) {
   var s = _ref24.s,
     am = _ref24.am;
   var vmax = s.Vc + s.Vm,
@@ -344,7 +344,7 @@ function AMSummary(_ref24) {
     className: "d mt-2"
   }, "Ideal m \u2264 1: only the first pair, each V_c\xB7m/2."));
 }
-function FMTable(_ref25) {
+export function FMTable(_ref25) {
   var s = _ref25.s,
     fm = _ref25.fm;
   return React.createElement("div", {

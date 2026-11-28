@@ -60,7 +60,7 @@ export function useSpeaker(on, ref) {
     } catch (e) {}
   }, [on]);
 }
-function DialStrip(_ref15) {
+export function DialStrip(_ref15) {
   var s = _ref15.s,
     rx = _ref15.rx;
   var cv = useCanvasLoop(function (g, w, h) {
@@ -124,7 +124,7 @@ function DialStrip(_ref15) {
     "aria-label": "Tuning dial scale showing RF, LO and image frequency"
   });
 }
-function PreselectorChart(_ref16) {
+export function PreselectorChart(_ref16) {
   var s = _ref16.s,
     rx = _ref16.rx;
   var cv = useCanvasLoop(function (g, w, h) {

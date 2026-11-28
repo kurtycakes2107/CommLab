@@ -232,8 +232,8 @@ AU.tsv = function (items, rev, stampOf, subjName) {
 export var _au = null,
   _auTimer = 0,
   _auIdx = null;
-var _auSubs = new Set();
-function auLoad() {
+export var _auSubs = new Set();
+export function auLoad() {
   if (_au) return _au;
   var j = null;
   try {
@@ -250,7 +250,7 @@ export function auFlush() {
     localStorage.setItem(AU.KEY, JSON.stringify(_au));
   } catch (e) {}
 }
-function auSave(now) {
+export function auSave(now) {
   _auSubs.forEach(function (f) {
     return f();
   });
@@ -259,7 +259,7 @@ function auSave(now) {
     _auTimer = setTimeout(auFlush, 300);
   }
 }
-function useAuStore() {
+export function useAuStore() {
   var _useState299 = useState(0),
     _useState300 = _slicedToArray(_useState299, 2),
     f = _useState300[1];
@@ -276,7 +276,7 @@ function useAuStore() {
   }, []);
   return auLoad();
 }
-function auIndex() {
+export function auIndex() {
   if (_auIdx) return _auIdx;
   var m = new Map();
   GL.forEach(function (g) {
@@ -296,11 +296,11 @@ function auIndex() {
   });
   return _auIdx = m;
 }
-var auStamp = function auStamp(k) {
+export var auStamp = function auStamp(k) {
   return auIndex().get(k) || '';
 };
-var _auAll = null;
-function auItems() {
+export var _auAll = null;
+export function auItems() {
   if (_auAll) return _auAll;
   var idx = auIndex(),
     have = new Set(),
@@ -341,17 +341,17 @@ function auItems() {
   });
   return _auAll = out;
 }
-var auSubj = function auSubj(c) {
+export var auSubj = function auSubj(c) {
   return c === 'all' ? 'All subjects' : rvSubjName(c);
 };
-var auDate = function auDate(t) {
+export var auDate = function auDate(t) {
   return new Date(t).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
   });
 };
-var AU_TONE = {
+export var AU_TONE = {
   ok: 'var(--green)',
   part: 'var(--amber)',
   gap: 'var(--red)',
@@ -361,15 +361,15 @@ var AU_TONE = {
   none: 'var(--dim)',
   stale: 'var(--amber)'
 };
-var auVerdictLabel = function auVerdictLabel(st) {
+export var auVerdictLabel = function auVerdictLabel(st) {
   return st === 'stale' ? 'Changed since sign-off' : AU.verdictName(st);
 };
-var AU_KIND_OPTS = [['all', 'All']].concat(AU.KINDS);
-var AU_SUB_OPTS = [['all', 'All'], ['P', 'Principles'], ['M', 'Modulation'], ['D', 'Data comms'], ['T', 'Transmission']];
-var AU_CL_OPTS = [['all', 'All'], ['flag', 'Needs a look or not found'], ['ok', 'Matched'], ['part', 'Needs a look'], ['gap', 'Not found']];
-var AU_SC_OPTS = [['all', 'All'], ['beyond', 'Beyond the course decks']];
-var AU_RV_OPTS = [['all', 'All'], ['open', 'Not yet signed off'], ['a', 'Approved'], ['c', 'Changes needed'], ['d', 'Disagrees'], ['stale', 'Changed since sign-off']];
-function AuSummary(_ref248) {
+export var AU_KIND_OPTS = [['all', 'All']].concat(AU.KINDS);
+export var AU_SUB_OPTS = [['all', 'All'], ['P', 'Principles'], ['M', 'Modulation'], ['D', 'Data comms'], ['T', 'Transmission']];
+export var AU_CL_OPTS = [['all', 'All'], ['flag', 'Needs a look or not found'], ['ok', 'Matched'], ['part', 'Needs a look'], ['gap', 'Not found']];
+export var AU_SC_OPTS = [['all', 'All'], ['beyond', 'Beyond the course decks']];
+export var AU_RV_OPTS = [['all', 'All'], ['open', 'Not yet signed off'], ['a', 'Approved'], ['c', 'Changes needed'], ['d', 'Disagrees'], ['stale', 'Changed since sign-off']];
+export function AuSummary(_ref248) {
   var items = _ref248.items,
     rev = _ref248.rev,
     uncovered = _ref248.uncovered,
@@ -468,7 +468,7 @@ function AuSummary(_ref248) {
     onClick: onBeyond
   }, "Show ", beyond === 1 ? 'it' : 'them')));
 }
-function AuSign(_ref251) {
+export function AuSign(_ref251) {
   var it = _ref251.it,
     rec = _ref251.rec,
     onClose = _ref251.onClose;
@@ -586,7 +586,7 @@ function AuSign(_ref251) {
     className: "text-[12.5px] r"
   }, msg));
 }
-function AuRow(_ref254) {
+export function AuRow(_ref254) {
   var it = _ref254.it,
     rev = _ref254.rev,
     open = _ref254.open,
@@ -666,7 +666,7 @@ function AuRow(_ref254) {
     "aria-label": (rec ? 'Change sign-off for ' : 'Sign off ') + it.t
   }, rec ? 'Change sign-off' : 'Sign off')));
 }
-function AuBulk(_ref255) {
+export function AuBulk(_ref255) {
   var list = _ref255.list,
     rev = _ref255.rev;
   var s = auLoad(),
@@ -743,7 +743,7 @@ function AuBulk(_ref255) {
     className: "text-[12.5px] a"
   }, msg));
 }
-function AuTransfer(_ref256) {
+export function AuTransfer(_ref256) {
   var items = _ref256.items,
     rev = _ref256.rev;
   var s = auLoad(),

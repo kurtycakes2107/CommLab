@@ -71,7 +71,7 @@ export function useRvDue() {
   });
   return n;
 }
-var rvPacks = function rvPacks() {
+export var rvPacks = function rvPacks() {
   return [LAB_PACK, SPEC_PACK];
 };
 export var rvPack = function rvPack(k) {

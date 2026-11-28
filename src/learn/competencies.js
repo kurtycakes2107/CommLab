@@ -9,7 +9,7 @@ import { Icon } from '../ui/primitives.js';
 import { useEffect, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-var evid = function evid(c, st) {
+export var evid = function evid(c, st) {
   return [].concat(_toConsumableArray(c.lessons.map(function (l) {
     return ['Lesson ' + l + ' check', st.best[l] || 0];
   })), _toConsumableArray(c.chk ? [['Quick check', (st.cc || {})[c.id] || 0]] : []), _toConsumableArray((st.pr || {})[c.id] !== undefined ? [['Practice set (best)', (st.pr || {})[c.id], true]] : []));
@@ -35,13 +35,13 @@ export var mLevel = function mLevel(p) {
     c: 'd'
   };
 };
-var compsOf = function compsOf(t) {
+export var compsOf = function compsOf(t) {
   return COMPS.filter(function (c) {
     return c.s === t;
   });
 };
-var slideRange = pgRange;
-function CompCheck(_ref60) {
+export var slideRange = pgRange;
+export function CompCheck(_ref60) {
   var c = _ref60.c,
     st = _ref60.st,
     setSt = _ref60.setSt;
@@ -163,7 +163,7 @@ function CompCheck(_ref60) {
     onClick: adv
   }, chk.i + 1 >= chk.qs.length ? 'Finish check' : 'Next'))));
 }
-function CompCard(_ref61) {
+export function CompCard(_ref61) {
   var c = _ref61.c,
     st = _ref61.st,
     setSt = _ref61.setSt,

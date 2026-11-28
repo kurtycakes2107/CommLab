@@ -400,7 +400,7 @@ export var NavCtx = React.createContext({
   cur: 'home',
   go: function go() {}
 });
-var _nvGo = null;
+export var _nvGo = null;
 export function setNavGo(f) { _nvGo = f; }
 export function commsShow(id) {
   if (_nvGo) {

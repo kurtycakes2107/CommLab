@@ -3,13 +3,13 @@
 import * as React from 'react';
 import { useMemo } from '../core/react-hooks.js';
 
-var MXC = {};
+export var MXC = {};
 MXC.BREAK = new Set([' ', ' ', '+', '−', '-', '=', '×', '·', '∉', '∝', '≈', '≠', '≥', '≤', '<', '>', '±', ';', ',', '*', '…']);
 MXC.CLOSE = {
   '(': ')',
   '[': ']'
 };
-var _mxTok = /[A-Za-z0-9.µΑ-ω′']/;
+export var _mxTok = /[A-Za-z0-9.µΑ-ω′']/;
 MXC.items = function (s, i, end, stopAt) {
   var out = [];
   while (i < end) {
@@ -140,7 +140,7 @@ MXC.src = function (items) {
     return '';
   }).join('');
 };
-var _mxUnitL = /^(?:[kMGTmµ]?(?:b|B|bit|bits|W|V|A|Hz|m|s)|dB[A-Za-z]*|mi|rad|cycles|ft)$/,
+export var _mxUnitL = /^(?:[kMGTmµ]?(?:b|B|bit|bits|W|V|A|Hz|m|s)|dB[A-Za-z]*|mi|rad|cycles|ft)$/,
   _mxUnitR = /^(?:s|km|m|Hz|kHz|MHz|GHz|mi|ft|sec|bit|bits|s²|m²)$/;
 MXC.isBreak = function (x) {
   return x.k === 't' && MXC.BREAK.has(x.s);
@@ -271,7 +271,7 @@ MXC.count = function (items, k) {
   });
   return n;
 };
-function MxList(_ref9) {
+export function MxList(_ref9) {
   var items = _ref9.items;
   var out = [];
   var run = '';

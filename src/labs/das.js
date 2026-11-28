@@ -9,7 +9,7 @@ import { clamp } from '../core/units.js';
 import { useMemo, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-function DasElevation(_ref150) {
+export function DasElevation(_ref150) {
   var p = _ref150.p,
     br = _ref150.br,
     sel = _ref150.sel,
@@ -203,7 +203,7 @@ function DasElevation(_ref150) {
     fontFamily: "var(--sans)"
   }, "Click a floor to inspect it"));
 }
-function DasCoverage(_ref151) {
+export function DasCoverage(_ref151) {
   var p = _ref151.p,
     cov = _ref151.cov,
     floor = _ref151.floor,

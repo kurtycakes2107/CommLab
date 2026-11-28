@@ -21,7 +21,7 @@ import { Icon, Readout } from '../ui/primitives.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _createForOfIteratorHelper, _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray, _typeof } from '../core/helpers.js';
 
-var MK = {
+export var MK = {
   KEY: 'comms-mock-v1',
   MAXQ: 150,
   HIST: 30
@@ -255,11 +255,11 @@ MK.histEntry = function (sum, t, limit, reason) {
     }
   };
 };
-var _mkInt = function _mkInt(v, lo, hi, d) {
+export var _mkInt = function _mkInt(v, lo, hi, d) {
   v = Math.floor(Number(v));
   return isFinite(v) && v >= lo && v <= hi ? v : d;
 };
-var _mkStr = function _mkStr(v, max) {
+export var _mkStr = function _mkStr(v, max) {
   return typeof v === 'string' ? v.slice(0, max) : '';
 };
 MK.cleanMcq = function (m) {
@@ -469,9 +469,9 @@ MK.cleanState = function (j, allSubjects) {
 export var _mk = null,
   _mkTimer = 0,
   _mkEnter = 0;
-var _mkSubs = new Set();
-var MK_SUBJ = ['P', 'M', 'D', 'T', 'B', 'L', 'X', 'N'];
-var mkSubjName = function mkSubjName(c) {
+export var _mkSubs = new Set();
+export var MK_SUBJ = ['P', 'M', 'D', 'T', 'B', 'L', 'X', 'N'];
+export var mkSubjName = function mkSubjName(c) {
   return c === 'L' ? 'Labs: true or false (Sections 9 and 10)' : rvSubjName(c);
 };
 export function mkLoad() {
@@ -491,7 +491,7 @@ export function mkFlush() {
     localStorage.setItem(MK.KEY, JSON.stringify(_mk));
   } catch (e) {}
 }
-function mkSave(now) {
+export function mkSave(now) {
   _mkSubs.forEach(function (f) {
     return f();
   });
@@ -517,12 +517,12 @@ export function useMkStore() {
   }, []);
   return mkLoad();
 }
-var mkPatch = function mkPatch(fn) {
+export var mkPatch = function mkPatch(fn) {
   _mk.run = fn(_mk.run);
   mkSave(false);
 };
-var _mkPools = null;
-function mkPools() {
+export var _mkPools = null;
+export function mkPools() {
   if (_mkPools) return _mkPools;
   var num = {},
     mcq = {},
@@ -572,10 +572,10 @@ function mkPools() {
     mcq: mcq
   };
 }
-var mkAvail = function mkAvail(c) {
+export var mkAvail = function mkAvail(c) {
   return (mkPools().num[c] || []).length + (mkPools().mcq[c] || []).length;
 };
-function mkWeakKeys() {
+export function mkWeakKeys() {
   var st = rvLoad(),
     now = Date.now(),
     out = [];
@@ -585,7 +585,7 @@ function mkWeakKeys() {
   });
   return out;
 }
-function mkBuild(k, seed) {
+export function mkBuild(k, seed) {
   try {
     var subj = rvSubject(k) || '?';
     if (MK.kindOf(k) === 'num') {
@@ -613,8 +613,8 @@ function mkBuild(k, seed) {
     return null;
   }
 }
-var _mkProb = new Map();
-function mkProblem(q) {
+export var _mkProb = new Map();
+export function mkProblem(q) {
   var id = q.k + '#' + q.seed;
   if (!_mkProb.has(id)) {
     if (_mkProb.size > 400) _mkProb.clear();
@@ -622,7 +622,7 @@ function mkProblem(q) {
   }
   return _mkProb.get(id);
 }
-function mkStart(set, subjects, onlyKeys) {
+export function mkStart(set, subjects, onlyKeys) {
   var pools = mkPools(),
     weak = mkWeakKeys(),
     base = dSeed(),
@@ -689,7 +689,7 @@ function mkStart(set, subjects, onlyKeys) {
   mkSave(true);
   return run;
 }
-function mkFeed(q, ok, conf) {
+export function mkFeed(q, ok, conf) {
   var t = q.k[0];
   var meta = {
     src: t
@@ -707,7 +707,7 @@ function mkFeed(q, ok, conf) {
   rvLog(q.k, ok, meta, conf || undefined);
   if (t === 'F' || t === 'B') rvPrac(q.k, ok);
 }
-function mkSubmit(reason) {
+export function mkSubmit(reason) {
   var r = _mk.run;
   if (!r) return null;
   var now = Date.now(),
@@ -758,11 +758,11 @@ function mkSubmit(reason) {
   }
   return last;
 }
-function mkAbandon() {
+export function mkAbandon() {
   _mk.run = null;
   mkSave(true);
 }
-function MkProblemText(_ref240) {
+export function MkProblemText(_ref240) {
   var p = _ref240.p;
   var worded = !!(p.worded && p.words);
   return worded ? React.createElement("p", {
@@ -788,7 +788,7 @@ function MkProblemText(_ref240) {
     })));
   }));
 }
-var mkTarget = function mkTarget(p) {
+export var mkTarget = function mkTarget(p) {
   var t = p.target,
     lab = t.unit && t.label.endsWith(' (' + t.unit + ')') ? t.label.slice(0, -(t.unit.length + 3)) : t.label;
   return {
@@ -796,7 +796,7 @@ var mkTarget = function mkTarget(p) {
     unit: t.unit
   };
 };
-function MkQuestion(_ref241) {
+export function MkQuestion(_ref241) {
   var q = _ref241.q,
     i = _ref241.i,
     ans = _ref241.ans,
@@ -891,7 +891,7 @@ function MkQuestion(_ref241) {
     className: "d text-[11.5px]"
   }, t.note || dTol(t.unit, t.exact, t.kind), " Plain numbers only, such as 12.5, \u22123 or 1.2e6.")));
 }
-function MkSitting(_ref242) {
+export function MkSitting(_ref242) {
   var done = _ref242.done;
   var s = useMkStore(),
     run = s.run,
@@ -1147,10 +1147,10 @@ function MkSitting(_ref242) {
     }
   }, "Abandon this sitting")))));
 }
-var mkMin = function mkMin(sec) {
+export var mkMin = function mkMin(sec) {
   return MK.fmt(sec);
 };
-function MkCorrect(_ref243) {
+export function MkCorrect(_ref243) {
   var q = _ref243.q;
   if (q.kind === 'mcq') return React.createElement("span", null, React.createElement(Rx, {
     t: q.m.o[q.m.a]
@@ -1163,7 +1163,7 @@ function MkCorrect(_ref243) {
     t: p.target.label + ' = ' + DEP.withUnit(p.target.ans, p.target.unit)
   }));
 }
-function MkReviewItem(_ref244) {
+export function MkReviewItem(_ref244) {
   var last = _ref244.last,
     i = _ref244.i;
   var q = last.qs[i],
@@ -1256,7 +1256,7 @@ function MkReviewItem(_ref244) {
     }));
   }))));
 }
-function MkResults(_ref245) {
+export function MkResults(_ref245) {
   var last = _ref245.last,
     set = _ref245.set,
     hist = _ref245.hist,
@@ -1463,7 +1463,7 @@ function MkResults(_ref245) {
     role: "status"
   }, f === 'miss' ? 'Nothing to show: every question was right.' : 'No flagged questions.')));
 }
-function MkHistory(_ref246) {
+export function MkHistory(_ref246) {
   var hist = _ref246.hist,
     target = _ref246.target;
   var _useBoxW11 = useBoxW(),
@@ -1534,7 +1534,7 @@ function MkHistory(_ref246) {
     })
   }), React.createElement(Note, null, "Bars are the share right in each sitting (green at or above your pass mark of ", target, " %, amber within 15 points, red below). The last ", MK.HIST, " sittings are kept in this browser only."));
 }
-function MkSetup(_ref247) {
+export function MkSetup(_ref247) {
   var start = _ref247.start,
     showLast = _ref247.showLast;
   var s = useMkStore(),

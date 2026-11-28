@@ -852,7 +852,7 @@ NR.stampOf = function (k) {
   var p = NR.make('N:' + m[1] + ':' + m[2], 1);
   return p ? AU.hash(JSON.stringify([p.words, p.w, p.target.label])) : '';
 };
-var _nrDepCheck = DEP.check;
+export var _nrDepCheck = DEP.check;
 DEP.check = function (p, raw) {
   return p && typeof p.chk === 'function' ? p.chk(raw) : _nrDepCheck(p, raw);
 };

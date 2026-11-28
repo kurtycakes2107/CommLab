@@ -57,12 +57,12 @@ export function saveStore(s) {
     localStorage.setItem(LS_KEY, JSON.stringify(s));
   } catch (e) {}
 }
-var lessonsOf = function lessonsOf(t) {
+export var lessonsOf = function lessonsOf(t) {
   return LESSONS.filter(function (l) {
     return l.track === t;
   });
 };
-var isOpen = function isOpen(id, st) {
+export var isOpen = function isOpen(id, st) {
   var l = LESSONS.find(function (x) {
       return x.id === id;
     }),
@@ -70,13 +70,13 @@ var isOpen = function isOpen(id, st) {
     i = ls.indexOf(l);
   return i === 0 || (st.best[ls[i - 1].id] || 0) >= 80;
 };
-var comp = function comp(t, st) {
+export var comp = function comp(t, st) {
   var ls = lessonsOf(t);
   return ls.length ? Math.round(ls.reduce(function (a, l) {
     return a + (st.best[l.id] || 0);
   }, 0) / ls.length) : 0;
 };
-var fmtT = function fmtT(s) {
+export var fmtT = function fmtT(s) {
   s = Math.floor(s);
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 };
@@ -122,7 +122,7 @@ export function Ring(_ref31) {
     }
   }, pct, "%"));
 }
-function Dashboard(_ref32) {
+export function Dashboard(_ref32) {
   var st = _ref32.st,
     setSt = _ref32.setSt,
     openLesson = _ref32.openLesson,
@@ -339,7 +339,7 @@ function Dashboard(_ref32) {
     }, "Quiz-bee-only track: play it from the arena (Algorithmic Logic category).")));
   })));
 }
-function Course(_ref39) {
+export function Course(_ref39) {
   var lesson = _ref39.lesson,
     st = _ref39.st,
     setSt = _ref39.setSt,
@@ -705,7 +705,7 @@ function Course(_ref39) {
     id: L.id
   }))));
 }
-var BASE = {
+export var BASE = {
     E: 10,
     A: 20,
     D: 30
@@ -715,10 +715,10 @@ var BASE = {
     A: 1,
     D: 2
   };
-var multOf = function multOf(s) {
+export var multOf = function multOf(s) {
   return Math.min(3, 1 + 0.5 * Math.floor(s / 3));
 };
-function Arena(_ref44) {
+export function Arena(_ref44) {
   var st = _ref44.st,
     setSt = _ref44.setSt,
     live = _ref44.live;

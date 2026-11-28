@@ -7,7 +7,7 @@ import { DIG } from '../core/bench-model.js';
 import { dec, fmtF, fmtW, fromDB, toDB } from '../core/units.js';
 import { _slicedToArray } from '../core/helpers.js';
 
-function buildBlocks(c) {
+export function buildBlocks(c) {
   var s = c.s,
     rx = c.rx,
     am = c.am,
@@ -179,7 +179,7 @@ function buildBlocks(c) {
     rx: ['rf', 'mix', 'if'].concat(det, ['af'])
   };
 }
-function BlockButton(_ref11) {
+export function BlockButton(_ref11) {
   var id = _ref11.id,
     b = _ref11.b,
     sel = _ref11.sel,
@@ -219,7 +219,7 @@ function BlockButton(_ref11) {
     t: b.live[0][1]
   })));
 }
-function Arrow() {
+export function Arrow() {
   return React.createElement("svg", {
     width: "26",
     height: "16",

@@ -9,7 +9,7 @@ import { LESSONS, TRACKS } from '../learn/course-content.js';
 import { useEffect, useState } from '../core/react-hooks.js';
 import { _objectSpread, _slicedToArray, _toConsumableArray, _typeof } from '../core/helpers.js';
 
-var RV_KEY = 'comms-review-v1';
+export var RV_KEY = 'comms-review-v1';
 export var RV = {
   DAY: 86400000,
   AGAIN: 10 * 60000,
@@ -514,8 +514,8 @@ export var RV = {
     };
   }
 };
-var _rv = null;
-var _rvSubs = new Set();
+export var _rv = null;
+export var _rvSubs = new Set();
 export function rvSave() {
   try {
     localStorage.setItem(RV_KEY, JSON.stringify(_rv));
@@ -524,7 +524,7 @@ export function rvSave() {
     return f();
   });
 }
-function rvKeyFor(id) {
+export function rvKeyFor(id) {
   try {
     if (FORMS.find(function (f) {
       return f.id === id;
@@ -571,15 +571,15 @@ export function rvLoad() {
   }
   return _rv;
 }
-var _rvConf = null;
+export var _rvConf = null;
 export var rvSetConf = function rvSetConf(c) {
   _rvConf = c === 'g' || c === 'u' || c === 's' ? c : null;
 };
 export var rvExamMs = function rvExamMs(s) {
   return s && s.exam && s.exam.date ? RV.dayMs(s.exam.date) : 0;
 };
-var _rvIdx = null;
-function rvIdx() {
+export var _rvIdx = null;
+export function rvIdx() {
   if (_rvIdx) return _rvIdx;
   var f = {},
     g = {},

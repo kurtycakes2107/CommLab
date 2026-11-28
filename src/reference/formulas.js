@@ -24,7 +24,7 @@ export function Rx(_ref75) {
     }, p);
   }));
 }
-function FCalc(_ref76) {
+export function FCalc(_ref76) {
   var e = _ref76.e;
   var c = e.calc;
   var init = function init() {
@@ -137,7 +137,7 @@ function FCalc(_ref76) {
     }
   }, "Reset values"));
 }
-function FormCard(_ref77) {
+export function FormCard(_ref77) {
   var e = _ref77.e,
     openTerm = _ref77.openTerm,
     jump = _ref77.jump;
@@ -287,7 +287,7 @@ function FormCard(_ref77) {
     fid: e.id
   }));
 }
-function FTable(_ref78) {
+export function FTable(_ref78) {
   var t = _ref78.t;
   var T = TRACKS[t.s];
   return React.createElement("div", {

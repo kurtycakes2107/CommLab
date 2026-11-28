@@ -11,10 +11,10 @@ import { clamp } from '../core/units.js';
 import { useMemo, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-var FO_SHORT = function FO_SHORT(l) {
+export var FO_SHORT = function FO_SHORT(l) {
   return l.startsWith('Fiber') ? 'Fiber' : l.startsWith('Connectors') ? 'Connectors' : l.startsWith('Splices') ? 'Splices' : l.startsWith('Passive') ? 'Splitter' : l.startsWith('Other') ? 'Other' : l;
 };
-function FoPath(_ref166) {
+export function FoPath(_ref166) {
   var p = _ref166.p,
     b = _ref166.b;
   var W = 760,
@@ -184,7 +184,7 @@ function FoPath(_ref166) {
     fill: "var(--dim)"
   }, "total loss ", b.loss.toFixed(2), " dB")));
 }
-function FoLevels(_ref167) {
+export function FoLevels(_ref167) {
   var p = _ref167.p,
     b = _ref167.b;
   var W = 760,
@@ -369,7 +369,7 @@ function FoLevels(_ref167) {
     style: HALO
   }, "margin ", b.margin.toFixed(1), " dB")));
 }
-function FoSweep(_ref168) {
+export function FoSweep(_ref168) {
   var p = _ref168.p,
     b = _ref168.b;
   var F = LAB.fo,

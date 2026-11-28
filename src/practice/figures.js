@@ -100,12 +100,12 @@ FIG.data = function (p) {
 FIG.strings = function (d) {
   return [].concat(_toConsumableArray(Object.values(d.t)), [d.q]);
 };
-var FG_ST = '#8b96a2',
+export var FG_ST = '#8b96a2',
   FG_FILL = '#10151a',
   FG_GV = 'var(--cyan)',
   FG_UK = 'var(--amber)',
   FG_OK = 'var(--green)';
-function FgT(_ref106) {
+export function FgT(_ref106) {
   var x = _ref106.x,
     y = _ref106.y,
     t = _ref106.t,
@@ -151,7 +151,7 @@ function FgT(_ref106) {
     transform: rot ? "rotate(".concat(rot, " ").concat(x, " ").concat(y, ")") : undefined
   }, out);
 }
-function FgDH(_ref107) {
+export function FgDH(_ref107) {
   var x1 = _ref107.x1,
     x2 = _ref107.x2,
     y = _ref107.y,
@@ -188,7 +188,7 @@ function FgDH(_ref107) {
     size: 11.5
   }));
 }
-function FgDV(_ref108) {
+export function FgDV(_ref108) {
   var x = _ref108.x,
     y1 = _ref108.y1,
     y2 = _ref108.y2,
@@ -215,7 +215,7 @@ function FgDV(_ref108) {
     stroke: col
   }));
 }
-var FgCap = function FgCap(_ref109) {
+export var FgCap = function FgCap(_ref109) {
   var t = _ref109.t,
     t2 = _ref109.t2;
   return React.createElement("g", null, React.createElement(FgT, {
@@ -232,7 +232,7 @@ var FgCap = function FgCap(_ref109) {
     size: 10.5
   }));
 };
-var FgQ = function FgQ(_ref110) {
+export var FgQ = function FgQ(_ref110) {
   var x = _ref110.x,
     y = _ref110.y,
     d = _ref110.d,
@@ -250,7 +250,7 @@ var FgQ = function FgQ(_ref110) {
     size: size
   });
 };
-function FgWgx(_ref111) {
+export function FgWgx(_ref111) {
   var d = _ref111.d;
   var g = d.geo,
     x0 = 20,
@@ -344,7 +344,7 @@ function FgWgx(_ref111) {
     t2: "m half-waves across a, n across b."
   }));
 }
-function FgWgl(_ref114) {
+export function FgWgl(_ref114) {
   var d = _ref114.d;
   var zz = 'M30,96 L90,40 L150,96 L210,40 L270,96';
   return React.createElement("g", null, React.createElement("line", {
@@ -414,7 +414,7 @@ function FgWgl(_ref114) {
     t: "Side view. Guided wave as plane waves between the walls."
   }));
 }
-function FgFray(_ref115) {
+export function FgFray(_ref115) {
   var d = _ref115.d;
   return React.createElement("g", null, React.createElement("rect", {
     x: "8",
@@ -511,7 +511,7 @@ function FgFray(_ref115) {
     t: "Core and cladding, side view. Angle is schematic."
   }));
 }
-function FgFcone(_ref116) {
+export function FgFcone(_ref116) {
   var d = _ref116.d;
   return React.createElement("g", null, React.createElement("rect", {
     x: "170",
@@ -614,7 +614,7 @@ function FgFcone(_ref116) {
     t: "Light enters from air. Cone angle is schematic."
   }));
 }
-function FgFlink(_ref117) {
+export function FgFlink(_ref117) {
   var d = _ref117.d;
   return React.createElement("g", null, React.createElement("rect", {
     x: "8",
@@ -712,7 +712,7 @@ function FgFlink(_ref117) {
     t: "Transmitter, fiber, connectors, splices, receiver."
   }));
 }
-function FgHelix(_ref118) {
+export function FgHelix(_ref118) {
   var d = _ref118.d;
   var g = d.geo,
     r = 26,
@@ -787,7 +787,7 @@ function FgHelix(_ref118) {
     t: "Helix over a ground plane. Turns drawn to scale."
   }));
 }
-function FgDish(_ref119) {
+export function FgDish(_ref119) {
   var d = _ref119.d;
   return React.createElement("g", null, React.createElement("path", {
     d: "M92,14 Q38,68 92,122",
@@ -849,7 +849,7 @@ function FgDish(_ref119) {
     t: "Parabolic dish with its feed at the focus. Schematic."
   }));
 }
-function FgHorn(_ref120) {
+export function FgHorn(_ref120) {
   var d = _ref120.d;
   var g = d.geo,
     w = Math.min(64, Math.max(36, 60 * g.aspect)),
@@ -905,7 +905,7 @@ function FgHorn(_ref120) {
     t: "Horn: side view, and the aperture seen from the front."
   }));
 }
-function FgTwin(_ref121) {
+export function FgTwin(_ref121) {
   var d = _ref121.d;
   var g = d.geo,
     S = 90,
@@ -992,7 +992,7 @@ function FgTwin(_ref121) {
     t: "Two-wire line, end view. Sizes drawn in proportion."
   }));
 }
-function FgCoax(_ref122) {
+export function FgCoax(_ref122) {
   var d = _ref122.d;
   var g = d.geo,
     R = 44,
@@ -1048,7 +1048,7 @@ function FgCoax(_ref122) {
     t2: "outer conductor, d the inner conductor. In proportion."
   }));
 }
-var FG_DRAW = {
+export var FG_DRAW = {
   wgx: FgWgx,
   wgl: FgWgl,
   fray: FgFray,
@@ -1089,7 +1089,7 @@ export var SIMNAV = {
   calc: null,
   sim: null
 };
-var SIMPRE = {};
+export var SIMPRE = {};
 export var simPut = function simPut(k, vals) {
   SIMPRE[k] = {
     t: Date.now(),

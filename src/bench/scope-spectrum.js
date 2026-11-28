@@ -7,14 +7,14 @@ import { clamp, dec, fromDB, toDB, vToDbm } from '../core/units.js';
 import { useRef } from '../core/react-hooks.js';
 import { _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-var SEQ = function () {
+export var SEQ = function () {
   var x = 12345;
   return _toConsumableArray(Array(256)).map(function () {
     x = x * 1103515245 + 12345 & 0x7fffffff;
     return x >> 8;
   });
 }();
-function grid(g, w, h) {
+export function grid(g, w, h) {
   var cx = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 10;
   var cy = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : 8;
   g.strokeStyle = '#1d252c';

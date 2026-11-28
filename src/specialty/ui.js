@@ -12,12 +12,12 @@ import { clamp } from '../core/units.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-var logTicks = function logTicks(lo, hi) {
+export var logTicks = function logTicks(lo, hi) {
   var t = [];
   for (var e = Math.ceil(Math.log10(lo) - 1e-9); e <= Math.floor(Math.log10(hi) + 1e-9); e++) t.push(Math.pow(10, e));
   return t.length ? t : [lo, hi];
 };
-var thinTicks = function thinTicks(t, m) {
+export var thinTicks = function thinTicks(t, m) {
   return t.length > m ? t.filter(function (_, i) {
     return i % Math.ceil(t.length / m) === 0;
   }) : t;
@@ -28,7 +28,7 @@ export var SVGBOX = {
   background: '#0a0d10',
   border: '1px solid var(--line)'
 };
-var SPEC_UI = {};
+export var SPEC_UI = {};
 export function useBoxW() {
   var ref = useRef(null),
     _useState217 = useState(0),
@@ -51,7 +51,7 @@ export function useBoxW() {
   }, []);
   return [ref, w];
 }
-function Scroll(_ref188) {
+export function Scroll(_ref188) {
   var min = _ref188.min,
     children = _ref188.children;
   return React.createElement("div", {
@@ -613,14 +613,14 @@ export function GSim(_ref194) {
     limits: L.limits
   }));
 }
-var thou = function thou(n) {
+export var thou = function thou(n) {
   return Number.isFinite(n) ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : 'n/a';
 };
-var sgn = function sgn(v) {
+export var sgn = function sgn(v) {
   var d = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 1;
   return (v < 0 ? '−' : '') + Math.abs(v).toFixed(d);
 };
-function SatGeom(_ref195) {
+export function SatGeom(_ref195) {
   var p = _ref195.p,
     r = _ref195.r;
   var W = 760,
@@ -1163,7 +1163,7 @@ SPEC_UI.sat = {
     }), React.createElement(Note, null, "At low elevation the path is longer and passes through more rain, so the margin falls. Design for the lowest elevation the service must work at.")));
   }
 };
-function TrunkGrid(_ref196) {
+export function TrunkGrid(_ref196) {
   var N = _ref196.N,
     busy = _ref196.busy,
     color = _ref196.color;
@@ -1430,7 +1430,7 @@ SPEC_UI.tel = {
     }), React.createElement(Note, null, "At the same blocking target a group of 10 circuits keeps each circuit busy less than half the time, while a group of 100 keeps them busy over 80 % of the time.")));
   }
 };
-function tailGamma(x, n) {
+export function tailGamma(x, n) {
   var t = 1,
     s = 1;
   for (var k = 1; k < n; k++) {
@@ -1439,7 +1439,7 @@ function tailGamma(x, n) {
   }
   return Math.exp(-x) * s;
 }
-function thrN(n, pfa) {
+export function thrN(n, pfa) {
   var lo = 0,
     hi = n + 60 + 12 * Math.sqrt(n);
   for (var i = 0; i < 60; i++) {
@@ -1448,7 +1448,7 @@ function thrN(n, pfa) {
   }
   return (lo + hi) / 2 / n;
 }
-function RadProfile(_ref197) {
+export function RadProfile(_ref197) {
   var p = _ref197.p,
     r = _ref197.r;
   var cells = 300,
@@ -2217,7 +2217,7 @@ SPEC_UI.wl = {
     }), React.createElement(Note, null, "A more efficient mode gives a higher rate but needs a stronger signal, so its range is shorter. The highlighted row is the selected receiver mode.")));
   }
 };
-function PolarPattern(_ref198) {
+export function PolarPattern(_ref198) {
   var r = _ref198.r,
     p = _ref198.p;
   var W = 560,
@@ -2315,7 +2315,7 @@ function PolarPattern(_ref198) {
     fontFamily: "var(--mono)"
   }, "red dots: grating lobes"));
 }
-function MimoDiagram(_ref199) {
+export function MimoDiagram(_ref199) {
   var nt = _ref199.nt,
     nr = _ref199.nr,
     corr = _ref199.corr;
@@ -2640,10 +2640,10 @@ SPEC_UI.mimo = {
     }), React.createElement(Note, null, "Capacity grows roughly in proportion to the smaller antenna count, but only if the paths are different. Raise the correlation to see the advantage disappear. Each curve averages 120 random channels with a fixed seed.")));
   }
 };
-var bwTxt = function bwTxt(b) {
+export var bwTxt = function bwTxt(b) {
   return b >= 1000 ? b / 1000 + ' Gb/s' : b + ' Mb/s';
 };
-function IpGraph(_ref202) {
+export function IpGraph(_ref202) {
   var p = _ref202.p,
     r = _ref202.r,
     toggle = _ref202.toggle;
@@ -3326,7 +3326,7 @@ SPEC_UI.opt = {
     }), React.createElement(Note, null, "Each amplifier adds noise, so the OSNR falls by 3 dB each time the number of spans doubles. Higher-order modulation needs a higher OSNR and therefore reaches fewer spans.")));
   }
 };
-function HfPath(_ref203) {
+export function HfPath(_ref203) {
   var p = _ref203.p,
     r = _ref203.r;
   var W = 760,
@@ -3954,7 +3954,7 @@ SPEC_UI.vhf = {
     }), React.createElement(Note, null, "Close to the transmitter the loss follows free space; farther out the ground reflection makes it fall as 40 log d. The model is not valid beyond the radio horizon. Direct and ground waves cross over at about ", f1(r.dx, 1), " km.")));
   }
 };
-function PctBar(_ref204) {
+export function PctBar(_ref204) {
   var pct = _ref204.pct;
   var col = pct >= 100 ? 'var(--red)' : pct >= 50 ? 'var(--amber)' : 'var(--green)',
     w = Math.min(pct, 200) / 200 * 100;
@@ -4353,7 +4353,7 @@ SPEC_UI.emc = {
     }), React.createElement(Note, null, "The separation needed is for free-space loss, so it is an upper bound: terrain, buildings and the radio horizon usually allow shorter distances.")));
   }
 };
-var SEC_RATES = [[1e3, '1 thousand per second (online login attempts)'], [1e6, '1 million per second (one CPU core)'], [1e9, '1 billion per second (laptop GPU)'], [1e10, '10 billion per second (gaming PC cluster)'], [1e12, '1 trillion per second (GPU farm)'], [1e15, '10^15 per second (national-scale)'], [1e18, '10^18 per second (exascale machine)']];
+export var SEC_RATES = [[1e3, '1 thousand per second (online login attempts)'], [1e6, '1 million per second (one CPU core)'], [1e9, '1 billion per second (laptop GPU)'], [1e10, '10 billion per second (gaming PC cluster)'], [1e12, '1 trillion per second (GPU farm)'], [1e15, '10^15 per second (national-scale)'], [1e18, '10^18 per second (exascale machine)']];
 SPEC_UI.sec = {
   def: SP.sec.DEF,
   scen: SP.sec.SCEN,

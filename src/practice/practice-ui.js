@@ -13,9 +13,9 @@ import { Icon } from '../ui/primitives.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray, _typeof } from '../core/helpers.js';
 
-var D_KEY = 'comms-depth-v1';
-var _dc = null;
-function dLoad() {
+export var D_KEY = 'comms-depth-v1';
+export var _dc = null;
+export function dLoad() {
   if (_dc) return _dc;
   try {
     var r = localStorage.getItem(D_KEY);
@@ -47,7 +47,7 @@ export var D_BTN = {
   textTransform: 'none',
   letterSpacing: 0
 };
-function AnswerBox(_ref87) {
+export function AnswerBox(_ref87) {
   var uid = _ref87.uid,
     label = _ref87.label,
     unit = _ref87.unit,
@@ -970,7 +970,7 @@ export function LessonLimits(_ref98) {
     }));
   })));
 }
-var fmChips = function fmChips(ids, openFormula) {
+export var fmChips = function fmChips(ids, openFormula) {
   return ids.map(function (id) {
     return FORMS.find(function (f) {
       return f.id === id;

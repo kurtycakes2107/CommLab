@@ -9,7 +9,7 @@ import { Icon } from '../ui/primitives.js';
 import { useMemo, useState } from '../core/react-hooks.js';
 import { _asyncToGenerator, _objectSpread, _regeneratorRuntime, _slicedToArray } from '../core/helpers.js';
 
-var CK = {};
+export var CK = {};
 CK.K_COURSE = {
   c: 3e8,
   k: 1.38e-23,
@@ -62,7 +62,7 @@ CK.si = function (f, v) {
   });
   return o;
 };
-var ck_c = {
+export var ck_c = {
   add: function add(a, b) {
     return [a[0] + b[0], a[1] + b[1]];
   },
@@ -88,16 +88,16 @@ var ck_c = {
     return [r * Math.cos(t), r * Math.sin(t)];
   }
 };
-var ck_log = function ck_log(x) {
+export var ck_log = function ck_log(x) {
   return Math.log(x) / Math.LN10;
 };
-var ck_deg = function ck_deg(r) {
+export var ck_deg = function ck_deg(r) {
     return r * 180 / Math.PI;
   },
   ck_rad = function ck_rad(d) {
     return d * Math.PI / 180;
   };
-var ck_bits = function ck_bits(x) {
+export var ck_bits = function ck_bits(x) {
   var n = 0;
   while (x > 0n) {
     n++;
@@ -105,7 +105,7 @@ var ck_bits = function ck_bits(x) {
   }
   return n;
 };
-var ck_pow = function ck_pow(b, e, m) {
+export var ck_pow = function ck_pow(b, e, m) {
   var r = 1n;
   b %= m;
   while (e > 0n) {
@@ -115,7 +115,7 @@ var ck_pow = function ck_pow(b, e, m) {
   }
   return r;
 };
-var ck_inv = function ck_inv(a, m) {
+export var ck_inv = function ck_inv(a, m) {
   var r0 = a,
     r1 = m,
     s0 = 1n,
@@ -131,12 +131,12 @@ var ck_inv = function ck_inv(a, m) {
   }
   return r0 === 1n ? (s0 % m + m) % m : null;
 };
-var ck_nbits = function ck_nbits(x) {
+export var ck_nbits = function ck_nbits(x) {
   var n = 0;
   while (Math.pow(2, n) - 1 < x && n < 1100) n++;
   return n;
 };
-var ck_pos = function ck_pos(t) {
+export var ck_pos = function ck_pos(t) {
   var a = Math.atan(t);
   if (a < 0) a += Math.PI;
   return a;
@@ -1182,26 +1182,26 @@ CK.demo = function (f, kind, DEP, n) {
   out.applicable = out.n > 0;
   return out;
 };
-var ckPlain = function ckPlain(s) {
+export var ckPlain = function ckPlain(s) {
   return String(s == null ? '' : s).replace(/_\{([^}]*)\}/g, '$1').replace(/\^\{([^}]*)\}/g, '^$1').replace(/\s+/g, ' ');
 };
-var ckN = function ckN(n) {
+export var ckN = function ckN(n) {
   return Number(n).toLocaleString('en-US');
 };
-function ckV(x) {
+export function ckV(x) {
   if (typeof x !== 'number') return String(x);
   if (!isFinite(x)) return x > 0 ? '∞' : x < 0 ? '−∞' : 'not a number';
   if (x === 0) return '0';
   var a = Math.abs(x);
   return a >= 1e6 || a < 1e-3 ? x.toExponential(4).replace('e+', 'e') : String(+x.toPrecision(6));
 }
-function ckLine(r) {
+export function ckLine(r) {
   var inp = r.v ? Object.keys(r.v).map(function (k) {
     return k + ' = ' + r.v[k];
   }).join(', ') : r.given || '';
   return ckPlain(r.label) + (r.unit ? ' [' + r.unit + ']' : '') + ': the app shows ' + ckV(r.app) + ', the second route gives ' + ckV(r.exp) + (r.expUnit !== undefined && r.expUnit !== r.unit ? ' [' + r.expUnit + ']' : '') + (inp ? ' (inputs: ' + ckPlain(inp) + ')' : '');
 }
-function ckReport(res) {
+export function ckReport(res) {
   var a = res.a.tot,
     b = res.b.tot,
     d = res.d.tot,
@@ -1238,7 +1238,7 @@ function ckReport(res) {
   });
   return L.join('\n');
 }
-function CheckerRun() {
+export function CheckerRun() {
   var _useState399 = useState(null),
     _useState400 = _slicedToArray(_useState399, 2),
     res = _useState400[0],
@@ -1483,7 +1483,7 @@ function CheckerRun() {
     }, r.nbad || 0));
   })))))));
 }
-function CheckerProof() {
+export function CheckerProof() {
   var fl = useMemo(function () {
     return FORMS.filter(function (f) {
       return f.calc;
@@ -1562,7 +1562,7 @@ function CheckerProof() {
     className: "mono text-[12.5px] d"
   }, "e.g. ", ckLine(r.first)))));
 }
-function CheckerLimits() {
+export function CheckerLimits() {
   var yes = ['The 95 calculators on the formula cards, with every practice and worded problem that takes its answer from them (Sections 5 to 8).', 'The 12 multi-step design problems of Section 7, each step.'];
   var no = ['The 4 design problems and 30 practice problems of Sections 1 to 4: their answers are re-computed from the bench models in the author’s test suite, not on this screen.', 'The derivation trainer (Section 18): the order grading, the correct-order counts and the practice answers are tested in the author’s suite against separate routes (every ordering tried by brute force, waveform integration, Bessel-function power, a scan of the standing wave), not on this screen.', 'The digital communications lab (Section 17): its closed forms and practice answers are tested in the author’s suite against separate routes (numerical integration, simulation, brute-force decoders), not on this screen.', 'The Smith chart: it has two routes of its own (rotation and the line equation) and a textbook closed form, tested outside this screen.', 'True-or-false statements, lesson text, glossary definitions and quiz keys. Section 13 records their sources and sign-offs; it does not redo arithmetic.', 'Labs in Sections 9 and 10, whose answers come from their own simulators.'];
   var lim = ['Both routes were written by the same author from the same printed formulas. The check catches slips in code, units, rounding and constants. It cannot catch a formula that is wrong in both routes, or one copied wrongly from the source; that is what Section 13 and a lecturer’s sign-off are for.', 'For units that are not scaled quantities (dB, dBm, degrees, radians, percent, ratios and counts) the label is not compared against a prefix table; the number itself is still compared.', 'Inputs outside the physically meaningful range (for example a cutoff above the operating frequency) are skipped rather than compared.'];

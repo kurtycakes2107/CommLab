@@ -192,8 +192,8 @@ Object.assign(LAB_PRAC, {
   tv: ['Choose the mode from the service: many programmes (high bit rate) or reliable portable and mobile reception (robust mode).', 'Set the guard interval from the largest transmitter spacing of the single-frequency network.', 'Predict coverage with terrain data and check against field-strength measurements.', 'Allow for the real channel: add margin to the required C/N for portable and indoor reception.', 'Monitor output power, reflected power and the quality of the signal (MER) at the transmitter.'],
   sa: ['Start wide to find signals, then narrow the span around the one you want.', 'Set the reference level just above the largest signal and let the attenuation follow, then check for internal distortion by adding 10 dB.', 'Lower the RBW to see a weak signal or to separate close ones, and slow the sweep to match.', 'Use the preamplifier or lower attenuation only when the signals are small enough.', 'Record level, frequency and settings together: a level means nothing without the RBW.']
 });
-var LAB_UI = {};
-var l2bar = function l2bar(v, max, color) {
+export var LAB_UI = {};
+export var l2bar = function l2bar(v, max, color) {
   return React.createElement("div", {
     style: {
       height: 8,
@@ -209,7 +209,7 @@ var l2bar = function l2bar(v, max, color) {
     }
   }));
 };
-var l2rate = function l2rate(v) {
+export var l2rate = function l2rate(v) {
   return !Number.isFinite(v) ? 'n/a' : v >= 1000 ? (v / 1000).toFixed(1) + ' Gbit/s' : v >= 100 ? v.toFixed(0) + ' Mbit/s' : v.toFixed(1) + ' Mbit/s';
 };
 LAB_UI.tna = {
@@ -500,7 +500,7 @@ LAB_UI.tna = {
     }), React.createElement(Note, null, "The comparison keeps your backhaul, core, internet and distance settings and changes only the radio and the user-plane placement.")));
   }
 };
-function BhDiagram(_ref170) {
+export function BhDiagram(_ref170) {
   var p = _ref170.p,
     r = _ref170.r;
   var cx = 300,
@@ -848,14 +848,14 @@ LAB_UI.bh = {
     }), React.createElement(Note, null, "One ring hop is down ", f1(r.Ur * 525960, 1), " minutes a year and one tail hop ", f1(r.Ut * 525960, 1), " minutes (multipath plus equipment). Protection multiplies the unavailability of the two ring paths, so what is left is mainly the unprotected tail link. Rain outage is not included.")));
   }
 };
-var l2freq = function l2freq(mhz, span) {
+export var l2freq = function l2freq(mhz, span) {
   var dp = span >= 100 ? 1 : span >= 10 ? 2 : span >= 1 ? 3 : 4;
   return mhz >= 1000 ? (mhz / 1000).toFixed(dp + 1) + ' GHz' : mhz >= 1 ? mhz.toFixed(dp) + ' MHz' : (mhz * 1000).toFixed(Math.max(1, dp - 1)) + ' kHz';
 };
-var l2hz = function l2hz(h) {
+export var l2hz = function l2hz(h) {
   return h >= 1e6 ? h / 1e6 + ' MHz' : h >= 1e3 ? h / 1e3 + ' kHz' : h + ' Hz';
 };
-function DcDiagram(_ref171) {
+export function DcDiagram(_ref171) {
   var p = _ref171.p,
     r = _ref171.r;
   var nL = Math.min(p.nLeaf, 8),
@@ -1631,7 +1631,7 @@ LAB_UI.tv = {
     }), React.createElement(Note, null, "Moving right and up gives more programmes but needs a stronger signal. Each line is one constellation and its six code rates.")));
   }
 };
-function SaScreen(_ref172) {
+export function SaScreen(_ref172) {
   var p = _ref172.p,
     r = _ref172.r,
     labels = _ref172.labels;
@@ -1968,7 +1968,7 @@ LAB_UI.sa = {
     });
   }
 };
-function SaView(_ref173) {
+export function SaView(_ref173) {
   var p = _ref173.p,
     r = _ref173.r;
   var _useState207 = useState(true),
@@ -2076,7 +2076,7 @@ function SaView(_ref173) {
     aria: "Noise floor rises and internal distortion falls as input attenuation increases"
   }), React.createElement(Note, null, "Distortion made inside the analyzer falls as you add attenuation and the noise floor rises. The widest clean display is where the lines cross. Strongest signal in this scenario: ", f1(P1, 0), " dBm.")));
 }
-function SimCard(_ref174) {
+export function SimCard(_ref174) {
   var s = _ref174.s,
     open = _ref174.open,
     compact = _ref174.compact;
@@ -2127,7 +2127,7 @@ function SimCard(_ref174) {
     }
   }, "Learn first")));
 }
-function LabHub(_ref175) {
+export function LabHub(_ref175) {
   var open = _ref175.open,
     store = _ref175.store;
   var P = usePack(),
@@ -2421,7 +2421,7 @@ function LabHub(_ref175) {
     className: "a"
   }, "How to read the results."), " Each simulator states its units and assumptions beneath the controls. Values are labelled SIMULATED because they come from equations and pseudo-random generators, never from measurements of a real network. Where a model is an approximation, the page says why."));
 }
-function PlannedSim(_ref176) {
+export function PlannedSim(_ref176) {
   var s = _ref176.s,
     open = _ref176.open;
   var P = usePack(),
@@ -2469,7 +2469,7 @@ function PlannedSim(_ref176) {
     }, x.name);
   })));
 }
-function IndustryPage(_ref177) {
+export function IndustryPage(_ref177) {
   var ind = _ref177.ind,
     open = _ref177.open,
     store = _ref177.store,
@@ -2620,7 +2620,7 @@ export function Lab(_ref178) {
     sj: sj
   }));
 }
-function LabInner(_ref179) {
+export function LabInner(_ref179) {
   var sj = _ref179.sj;
   var P = usePack(),
     LAB_SIMS = P.sims,

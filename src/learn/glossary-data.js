@@ -2,7 +2,7 @@
 // Recovered from CommsLab v34 (main script lines 5183-5450).
 
 export var GL = [];
-var g = function g(t, s, d, f, see, l) {
+export var g = function g(t, s, d, f, see, l) {
   return GL.push({
     t: t,
     s: s,

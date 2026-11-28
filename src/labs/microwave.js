@@ -19,7 +19,7 @@ export var mwAxis = function mwAxis(lo, hi, n) {
   for (var v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) t.push(+v.toPrecision(10));
   return t;
 };
-function MwProfile(_ref153) {
+export function MwProfile(_ref153) {
   var p = _ref153.p,
     b = _ref153.b;
   var W = 760,
@@ -258,7 +258,7 @@ function MwProfile(_ref153) {
     y: "7"
   }, "terrain + earth bulge (k = ", p.k.toFixed(2), ")")));
 }
-function MwLevels(_ref156) {
+export function MwLevels(_ref156) {
   var b = _ref156.b,
     p = _ref156.p;
   var W = 760,
@@ -406,7 +406,7 @@ function MwLevels(_ref156) {
     style: HALO
   }, "fade margin ", b.fm.toFixed(1), " dB")));
 }
-function MwRain(_ref157) {
+export function MwRain(_ref157) {
   var p = _ref157.p,
     b = _ref157.b;
   var W = 380,
@@ -537,7 +537,7 @@ function MwRain(_ref157) {
     fontFamily: "var(--mono)"
   }, pOut < 0.1 ? pOut.toFixed(4) : pOut.toFixed(3), " %")));
 }
-function MwSweep(_ref158) {
+export function MwSweep(_ref158) {
   var p = _ref158.p;
   var _useState193 = useState('d'),
     _useState194 = _slicedToArray(_useState193, 2),
@@ -739,10 +739,10 @@ function MwSweep(_ref158) {
     className: "d text-[11.5px] mt-1"
   }, "Where the green line is below the amber line, a 0.01 % rain fade is deeper than the margin. Everything else is held at the settings on the left."));
 }
-var fmtAvail = function fmtAvail(a) {
+export var fmtAvail = function fmtAvail(a) {
   return a >= 99.9999 ? a.toFixed(6) : a >= 99.99 ? a.toFixed(4) : a.toFixed(3);
 };
-var fmtDown = function fmtDown(m) {
+export var fmtDown = function fmtDown(m) {
   return m < 1 ? (m * 60).toFixed(0) + ' s' : m < 120 ? m.toFixed(1) + ' min' : (m / 60).toFixed(1) + ' h';
 };
 export function MwSim(_ref159) {

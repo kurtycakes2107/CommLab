@@ -311,7 +311,7 @@ LR.summary = function (rep) {
     kb: Math.round(LR.size(rep) / 1000)
   };
 };
-var EX = {
+export var EX = {
   COLS: ['Student', 'Student number', 'Exported', 'Area', 'ID', 'Item', 'Score %', 'Correct', 'Attempted', 'Status', 'Date']
 };
 EX.cell = function (v) {
@@ -343,7 +343,7 @@ EX.mmss = function (s) {
 EX.pct = function (a, b) {
   return b > 0 ? Math.round(a / b * 100) : '';
 };
-var _exN = function _exN(v) {
+export var _exN = function _exN(v) {
   v = Number(v);
   return isFinite(v) ? v : 0;
 };
@@ -405,9 +405,9 @@ EX.fileName = function (name, day) {
   var d = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : '';
   return 'commslab-results' + (slug ? '-' + slug : '') + (d ? '-' + d : '') + '.csv';
 };
-var _lr = null;
-var _lrSubs = new Set();
-function lrLoad() {
+export var _lr = null;
+export var _lrSubs = new Set();
+export function lrLoad() {
   if (_lr) return _lr;
   var j = null;
   try {
@@ -416,7 +416,7 @@ function lrLoad() {
   _lr = LR.clean(j);
   return _lr;
 }
-function lrSave(next) {
+export function lrSave(next) {
   _lr = next;
   var ok = true;
   if (!(typeof window !== 'undefined' && window.__syHold)) {
@@ -431,10 +431,10 @@ function lrSave(next) {
   });
   return ok;
 }
-var lrEdit = function lrEdit(patch) {
+export var lrEdit = function lrEdit(patch) {
   return lrSave(_objectSpread(_objectSpread({}, lrLoad()), patch));
 };
-function useLrStore() {
+export function useLrStore() {
   var _useState567 = useState(0),
     _useState568 = _slicedToArray(_useState567, 2),
     f = _useState568[1];
@@ -451,23 +451,23 @@ function useLrStore() {
   }, []);
   return lrLoad();
 }
-var lrProfileName = function lrProfileName() {
+export var lrProfileName = function lrProfileName() {
   try {
     return accLoad().name || '';
   } catch (e) {
     return '';
   }
 };
-var lrVis = function lrVis(e) {
+export var lrVis = function lrVis(e) {
   return !!(e && e.getClientRects && e.getClientRects().length);
 };
-var lrTx = function lrTx(e) {
+export var lrTx = function lrTx(e) {
   return (e && e.textContent || '').replace(/\s+/g, ' ').trim();
 };
-var lrEsc = function lrEsc(s) {
+export var lrEsc = function lrEsc(s) {
   return window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/[^\w-]/g, '\\$&');
 };
-function lrLabel(el, root) {
+export function lrLabel(el, root) {
   var a = el.getAttribute('aria-label');
   if (a && a.trim()) return a.trim();
   if (el.id) {
@@ -480,7 +480,7 @@ function lrLabel(el, root) {
   var w = el.closest('label');
   return w ? lrTx(w.querySelector('span > span') || w) : '';
 }
-function lrSettings(root) {
+export function lrSettings(root) {
   var out = [],
     seen = {};
   var push = function push(l, v) {
@@ -539,7 +539,7 @@ function lrSettings(root) {
   });
   return out;
 }
-function lrReadings(root) {
+export function lrReadings(root) {
   var out = [],
     seen = {};
   root.querySelectorAll('.inset').forEach(function (el) {
@@ -571,15 +571,15 @@ function lrReadings(root) {
   });
   return out;
 }
-function lrBg(el) {
+export function lrBg(el) {
   for (var _e9 = el; _e9 && _e9.nodeType === 1; _e9 = _e9.parentElement) {
     var c = getComputedStyle(_e9).backgroundColor;
     if (c && c !== 'transparent' && !/,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)) return c;
   }
   return '#0c0f12';
 }
-var LR_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
-function lrSvgText(svg, bg, w, h) {
+export var LR_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'letter-spacing'];
+export function lrSvgText(svg, bg, w, h) {
   var clone = svg.cloneNode(true),
     src = [svg].concat(_toConsumableArray(svg.querySelectorAll('*'))),
     dst = [clone].concat(_toConsumableArray(clone.querySelectorAll('*')));
@@ -602,10 +602,10 @@ function lrSvgText(svg, bg, w, h) {
   clone.style.setProperty('background', bg);
   return new XMLSerializer().serializeToString(clone);
 }
-var lrB64 = function lrB64(s) {
+export var lrB64 = function lrB64(s) {
   return btoa(unescape(encodeURIComponent(s)));
 };
-function lrRaster(text, w, h) {
+export function lrRaster(text, w, h) {
   return new Promise(function (res) {
     var img = new Image();
     img.onload = function () {
@@ -640,10 +640,10 @@ function lrRaster(text, w, h) {
     img.src = 'data:image/svg+xml;base64,' + lrB64(text);
   });
 }
-function lrSvgPlot(_x19) {
+export function lrSvgPlot(_x19) {
   return _lrSvgPlot.apply(this, arguments);
 }
-function _lrSvgPlot() {
+export function _lrSvgPlot() {
   _lrSvgPlot = _asyncToGenerator(_regeneratorRuntime().mark(function _callee20(svg) {
     var r, w, h, bg, text, src;
     return _regeneratorRuntime().wrap(function _callee20$(_context20) {
@@ -670,7 +670,7 @@ function _lrSvgPlot() {
   }));
   return _lrSvgPlot.apply(this, arguments);
 }
-function lrSmall(cv) {
+export function lrSmall(cv) {
   var png = cv.toDataURL('image/png');
   if (png.length < 60000) return png;
   try {
@@ -679,7 +679,7 @@ function lrSmall(cv) {
   } catch (e) {}
   return png;
 }
-function lrCanvasPlot(c) {
+export function lrCanvasPlot(c) {
   var bg = lrBg(c);
   var sc = Math.min(1, 900 / c.width);
   for (var k = 0; k < 4; k++) {
@@ -702,10 +702,10 @@ function lrCanvasPlot(c) {
   }
   return null;
 }
-function lrPlots(_x20) {
+export function lrPlots(_x20) {
   return _lrPlots.apply(this, arguments);
 }
-function _lrPlots() {
+export function _lrPlots() {
   _lrPlots = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(root) {
     var found, keep, order, out, _iterator25, _step25, f, p, t;
     return _regeneratorRuntime().wrap(function _callee21$(_context21) {
@@ -803,10 +803,10 @@ function _lrPlots() {
   }));
   return _lrPlots.apply(this, arguments);
 }
-function lrCapture(_x21) {
+export function lrCapture(_x21) {
   return _lrCapture.apply(this, arguments);
 }
-function _lrCapture() {
+export function _lrCapture() {
   _lrCapture = _asyncToGenerator(_regeneratorRuntime().mark(function _callee22(id) {
     var root, m, settings, readings, plots, h, ht, title, r, saved;
     return _regeneratorRuntime().wrap(function _callee22$(_context22) {
@@ -963,7 +963,7 @@ export function LrCaptureBtn(_ref322) {
     "aria-hidden": "true"
   }, rep.runs.length)));
 }
-var LR_IN = {
+export var LR_IN = {
   background: '#0c0f12',
   color: 'var(--ink)',
   border: '1px solid var(--line)',
@@ -973,7 +973,7 @@ var LR_IN = {
   fontSize: 13,
   outline: 'none'
 };
-function LrField(_ref324) {
+export function LrField(_ref324) {
   var k = _ref324.k,
     label = _ref324.label,
     ph = _ref324.ph,
@@ -998,7 +998,7 @@ function LrField(_ref324) {
     style: LR_IN
   }));
 }
-function LrRun(_ref325) {
+export function LrRun(_ref325) {
   var u = _ref325.u,
     i = _ref325.i,
     n = _ref325.n,
@@ -1446,7 +1446,7 @@ export function LabReport() {
     }
   }, "Start a new report"))));
 }
-function exGather() {
+export function exGather() {
   var now = Date.now(),
     st = loadStore(),
     rs = rvLoad(),

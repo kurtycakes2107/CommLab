@@ -41,7 +41,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from '../core/react
 import { BR } from '../core/brand.js';
 import { _extends, _objectSpread, _slicedToArray, _toConsumableArray, _typeof } from '../core/helpers.js';
 
-function NvDue(_ref334) {
+export function NvDue(_ref334) {
   var n = _ref334.n,
     full = _ref334.full;
   if (!(n > 0)) return null;
@@ -61,7 +61,7 @@ function NvDue(_ref334) {
     }
   });
 }
-function SideNav(_ref335) {
+export function SideNav(_ref335) {
   var cur = _ref335.cur,
     wide = _ref335.wide,
     open = _ref335.open,
@@ -262,7 +262,7 @@ function SideNav(_ref335) {
     }
   }, body));
 }
-function ModCrumb(_ref336) {
+export function ModCrumb(_ref336) {
   var id = _ref336.id;
   var _React$useContext4 = React.useContext(NavCtx),
     go = _React$useContext4.go,
@@ -291,8 +291,8 @@ function ModCrumb(_ref336) {
     id: id
   }));
 }
-var _nvIdx = null;
-function nvIndex() {
+export var _nvIdx = null;
+export function nvIndex() {
   if (!_nvIdx) _nvIdx = NV.buildIndex({
     LAB_SIMS: LAB_SIMS,
     SPEC_SIMS: SPEC_SIMS,
@@ -304,7 +304,7 @@ function nvIndex() {
   });
   return _nvIdx;
 }
-function SearchPalette(_ref337) {
+export function SearchPalette(_ref337) {
   var onClose = _ref337.onClose,
     onRun = _ref337.onRun;
   var _useState585 = useState(''),
@@ -499,7 +499,7 @@ function SearchPalette(_ref337) {
     className: "mono"
   }, "\u2191\u2193 move \xB7 Enter open \xB7 Esc close"))));
 }
-var SH = {
+export var SH = {
   KEY: 'comms-start-v1',
   PASS: 80
 };
@@ -579,7 +579,7 @@ SH.count = function (lessons, best, track) {
 SH.mins = function (l) {
   return Math.max(1, Math.round((l && l.len > 0 ? l.len : 0) / 60));
 };
-function useStartPrefs() {
+export function useStartPrefs() {
   var _useState589 = useState(function () {
       var raw = null;
       try {
@@ -601,7 +601,7 @@ function useStartPrefs() {
   }, []);
   return [p, upd];
 }
-var SH_STEPS = [{
+export var SH_STEPS = [{
   k: 'learn',
   t: 'Learn',
   d: 'Read a lesson and take its check. A score of 80% or more opens the next lesson.',
@@ -638,7 +638,7 @@ var SH_STEPS = [{
     due: true
   }]
 }];
-function StartHere(_ref338) {
+export function StartHere(_ref338) {
   var st = _ref338.st,
     recent = _ref338.recent,
     due = _ref338.due,
@@ -880,7 +880,7 @@ function StartHere(_ref338) {
     }
   }, "Answer checker"))))));
 }
-function BrandMark(_ref339) {
+export function BrandMark(_ref339) {
   var _ref339$size = _ref339.size,
     size = _ref339$size === void 0 ? 24 : _ref339$size,
     title = _ref339.title,
@@ -937,7 +937,7 @@ function BrandMark(_ref339) {
     }
   }));
 }
-function Wordmark(_ref340) {
+export function Wordmark(_ref340) {
   var className = _ref340.className,
     style = _ref340.style;
   return React.createElement("span", {
@@ -951,7 +951,7 @@ function Wordmark(_ref340) {
     }
   }, "Lab"));
 }
-function BrandLine() {
+export function BrandLine() {
   return React.createElement("div", {
     className: "flex flex-wrap items-center gap-x-2 gap-y-1 mb-2",
     "data-brand-line": true,
@@ -968,8 +968,8 @@ function BrandLine() {
     className: "c font-medium"
   }, BR.TAGLINE));
 }
-var NV_QUICK = ['m1', 'm2', 'm3', 'm4', 'm15', 'm17'];
-function HomeStat(_ref341) {
+export var NV_QUICK = ['m1', 'm2', 'm3', 'm4', 'm15', 'm17'];
+export function HomeStat(_ref341) {
   var label = _ref341.label,
     value = _ref341.value,
     sub = _ref341.sub,
@@ -984,7 +984,7 @@ function HomeStat(_ref341) {
     className: "d text-[11.5px] mt-0.5"
   }, sub));
 }
-function homeFigures(st, rs, mk, due) {
+export function homeFigures(st, rs, mk, due) {
   var best = st.best || {},
     passed = LESSONS.filter(function (l) {
       return (best[l.id] || 0) >= 80;
@@ -1022,7 +1022,7 @@ function homeFigures(st, rs, mk, due) {
     wins: bee.wins || 0
   };
 }
-function HomeBody(_ref342) {
+export function HomeBody(_ref342) {
   var live = _ref342.live,
     st = _ref342.st,
     recent = _ref342.recent,
@@ -1326,7 +1326,7 @@ function HomeBody(_ref342) {
     })));
   }))));
 }
-function HomeView(props) {
+export function HomeView(props) {
   var _React$useContext5 = React.useContext(NavCtx),
     cur = _React$useContext5.cur,
     on = cur === 'home';
@@ -1337,7 +1337,7 @@ function HomeView(props) {
     className: "mb-5"
   }, on && React.createElement(HomeBody, props));
 }
-function Section(_ref343) {
+export function Section(_ref343) {
   var id = _ref343.id,
     icon = _ref343.icon,
     title = _ref343.title,

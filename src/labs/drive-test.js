@@ -10,8 +10,8 @@ import { clamp } from '../core/units.js';
 import { useCallback, useEffect, useMemo, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
-var DT_COL = ['#4fd1e8', '#e6b450', '#b48ead', '#d98880'];
-var DtMap = React.memo(function DtMap(_ref162) {
+export var DT_COL = ['#4fd1e8', '#e6b450', '#b48ead', '#d98880'];
+export var DtMap = React.memo(function DtMap(_ref162) {
   var p = _ref162.p,
     run = _ref162.run,
     heat = _ref162.heat,
@@ -186,7 +186,7 @@ var DtMap = React.memo(function DtMap(_ref162) {
     }
   });
 });
-var DtCharts = React.memo(function DtCharts(_ref163) {
+export var DtCharts = React.memo(function DtCharts(_ref163) {
   var p = _ref163.p,
     run = _ref163.run,
     idx = _ref163.idx,
@@ -452,7 +452,7 @@ var DtCharts = React.memo(function DtCharts(_ref163) {
     fontFamily: "var(--sans)"
   }, "Amber dashes: handovers. Red line: radio link failure. Red band: problem segment. White line: vehicle.")));
 });
-var DtReport = React.memo(function DtReport(_ref164) {
+export var DtReport = React.memo(function DtReport(_ref164) {
   var p = _ref164.p,
     run = _ref164.run,
     rep = _ref164.rep;

@@ -141,7 +141,7 @@ export var DIG = {
   }
 };
 DIG.BPSK.M = 2;
-function qam(L) {
+export function qam(L) {
   var lv = _toConsumableArray(Array(L)).map(function (_, i) {
     return 2 * i - (L - 1);
   });

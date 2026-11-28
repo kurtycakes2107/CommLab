@@ -434,7 +434,7 @@ export function pwrColor(v) {
     h = Math.round(t * 125);
   return "hsla(".concat(h, ",75%,").concat(38 + t * 8, "%,").concat(a, ")");
 }
-function LearnPane(_ref147) {
+export function LearnPane(_ref147) {
   var kind = _ref147.kind,
     simId = _ref147.simId;
   var P = usePack(),

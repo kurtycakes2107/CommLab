@@ -74,7 +74,7 @@ DEP.crc = function (d, g) {
     rem: a.slice(d.length).join('')
   };
 };
-var _gcd = function _gcd(a, b) {
+export var _gcd = function _gcd(a, b) {
   return b ? _gcd(b, a % b) : a;
 };
 export var DS = DEP.S = {};
@@ -1028,7 +1028,7 @@ DS.F113 = {
   t: [0, 1],
   w: ['λ_{c} = 2/√[(m/a)² + (n/b)²] = 2/√[([[m#]]/[[a#]])² + ([[n#]]/[[b#]])²] mm = [[o0]]', 'f_{c} = c/λ_{c} = 3 × 10^{8}/[[o0#]] mm = [[o1]]']
 };
-var _wgG = function _wgG(R, P) {
+export var _wgG = function _wgG(R, P) {
   var lc = P([45.72, 38.1, 57.15, 30, 35]),
     fc = 300 / lc;
   return {
@@ -1072,7 +1072,7 @@ DS.F117 = {
   },
   w: ['C = C_{0}/√(1 + 2|V|) = [[c0#]]/√(1 + 2 × [[v#]]) = [[o0]]']
 };
-var _fibG = function _fibG(R, P) {
+export var _fibG = function _fibG(R, P) {
   var nco = P([1.46, 1.48, 1.5, 1.55, 1.62]),
     d = P([.01, .02, .03, .05, .1]);
   return {
@@ -1397,15 +1397,15 @@ DEP.WS.F106 = 'A half-wave dipole is used at [[f]] and is fed at its centre with
 DEP.WS.F107 = 'A quarter-wave monopole is used at [[f]] and is fed at its base with a current of [[i]]. Treat its whole base resistance as radiation resistance.';
 DEP.WS.F108 = 'A Yagi-Uda antenna is to be built for [[f]]. Use the rule-of-thumb element lengths from the sheet.';
 DEP.WS.F112 = 'A patch antenna is to work at [[f]] and is edge-fed, taking the free-space wavelength. The feed line has a characteristic impedance of [[z0]], and the patch edge looks like 120 Ω.';
-var _b8 = function _b8(R) {
+export var _b8 = function _b8(R) {
   return (1 + Math.floor(R() * 255)).toString(2).padStart(8, '0');
 };
-var _sum8 = function _sum8(a, b, c) {
+export var _sum8 = function _sum8(a, b, c) {
   var s = parseInt(a, 2) + parseInt(b, 2) + parseInt(c, 2);
   while (s > 255) s = (s & 255) + (s >> 8);
   return s;
 };
-var _lg = Math.log10;
+export var _lg = Math.log10;
 DEP.X = {
   F2: {
     i: [['ec', 'Peak amplitude E_{c}', 'V', 10], ['fc', 'Carrier frequency f_{c}', 'MHz', 1], ['t', 'Time t', 'µs', 0.125]],
@@ -3416,12 +3416,12 @@ export var CF_Q = [{
   a: 0,
   why: 'It is the rate actually achieved. The 100 Mb/s is the link capacity.'
 }];
-var _gwords = function _gwords(s) {
+export var _gwords = function _gwords(s) {
   return new Set((s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) {
     return w.length > 3;
   }));
 };
-var _gmask = function _gmask(e) {
+export var _gmask = function _gmask(e) {
   var base = e.t.replace(/\s*\([^)]*\)\s*/g, ' ').trim(),
     m = e.t.match(/\(([^)]+)\)/),
     acr = m ? m[1] : '';

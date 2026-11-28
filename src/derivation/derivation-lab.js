@@ -13,7 +13,7 @@ import { Icon } from '../ui/primitives.js';
 import { useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray } from '../core/helpers.js';
 
-function DvTxt(_ref297) {
+export function DvTxt(_ref297) {
   var t = _ref297.t;
   var parts = String(t).split(/(_\{[^}]*\}|\^\{[^}]*\})/g);
   return React.createElement(React.Fragment, null, parts.map(function (p, i) {
@@ -26,7 +26,7 @@ function DvTxt(_ref297) {
     }, p);
   }));
 }
-function DvBody(_ref298) {
+export function DvBody(_ref298) {
   var s = _ref298.s;
   return React.createElement("div", {
     className: "min-w-0"
@@ -46,7 +46,7 @@ function DvBody(_ref298) {
     t: s.f
   })));
 }
-function DvHead(_ref299) {
+export function DvHead(_ref299) {
   var item = _ref299.item;
   return React.createElement("div", {
     className: "grid gap-1.5 min-w-0"
@@ -76,7 +76,7 @@ function DvHead(_ref299) {
     t: item.source
   })));
 }
-function DvOrder(_ref300) {
+export function DvOrder(_ref300) {
   var item = _ref300.item;
   var _useState489 = useState(dvSeed),
     _useState490 = _slicedToArray(_useState489, 2),
@@ -392,7 +392,7 @@ function DvOrder(_ref300) {
     className: "m-0 mt-1 pl-4 grid gap-0.5"
   }, cnt('decoy') > 0 && React.createElement("li", null, cnt('decoy'), " ", cnt('decoy') === 1 ? 'card is a wrong turn' : 'cards are wrong turns', " (red). Read the reason and take ", cnt('decoy') === 1 ? 'it' : 'them', " out."), cnt('early') > 0 && React.createElement("li", null, cnt('early'), " ", cnt('early') === 1 ? 'step is' : 'steps are', " out of place (amber): ", cnt('early') === 1 ? 'it uses' : 'they use', " a result that is not established above ", cnt('early') === 1 ? 'it' : 'them', "."), cnt('repeat') > 0 && React.createElement("li", null, cnt('repeat'), " repeated ", cnt('repeat') === 1 ? 'step' : 'steps', "."), g.missing.length > 0 && React.createElement("li", null, g.missing.length, " ", g.missing.length === 1 ? 'step of the derivation is' : 'steps of the derivation are', " still missing.")))))));
 }
-function DvReasons(_ref301) {
+export function DvReasons(_ref301) {
   var item = _ref301.item;
   var _useState501 = useState(dvSeed),
     _useState502 = _slicedToArray(_useState501, 2),
@@ -575,7 +575,7 @@ function DvReasons(_ref301) {
     className: "inset p-3 a"
   }, g.ok, " of ", g.total, " reasons are right. The ones in red are not."))));
 }
-function DvUse(_ref302) {
+export function DvUse(_ref302) {
   var item = _ref302.item;
   var counted = useRef(-1);
   var _useState511 = useState(0),
@@ -743,7 +743,7 @@ function DvUse(_ref302) {
     className: "m-0 d text-[12px] max-w-3xl"
   }, "Simulated problem: random values from short lists of realistic numbers, so no answer is a measurement of a real system. Your first check on each problem is written into the Weak-spots review (Section 11).")));
 }
-function DvModel(_ref303) {
+export function DvModel(_ref303) {
   var item = _ref303.item;
   var nOrders = useMemo(function () {
     return DV.countOrders(item);
@@ -997,7 +997,7 @@ export function NrFm(_ref305) {
     className: "m-0 mt-3 d text-[12px] max-w-3xl"
   }, "Short worked solutions written for this app, each with one wrong step or none. Your first answer to each one is written into the Weak-spots review (Section 11)."));
 }
-function NrDo(_ref306) {
+export function NrDo(_ref306) {
   var item = _ref306.item,
     kinds = _ref306.kinds,
     title = _ref306.title;

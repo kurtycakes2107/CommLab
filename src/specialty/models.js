@@ -9,7 +9,7 @@ export var CKM = 299792.458,
   MUE = 398600.4418,
   KBOLTZ = -228.6;
 export var RAD = Math.PI / 180;
-var sfmt = function sfmt(x) {
+export var sfmt = function sfmt(x) {
   var d = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 1;
   return Number.isFinite(x) ? (+x).toFixed(d) : 'n/a';
 };

@@ -614,7 +614,7 @@ DGP.TYPES = [['ber', 'Bit-error probability'], ['req', 'Eb/N0 needed'], ['link',
 DGP.pick = function (R, a) {
   return a[Math.floor(R() * a.length)];
 };
-var dgpSup = function dgpSup(s) {
+export var dgpSup = function dgpSup(s) {
   return String(s).replace(/-/g, '⁻').replace(/\d/g, function (d) {
     return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d];
   });
@@ -639,7 +639,7 @@ DGP.manStr = function (bits) {
     return x > 0 ? 'H' : 'L';
   }).join('');
 };
-var dgpBits = function dgpBits(s) {
+export var dgpBits = function dgpBits(s) {
   return s.split('').map(Number);
 };
 DGP.MODNAME = {
@@ -1137,10 +1137,10 @@ DGP.check = function (f, raw) {
 DGP.show = function (f) {
   return f.kind === 'str' ? f.ans.replace(/-/g, '−') : f.log ? DGP.sci(f.ans) : String(+f.ans.toPrecision(5));
 };
-var dgNarrowNow = function dgNarrowNow() {
+export var dgNarrowNow = function dgNarrowNow() {
   return typeof window !== 'undefined' && window.innerWidth < 560;
 };
-function useDgNarrow() {
+export function useDgNarrow() {
   var _useState411 = useState(dgNarrowNow()),
     _useState412 = _slicedToArray(_useState411, 2),
     n = _useState412[0],
@@ -1156,12 +1156,12 @@ function useDgNarrow() {
   }, []);
   return n;
 }
-var dgSup = function dgSup(s) {
+export var dgSup = function dgSup(s) {
   return String(s).replace(/-/g, '⁻').replace(/\d/g, function (d) {
     return '⁰¹²³⁴⁵⁶⁷⁸⁹'[d];
   });
 };
-var dgN = function dgN(x, dp) {
+export var dgN = function dgN(x, dp) {
   if (typeof x !== 'number' || !isFinite(x)) return '—';
   if (x === 0) return '0';
   var a = Math.abs(x);
@@ -1172,17 +1172,17 @@ var dgN = function dgN(x, dp) {
   var s = +x.toFixed(dp == null ? 3 : dp);
   return String(Object.is(s, -0) ? 0 : s).replace('-', '−');
 };
-var dgP = function dgP(x, dp) {
+export var dgP = function dgP(x, dp) {
   if (typeof x !== 'number' || !isFinite(x)) return '—';
   if (x === 0) return '0';
   if (x >= 0.1) return String(+x.toFixed(3));
   var p = x.toExponential(dp == null ? 2 : dp).split('e');
   return p[0] + ' × 10' + dgSup(+p[1]);
 };
-var dgDb = function dgDb(x, dp) {
+export var dgDb = function dgDb(x, dp) {
   return dgN(x, dp == null ? 2 : dp) + ' dB';
 };
-var dgNice = function dgNice(lo, hi, n) {
+export var dgNice = function dgNice(lo, hi, n) {
   var span = hi - lo,
     raw = span / n,
     p = Math.pow(10, Math.floor(Math.log10(raw))),
@@ -1192,7 +1192,7 @@ var dgNice = function dgNice(lo, hi, n) {
   for (var v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) o.push(+v.toPrecision(10));
   return o;
 };
-var DG_COL = {
+export var DG_COL = {
   bpsk: '#3ddc84',
   bfsk: '#38d0e8',
   dpsk: '#ffb020',
@@ -1200,8 +1200,8 @@ var DG_COL = {
   psk8: '#b48cff',
   qam16: '#ff8ad8'
 };
-var dgPlotN = 0;
-function DgPlot(_ref279) {
+export var dgPlotN = 0;
+export function DgPlot(_ref279) {
   var series = _ref279.series,
     xr = _ref279.xr,
     yr = _ref279.yr,
@@ -1452,7 +1452,7 @@ function DgPlot(_ref279) {
     fontFamily: mono
   }, ylabel)));
 }
-function DgLegend(_ref280) {
+export function DgLegend(_ref280) {
   var items = _ref280.items;
   return React.createElement("div", {
     className: "flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[12px]"
@@ -1479,7 +1479,7 @@ function DgLegend(_ref280) {
     })), n);
   }));
 }
-function DgNum(_ref283) {
+export function DgNum(_ref283) {
   var id = _ref283.id,
     label = _ref283.label,
     value = _ref283.value,
@@ -1514,8 +1514,8 @@ function DgNum(_ref283) {
     className: "d text-[11px] mt-0.5"
   }, hint));
 }
-var DG_NOTE = 'All figures here are SIMULATED in your browser: closed formulas for ideal links, or a seeded random run where it says so. They are a teaching model, not a measurement of any real link.';
-var DG_MOD_NOTE = {
+export var DG_NOTE = 'All figures here are SIMULATED in your browser: closed formulas for ideal links, or a seeded random run where it says so. They are a teaching model, not a measurement of any real link.';
+export var DG_MOD_NOTE = {
   bpsk: 'P_b = Q(√(2γ)). QPSK has the same bit-error probability per bit with Gray coding.',
   bfsk: 'P_b = Q(√γ): 3 dB worse than BPSK.',
   dpsk: 'P_b = ½·e^(−γ).',
@@ -1523,7 +1523,7 @@ var DG_MOD_NOTE = {
   psk8: 'Gray-coded 8-PSK, P_b ≈ (2/3)·Q(√(6γ)·sin(π/8)) (nearest-neighbour approximation).',
   qam16: 'Gray-coded square 16-QAM, P_b ≈ (3/4)·Q(√(0.8γ)) (nearest-neighbour approximation).'
 };
-function DgBer() {
+export function DgBer() {
   var _useState415 = useState(7),
     _useState416 = _slicedToArray(_useState415, 2),
     gdb = _useState416[0],
@@ -1917,7 +1917,7 @@ function DgBer() {
     limits: ['Fading, multipath, phase noise, nonlinear amplifiers, and filtering loss: a real receiver needs more Eb/N0 than the curves show, by an amount that depends on the design.', 'Coded systems and soft decisions (see the Error coding tab for the one code modelled here).', 'The 8-PSK and 16-QAM curves are approximations; they are slightly high at low Eb/N0 and tight above about 8 dB.', 'The simulation covers BPSK only; the other schemes are checked against their own separate simulations in the author’s tests, not on this screen.']
   }));
 }
-function DgNyq() {
+export function DgNyq() {
   var _useState435 = useState(0.35),
     _useState436 = _slicedToArray(_useState435, 2),
     al = _useState436[0],
@@ -2170,7 +2170,7 @@ function DgNyq() {
     limits: ['Real channels add their own distortion (multipath, filter ripple), and a real pulse is truncated in time.', 'For roll-offs below about 0.1 the tails reach further than 5 symbols, so the error rate with ISI is slightly optimistic when the timing is off.', 'The eye is drawn for noise-free symbols; noise would blur the traces.', 'Clock jitter is a fixed offset here, not a random variation.']
   }));
 }
-var DG_LINE_NAME = {
+export var DG_LINE_NAME = {
   nrz: 'Unipolar NRZ',
   pnrz: 'Polar NRZ-L',
   nrzi: 'NRZ-I (change on 1)',
@@ -2181,8 +2181,8 @@ var DG_LINE_NAME = {
   hdb3: 'HDB3',
   b8zs: 'B8ZS'
 };
-var DG_PSD_KINDS = ['pnrz', 'nrzi', 'prz', 'manchester', 'ami', 'hdb3', 'b8zs'];
-function dgFlat(lv) {
+export var DG_PSD_KINDS = ['pnrz', 'nrzi', 'prz', 'manchester', 'ami', 'hdb3', 'b8zs'];
+export function dgFlat(lv) {
   var n = lv.length / 2;
   var best = 0,
     run = 0;
@@ -2195,10 +2195,10 @@ function dgFlat(lv) {
   }
   return best;
 }
-var dgLv = function dgLv(x) {
+export var dgLv = function dgLv(x) {
   return x > 0 ? '+' : x < 0 ? '−' : '0';
 };
-function DgWave(_ref294) {
+export function DgWave(_ref294) {
   var lv = _ref294.lv,
     bits = _ref294.bits,
     sub = _ref294.sub;
@@ -2269,7 +2269,7 @@ function DgWave(_ref294) {
     strokeLinejoin: "miter"
   }));
 }
-function DgLine() {
+export function DgLine() {
   var _useState443 = useState('1011000000001100'),
     _useState444 = _slicedToArray(_useState443, 2),
     txt = _useState444[0],
@@ -2518,7 +2518,7 @@ function DgLine() {
     limits: ['No filtering: real transmitters shape the pulses, and the line adds loss and noise.', 'The running sum and “no level change” numbers are for the string typed here, not worst cases over all data.', 'Line-coded systems also add framing, scrambling or error control, which are not modelled.']
   }));
 }
-function DgPcm() {
+export function DgPcm() {
   var _useState453 = useState(8),
     _useState454 = _slicedToArray(_useState453, 2),
     n = _useState454[0],
@@ -2826,8 +2826,8 @@ function DgPcm() {
     limits: ['Telephone systems use a segmented, piecewise-linear approximation of the μ-law (and A-law) curve (ITU-T G.711), not the smooth one drawn here; its SQNR differs a little.', 'Anti-aliasing and reconstruction filters, sampling jitter, and channel errors are not modelled.', 'Speech and music are not sine waves: their SQNR depends on the signal’s peak-to-average ratio, which is lower than for a full-scale sine.', 'Only the timing of an ideal frame is shown; real frames also carry signalling and alarm bits.']
   }));
 }
-var DG_HAM_LAB = ['P1', 'P2', 'D1', 'P4', 'D2', 'D3', 'D4'];
-function dgCodedNeed(pb) {
+export var DG_HAM_LAB = ['P1', 'P2', 'D1', 'P4', 'D2', 'D3', 'D4'];
+export function dgCodedNeed(pb) {
   var lo = -5,
     hi = 30;
   if (DG.hamCodedBer(DG.fromDb(hi)) > pb) return NaN;
@@ -2837,7 +2837,7 @@ function dgCodedNeed(pb) {
   }
   return (lo + hi) / 2;
 }
-function DgCod() {
+export function DgCod() {
   var _useState465 = useState(false),
     _useState466 = _slicedToArray(_useState465, 2),
     ext = _useState466[0],
@@ -3147,7 +3147,7 @@ function DgCod() {
     limits: ['Soft-decision decoding of the same code does better than the hard-decision curve shown; it is not modelled.', 'Only Hamming codes appear here. Convolutional, Reed–Solomon and LDPC codes, interleaving, and burst errors are outside this screen.', 'The (8,4) code is shown only as a word-level demonstrator, not as an error-rate curve.']
   }));
 }
-function DgPractice() {
+export function DgPractice() {
   var counted = useRef(-1);
   var _useState475 = useState('ber'),
     _useState476 = _slicedToArray(_useState475, 2),

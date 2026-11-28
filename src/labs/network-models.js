@@ -7,13 +7,13 @@ export var l2f = function l2f(x) {
   var d = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 1;
   return Number.isFinite(x) ? (+x).toFixed(d) : 'n/a';
 };
-var erfx = function erfx(x) {
+export var erfx = function erfx(x) {
   var s = x < 0 ? -1 : 1,
     t = 1 / (1 + 0.3275911 * Math.abs(x)),
     y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return s * y;
 };
-var lgm = function lgm(x, lo, hi) {
+export var lgm = function lgm(x, lo, hi) {
   return Math.min(hi, Math.max(lo, x));
 };
 export var TNA = {
