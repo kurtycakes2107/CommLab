@@ -152,6 +152,34 @@ try {
     assert(!missing.size, 'classes with no CSS rule: ' + [...missing].join(' '));
     await ctx.close();
   });
+
+  // ---- production headers (vercel.json): the app must work under the strict Content-Security-Policy ----
+  await check('the vercel.json Content-Security-Policy hash matches the inline page-setup script', async () => {
+    const { createHash } = await import('node:crypto');
+    const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    const body = html.match(/<script data-keep id="pagesetup">([\s\S]*?)<\/script>/)[1];
+    const want = 'sha256-' + createHash('sha256').update(body).digest('base64');
+    const csp = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
+    assert(csp.includes(`'${want}'`), `vercel.json CSP does not contain '${want}': change the inline script or update the hash`);
+  });
+  await check('under the production headers every route renders and the browser reports no CSP violation', async () => {
+    const prod = await serve(dist, { vercelJson: path.join(root, 'vercel.json') });
+    const ctx = await deterministicContext(browser, { acceptDownloads: true });
+    const page = await ctx.newPage(); const problems = [];
+    page.on('console', (m) => { if (/content security policy|refused to/i.test(m.text())) problems.push(m.text().slice(0, 220)); });
+    page.on('pageerror', (e) => problems.push('pageerror ' + String(e).slice(0, 200)));
+    await page.goto(prod.url, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.boot') && document.querySelector('nav'), null, { timeout: 30000 });
+    for (const r of ROUTES) await routeTo(page, r);
+    await routeTo(page, 'm14');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /Save an offline copy/i }).click()]);
+    assert(fs.statSync(await dl.path()).size > 1_000_000, 'offline copy download failed under the production headers');
+    await routeTo(page, 'm2'); await page.locator('#m2 button', { hasText: /speaker/i }).first().click(); await page.waitForTimeout(300);
+    assert(!problems.length, problems.join(' | '));
+    const hdr = await page.evaluate(async () => { const r = await fetch(location.href); return { csp: r.headers.get('content-security-policy'), nosniff: r.headers.get('x-content-type-options') }; });
+    assert(hdr.csp && hdr.nosniff === 'nosniff', 'production headers were not applied: ' + JSON.stringify(hdr));
+    await ctx.close(); await prod.close();
+  });
 } finally { await browser.close(); await srv.close(); }
 
 const failed = results.filter((r) => !r[0]).length;
