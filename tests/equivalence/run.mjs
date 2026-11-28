@@ -23,9 +23,22 @@ const ROUTES = ['home', ...Array.from({ length: 19 }, (_, i) => 'm' + (i + 1))];
 const STEPS = Number(process.env.EQUIV_STEPS || 25);
 const SKIP = '(delete|erase|wipe|reset all|clear all|sign out|remove all|start over|restore|import|upload|choose file|print|download|export|backup|new tab)';
 
-// Differences that are intended, with the reason. Matching is by route and a regex on the differing snippet.
-const KNOWN = [];
-// Normalisations applied to the page text before comparing:
+// Differences from v34 that are intended. Each entry masks one thing in BOTH sides before comparing, so everything
+// else on the route is still compared exactly. Every entry corresponds to a line in CHANGELOG.md.
+const INTENDED = [
+  { route: '*',   re: /<a href="#main" class="skip-link">Skip to content<\/a>/g, why: 'skip-to-content link added (WCAG 2.4.1)' },
+  { route: 'm3',  re: / tabindex="0" role="region" aria-label="(?:AM envelope summary|Bessel sideband table)"/g, why: 'AM/FM summary pane made keyboard-reachable (WCAG 2.1.1)' },
+  { route: 'm9',  re: /<span class="sr-only">Open<\/span>/g, why: 'empty table header given screen-reader text' },
+  { route: 'm10', re: /<span class="sr-only">Open<\/span>/g, why: 'empty table header given screen-reader text' },
+  { route: 'm9',  re: /Status Open (?=\d)/g, with: 'Status ', why: 'the same header, as page text' },
+  { route: 'm10', re: /Status Open (?=\d)/g, with: 'Status ', why: 'the same header, as page text' },
+  { route: 'm3',  re: /<div class="d text-\[12px\] leading-relaxed" data-note="tie-snr">.*?agree\.<\/div>/g, why: 'Es/N0 vs link SNR assumption stated' },
+  { route: 'm3',  re: /Es\/N0 is taken as the Link Lab SNR.*?make the two agree\./g, why: 'Es/N0 vs link SNR assumption stated (text form)' },
+  { route: 'm10', re: /299792458/g, with: '3e8', why: 'satellite dish gain uses the exact speed of light (step text)' },
+];
+// Routes where numbers may differ by a small absolute amount (the structure and all words must still match exactly).
+const TOLERANT = { m10: { abs: 0.011, why: 'satellite dish gain uses c = 299 792 458 m/s instead of 3e8 (<= 0.006 dB)' } };
+const KNOWN = [];// Normalisations applied to the page text before comparing:
 //  - "Offered the file (3.1 MB)": the size of the offline copy depends on the build (v34 shipped unminified code and a
 //    full icon set; the new builds are minified and tree-shaken), so only the size is masked, not the sentence.
 const NORMALISE = [[/\((\d+(?:\.\d+)?) (?:B|KB|MB)\)/g, '(SIZE)']];
@@ -65,7 +78,7 @@ async function capture(page) {
           }
           await sleep(40); window.__advance(); await sleep(20);
           if (location.hash !== (route === 'home' ? '#home' : '#' + route)) { location.hash = route === 'home' ? '#home' : '#' + route; await sleep(80); }
-          trace.push(fnv(N(scope.innerText)));
+          trace.push(N(scope.innerText).replace(/\s+/g, ' '));
         }
         out.trace[route] = trace;
       }
@@ -103,22 +116,29 @@ try {
 } finally { await browser.close(); await srv.close(); }
 
 let failures = 0;
+const mask = (route, text) => INTENDED.reduce((t, m) => (m.route === '*' || m.route === route ? t.replace(m.re, m.with || '') : t), text).replace(/\s+/g, ' ');
+const numTokens = (t) => t.split(/(-?\d+(?:\.\d+)?)/);
+function same(route, a, b) {
+  a = mask(route, a); b = mask(route, b);
+  if (a === b) return null;
+  const tol = TOLERANT[route];
+  if (tol) {
+    const A = numTokens(a), B = numTokens(b);
+    if (A.length === B.length) { let ok = true; for (let i = 0; i < A.length && ok; i++) ok = i % 2 ? Math.abs(parseFloat(A[i]) - parseFloat(B[i])) <= tol.abs + 1e-9 : A[i] === B[i]; if (ok) return null; }
+  }
+  const i = firstDiff(a, b); return { i, a: a.slice(Math.max(0, i - 80), i + 140), b: b.slice(Math.max(0, i - 80), i + 140), la: a.length, lb: b.length };
+}
 for (const target of ['multi', 'single']) {
   for (const route of ROUTES) {
-    const a = results.baseline.dom[route], b = results[target].dom[route];
-    if (a !== b) {
-      const i = firstDiff(a, b); const sa = a.slice(Math.max(0, i - 80), i + 120), sb = b.slice(Math.max(0, i - 80), i + 120);
-      if (KNOWN.some((k) => k.route === route && k.re.test(sa + sb))) continue;
-      failures++; console.log(`DOM differs [${target}] ${route} at char ${i} (baseline ${a.length} chars, new ${b.length}):\n   baseline: …${sa}\n   new:      …${sb}`);
-    }
-    const ta = JSON.stringify(results.baseline.trace[route]), tb = JSON.stringify(results[target].trace[route]);
-    if (ta !== tb) {
-      const A = results.baseline.trace[route], B = results[target].trace[route]; let k = 0; while (k < A.length && A[k] === B[k]) k++;
-      failures++; console.log(`Trace differs [${target}] ${route} at step ${k}: baseline "${A[k]}" vs new "${B[k]}"`);
-    }
+    const d = same(route, results.baseline.dom[route], results[target].dom[route]);
+    if (d) { failures++; console.log(`DOM differs [${target}] ${route} at char ${d.i} (baseline ${d.la} chars, new ${d.lb}):\n   baseline: ...${d.a}\n   new:      ...${d.b}`); }
+    const A = results.baseline.trace[route], B = results[target].trace[route];
+    for (let k = 0; k < Math.max(A.length, B.length); k++) { const t = same(route, A[k] || '', B[k] || ''); if (t) { failures++; console.log(`Trace differs [${target}] ${route} at step ${k}: \n   baseline: ...${t.a}\n   new:      ...${t.b}`); break; } }
   }
   const extra = results[target].errors.filter((e) => !results.baseline.errors.includes(e));
   if (extra.length) { failures++; console.log(`New uncaught errors in [${target}]:`, extra); }
+  const fewer = results.baseline.errors.length - results[target].errors.length;
+  if (fewer > 0) console.log(`note: [${target}] has ${fewer} fewer uncaught error(s) than v34 (the AudioContext fix)`);
 }
-console.log(failures ? `\nFAILED: ${failures} difference(s) between the new build and v34.` : `\nOK: ${ROUTES.length} routes x ${STEPS} scripted steps identical across v34, the multi-file build and the single-file build.`);
+console.log(failures ? `\nFAILED: ${failures} difference(s) between the new build and v34.` : `\nOK: ${ROUTES.length} routes x ${STEPS} scripted steps identical across v34, the multi-file build and the single-file build, apart from the ${INTENDED.length} masked changes and ${Object.keys(TOLERANT).length} tolerant route listed in INTENDED/TOLERANT.`);
 process.exit(failures ? 1 : 0);
