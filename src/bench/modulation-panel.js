@@ -220,7 +220,10 @@ export function ModPanel(_ref23) {
         tieSnr: !s.tieSnr
       });
     }
-  }, s.tieSnr ? 'Linked to Link Lab SNR' : 'Link noise to Link Lab SNR'))), React.createElement("div", {
+  }, s.tieSnr ? 'Linked to Link Lab SNR' : 'Link noise to Link Lab SNR'), s.tieSnr && React.createElement("div", {
+    className: "d text-[12px] leading-relaxed",
+    "data-note": "tie-snr"
+  }, "Es/N0 is taken as the Link Lab SNR, which is measured over the noise bandwidth B = ", fmtHz(s.B), ". That equals the true Es/N0 only when B equals the symbol rate (here R_s = ", fmtHz(baud * 1000), "). Otherwise Es/N0 = SNR + 10 log(B/R_s): ", dec(toDB(s.B / (baud * 1000)), 1), " dB here, which ", Math.abs(toDB(s.B / (baud * 1000))) < 0.05 ? 'is negligible' : toDB(s.B / (baud * 1000)) > 0 ? 'would make the true Es/N0 higher than shown' : 'would make the true Es/N0 lower than shown', ". Set B to the symbol rate to make the two agree."))), React.createElement("div", {
     className: "grid gap-3 grid-cols-2 content-start"
   }, s.mode === 'AM' && React.createElement(React.Fragment, null, React.createElement(Readout, {
     label: "Modulation index m",

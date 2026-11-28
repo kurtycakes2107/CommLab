@@ -131,6 +131,8 @@ try {
     await page.locator('#m3 button', { hasText: /Link noise to Link Lab SNR/ }).first().click();
     const t = await page.evaluate(() => document.getElementById('m3').innerText);
     assert(/Es\/N0 is taken as the Link Lab SNR/.test(t) && /symbol rate/.test(t), 'no disclosure found next to the button');
+    // defaults: B = 10 kHz, QPSK at 64 kb/s = 32 kbaud, so Es/N0 = SNR + 10 log(10/32) = SNR - 5.1 dB
+    assert(/B = 10\.00 kHz/.test(t) && /R_s = 32\.00 kHz/.test(t) && /-5\.1 dB/.test(t) && /lower than shown/.test(t), 'the note does not state the offset for the default settings: ' + (t.match(/Es\/N0 is taken[^]*?agree\./) || ['(none)'])[0]);
     await ctx.close();
   });
   await check('every utility class used on screen has a style rule (nothing relied on the Tailwind CDN)', async () => {
