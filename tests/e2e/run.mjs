@@ -153,32 +153,62 @@ try {
     await ctx.close();
   });
 
-  // ---- production headers (vercel.json): the app must work under the strict Content-Security-Policy ----
-  await check('the vercel.json Content-Security-Policy hash matches the inline page-setup script', async () => {
+  // ---- as deployed: a folder (/commslab/) of the main site, with the site's vercel.json headers and the <base> tag ----
+  const siteVercel = path.resolve(root, '..', 'vercel.json');
+  const rule = (re) => JSON.parse(fs.readFileSync(siteVercel, 'utf8')).headers.find((h) => re.test(h.source));
+  const serveAsSite = () => serve(dist, { vercelJson: siteVercel, prefix: '/commslab/', baseHref: '/commslab/' });
+
+  await check("the site's vercel.json Content-Security-Policy for /commslab/ matches the inline page-setup script", async () => {
     const { createHash } = await import('node:crypto');
     const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
     const body = html.match(/<script data-keep id="pagesetup">([\s\S]*?)<\/script>/)[1];
     const want = 'sha256-' + createHash('sha256').update(body).digest('base64');
-    const csp = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value;
-    assert(csp.includes(`'${want}'`), `vercel.json CSP does not contain '${want}': change the inline script or update the hash`);
+    const csp = rule(/^\/commslab\/\(\(\?!commslab-offline/)?.headers.find((h) => h.key === 'Content-Security-Policy')?.value;
+    assert(csp, 'no Content-Security-Policy rule for /commslab/ in ' + siteVercel);
+    assert(csp.includes(`'${want}'`), `the CSP in vercel.json does not contain '${want}': change the inline script or update the hash`);
   });
-  await check('under the production headers every route renders and the browser reports no CSP violation', async () => {
-    const prod = await serve(dist, { vercelJson: path.join(root, 'vercel.json') });
+  await check('served at /commslab/ with the site headers: every route renders, no CSP violation, offline copy downloads', async () => {
+    const site = await serveAsSite();
     const ctx = await deterministicContext(browser, { acceptDownloads: true });
     const page = await ctx.newPage(); const problems = [];
     page.on('console', (m) => { if (/content security policy|refused to/i.test(m.text())) problems.push(m.text().slice(0, 220)); });
     page.on('pageerror', (e) => problems.push('pageerror ' + String(e).slice(0, 200)));
-    await page.goto(prod.url, { waitUntil: 'load' });
+    await page.goto(site.url, { waitUntil: 'load' });
     await page.waitForFunction(() => !document.querySelector('.boot') && document.querySelector('nav'), null, { timeout: 30000 });
     for (const r of ROUTES) await routeTo(page, r);
     await routeTo(page, 'm14');
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /Save an offline copy/i }).click()]);
-    assert(fs.statSync(await dl.path()).size > 1_000_000, 'offline copy download failed under the production headers');
+    assert(fs.statSync(await dl.path()).size > 1_000_000, 'offline copy download failed under the site headers');
     await routeTo(page, 'm2'); await page.locator('#m2 button', { hasText: /speaker/i }).first().click(); await page.waitForTimeout(300);
     assert(!problems.length, problems.join(' | '));
-    const hdr = await page.evaluate(async () => { const r = await fetch(location.href); return { csp: r.headers.get('content-security-policy'), nosniff: r.headers.get('x-content-type-options') }; });
-    assert(hdr.csp && hdr.nosniff === 'nosniff', 'production headers were not applied: ' + JSON.stringify(hdr));
-    await ctx.close(); await prod.close();
+    const hdr = await page.evaluate(async () => { const r = await fetch(location.pathname); return { csp: r.headers.get('content-security-policy'), nosniff: r.headers.get('x-content-type-options'), xfo: r.headers.get('x-frame-options') }; });
+    assert(hdr.csp && hdr.nosniff === 'nosniff' && hdr.xfo === 'DENY', 'site headers were not applied: ' + JSON.stringify(hdr));
+    await ctx.close(); await site.close();
+  });
+  await check('opened as /commslab (no trailing slash) it loads, and navigating keeps the URL inside /commslab/', async () => {
+    const site = await serveAsSite();
+    const ctx = await deterministicContext(browser); const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+    await page.goto(site.origin + '/commslab', { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.boot') && document.querySelector('nav'), null, { timeout: 30000 });
+    // the app moves between modules with history.pushState('#id') and hashchange; with a <base> tag that resolves against /commslab/
+    await page.locator('#side-nav button[data-nav="home"]').click();
+    await routeTo(page, 'm4');
+    const where = await page.evaluate(() => ({ path: location.pathname, hash: location.hash, shown: !document.getElementById('m4').hidden }));
+    assert(where.hash === '#m4' && where.shown && /^\/commslab\/?$/.test(where.path), JSON.stringify(where));
+    await page.evaluate(() => { history.pushState(null, '', '#m5'); window.dispatchEvent(new HashChangeEvent('hashchange')); }); await page.waitForTimeout(250);
+    const after = await page.evaluate(() => ({ path: location.pathname, shown: !document.getElementById('m5').hidden }));
+    assert(after.shown && /^\/commslab\/?$/.test(after.path), 'after pushState: ' + JSON.stringify(after));
+    assert(!errors.length, errors.join(' | '));
+    await ctx.close(); await site.close();
+  });
+  await check('the offline file is a download without the CSP, under /commslab/commslab-offline.html and its clean URL', async () => {
+    const site = await serveAsSite();
+    const ctx = await deterministicContext(browser); const page = await ctx.newPage();
+    await page.goto(site.url, { waitUntil: 'load' });
+    const res = await page.evaluate(async () => Promise.all(['/commslab/commslab-offline.html', '/commslab/commslab-offline'].map(async (u) => { const r = await fetch(u); return { u, ok: r.ok, csp: r.headers.get('content-security-policy'), disp: r.headers.get('content-disposition'), nosniff: r.headers.get('x-content-type-options'), size: (await r.text()).length }; })));
+    for (const r of res) assert(r.ok && !r.csp && /attachment/.test(r.disp || '') && r.nosniff === 'nosniff' && r.size > 1_000_000, JSON.stringify(r));
+    await ctx.close(); await site.close();
   });
 } finally { await browser.close(); await srv.close(); }
 
