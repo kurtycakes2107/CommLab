@@ -30,10 +30,22 @@ index.html ──► src/main.js ──► src/all.js ──► 59 modules ─�
 
 | Build | Command | Output | Used for |
 |---|---|---|---|
-| Multi-file site | `vite build` | `dist/index.html` + `dist/assets/*` | Deployment (Vercel), development |
+| Multi-file site | `vite build` | `dist/index.html` + `dist/assets/*` | The site: copied by the root build into `public/commslab/` (served at `/commslab/`), and development |
 | Single file | `COMMSLAB_SINGLE=1 vite build` (`npm run build:single`) | `dist-single/index.html` | `file://`, e-mail, USB, and the offline copy |
 
 `npm run build` runs both and `tools/assemble.mjs` copies the single file into the site as `dist/commslab-offline.html`.
+
+### Served as a folder of the main site
+
+The personal site (repository root) serves CommsLab at `/commslab/`. `scripts/build-commslab.mjs` runs `npm run build` here, copies
+`dist/` to `public/commslab/` (git-ignored) and inserts `<base href="/commslab/">` (`tools/site-base.mjs`) so that `/commslab` without
+the trailing slash also loads. Things that follow from this:
+
+* paths in the app are **relative** (`base: './'`), so the same build works at `/`, at `/commslab/` and from `file://`;
+* `history.pushState(null, '', '#m4')` and `fetch(new URL('commslab-offline.html', document.baseURI))` resolve against the `<base>`, which is
+  why both keep working at `/commslab`;
+* the site's `vercel.json` (not a file in `commslab/`) holds the headers, including the CSP; `tests/e2e` serves `dist/` under `/commslab/` with
+  exactly those rules and the same `<base>` tag (`tests/lib/serve.mjs`).
 
 ### The `data-keep` contract
 
@@ -156,7 +168,7 @@ and a normal browser download. Decision (2026-11-28): sync/accounts stay Claude-
 
 **D8. Security posture.** No `innerHTML`, `eval`, network calls (apart from fonts and the offline-copy fetch) or cookies.
 Imported progress files are validated field by field (key whitelists such as `^[FBCDLGXMISKUN]:…`, length and count caps).
-Exported lab reports carry `default-src 'none'`. The Vercel site sends a strict Content-Security-Policy (`vercel.json`);
+Exported lab reports carry `default-src 'none'`. The site sends a strict Content-Security-Policy for `/commslab/` (in the **root** `vercel.json`);
 styles need `'unsafe-inline'` for now, scripts are `'self'` plus the hash of the one inline page-setup script.
 
 ## 5. Where state lives (`localStorage`)

@@ -1,52 +1,81 @@
-# Deploying CommsLab to Vercel
+# Deploying CommsLab
 
-CommsLab is a static site, so the free Hobby plan is enough. It lives in the `commslab/` folder of this repository, next to
-the personal site, so it is deployed as a **second Vercel project** that uses `commslab/` as its *Root Directory*.
+CommsLab is served by the personal site's Vercel project at **`/commslab/`**, the same way the Microwave Link Planner is served at
+`/link-planner/`. There is no second Vercel project and nothing extra to set up: pushing to the production branch deploys both.
 
-## What gets deployed
+## How it gets there
 
-`npm run build` produces `dist/`:
+1. Vercel runs the site's `npm run build` (repository root).
+2. That starts with `scripts/build-planner.mjs` and `scripts/build-commslab.mjs`. The CommsLab script runs `npm ci` in
+   `commslab/` (if needed) and `npm run build` there, which produces `commslab/dist/`:
 
-| File | What |
+   | File | What |
+   |---|---|
+   | `index.html`, `assets/*` | the app (multi-file) |
+   | `commslab-offline.html` | the same app as one self-contained file; the in-app **Save an offline copy** button downloads it |
+
+3. The script copies `commslab/dist/` to `public/commslab/` (git-ignored, generated) and inserts `<base href="/commslab/">` into
+   its `index.html`, so both `/commslab` and `/commslab/` load (the same fix as for the planner).
+4. `astro build` then publishes `public/` as part of the site.
+
+The **headers** for CommsLab are in the **site's `vercel.json`**, not in `commslab/`:
+
+| Path | Header |
 |---|---|
-| `index.html`, `assets/*` | the app (multi-file) |
-| `commslab-offline.html` | the same app as one self-contained file; the in-app **Save an offline copy** button downloads it |
+| `/commslab/…` (everything except the offline file) | strict `Content-Security-Policy`: scripts `'self'` plus the hash of the one inline page-setup script; the only third-party host is Google Fonts |
+| `/commslab/assets/…` | `Cache-Control: public, max-age=31536000, immutable` |
+| `/commslab/commslab-offline` and `.html` | `Content-Disposition: attachment`, no CSP (it is a self-contained page meant to be saved). Both spellings are listed because the site uses `cleanUrls` |
 
-`vercel.json` (in `commslab/`) sets the build, the output folder and the security headers, including a strict
-Content-Security-Policy. `npm run test:e2e` serves `dist/` with exactly those headers and checks that every route works.
+If you ever change the inline script in `commslab/index.html`, the hash in `vercel.json` must change too; `npm run test:e2e` fails
+until it does.
 
-## Create the project (once)
+## Trying it locally
 
-1. On https://vercel.com choose **Add New… → Project** and import this repository.
-2. **Root Directory:** `commslab` (click *Edit* next to it). Vercel then reads `commslab/vercel.json`.
-3. **Framework Preset:** Vite (detected). Leave **Build Command** and **Output Directory** alone; `vercel.json` sets
-   `npm run build` and `dist`.
-4. **Node.js version:** 20.x or 22.x (*Settings → General*).
-5. No environment variables are needed. Click **Deploy**.
-6. **Production branch:** the work is on a feature branch, so merge it into `main` first (or point the project at that branch
-   while you review). Vercel also builds a preview for every pull request.
+```bash
+npm run build:commslab     # at the repository root: builds CommsLab into public/commslab/
+npm run dev                # then open http://localhost:4321/commslab/index.html
+```
 
-The name you choose becomes the address (`https://<name>.vercel.app`); a custom domain can be added under *Settings → Domains*.
+The development server serves the files of `public/` but not a folder's `index.html` at the folder URL (the planner behaves the same), so use
+the `…/index.html` form there. To see the exact URLs the visitors get, `/commslab/` and `/commslab`, build the whole site and preview it:
 
-## Check it after deploying
+```bash
+npm run build && npm run preview
+```
 
-* Open the address; the app should show "Loading CommsLab…" and then the home page. Open a few modules.
-* Module 14 → **Save an offline copy** should download about 2 MB; open the downloaded file with the network off.
-* Browser developer tools → *Console* should show no errors (a blocked-font message is not expected on Vercel).
-* `https://<name>.vercel.app/commslab-offline.html` should download rather than display.
+Neither sends `vercel.json`'s headers, so the Content-Security-Policy is only exercised by CommsLab's browser tests
+(`npm run test:e2e` in `commslab/`, which serve the build under `/commslab/` with the site's headers) and on Vercel.
+
+## After deploying
+
+```bash
+npm run verify:deployment -- https://<your-site>.vercel.app
+```
+
+checks, among the other pages, that `/commslab/` and `/commslab/commslab-offline.html` are served. Then open
+`https://<your-site>.vercel.app/commslab/` and:
+
+* open a few modules; the browser console should show no errors (in particular no "Content Security Policy" messages);
+* module 14 → **Save an offline copy** should download about 2 MB, and the downloaded file should open with the network off;
+* `/commslab` without the trailing slash should also load.
+
+I could not run these against Vercel itself from the development environment. The browser tests reproduce the headers and the
+directory-index behaviour locally, but a first look at the live site is still worth doing.
+
+## Using it somewhere else
+
+`commslab/` is a self-contained app: `npm ci && npm run build` produces `dist/` (the site) and `dist-single/index.html` (one file).
+Both use relative paths, so they work from any folder of any static host, and the single file works from `file://` or a USB stick.
+On another host you would add your own headers; the CSP above is a good starting point.
 
 ## What does not work outside Claude
 
-Device sync and account identity use the Claude artifact host (`window.claude`). On Vercel they are unavailable and the app
-falls back to local-only storage in that browser; the progress file (module 14) moves progress between devices. Some of
-the wording in modules 14 and the account menu still says "when this page is open in Claude" (see TODO.md).
+Device sync and account identity use the Claude artifact host (`window.claude`). On the site they are unavailable and the app
+falls back to local-only storage in that browser; the progress file (module 14) moves progress between devices. Some wording in
+module 14 and the account menu still says "when this page is open in Claude" (see [TODO.md](../TODO.md)).
 
-## Updating
+## Linking from the rest of the site
 
-Push to the production branch. Run `npm run build && npm test && npm run test:e2e` first; CI (`.github/workflows/commslab.yml`)
-runs the same, plus the v34 equivalence test.
-
-## Linking from the personal site
-
-Left as is on purpose (decision 2026-11-28): `src/content/projects/commlab.md` keeps describing the planned TypeScript
-CommLab. Add a link to the deployed address there when you want to publish CommsLab.
+Left as is on purpose (decision 2026-11-28): `src/content/projects/commlab.md` still describes the planned TypeScript CommLab and has
+no link to the live app. When you want one, add a link to `/commslab/` there (always with the trailing slash) or give CommsLab a project
+page like the planner's (`src/content/projects/microwave-link-planner.md`).

@@ -34,8 +34,8 @@ splitter loss, crypto strength, MIMO capacity, Wi-Fi/LoRa link tables, spectrum-
 ## Layer 3: behaviour (`tests/e2e`, `tests/equivalence`)
 
 * **e2e** (Playwright, Chromium): all 20 routes render; the offline copy saved from each build is the complete app and boots
-  with no network; axe finds no WCAG 2 A/AA or best-practice violation on any route; skip link, page titles; no CSP violation
-  under the exact `vercel.json` headers; the Es/N0 note; no on-screen utility class without a CSS rule.
+  with no network; axe finds no WCAG 2 A/AA or best-practice violation on any route; skip link, page titles; the app served at `/commslab/`
+  with the main site's `vercel.json` headers and the `<base>` tag: every route, the offline-copy download and the speaker raise no CSP violation, `/commslab` without the slash loads, the offline file is a download without the CSP; the Es/N0 note; no on-screen utility class without a CSS rule.
 * **equivalence**: the untouched v34 file, the multi-file build and the single-file build run the same seeded, clock-frozen
   session (20 routes × 25 scripted clicks and control changes). Any difference not listed in `INTENDED`/`TOLERANT` fails.
 

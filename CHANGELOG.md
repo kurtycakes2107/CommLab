@@ -19,7 +19,9 @@ differences are the ones listed under "Changed" and "Fixed" (each is a masked en
 * **Tests:** 31 unit tests (engineering checks against scipy/mpmath, the validated P.838-3 fit and closed forms; content
   inventory; the in-app answer checker; every module importable alone), 13 browser tests, and the v34 equivalence test.
 * **CI:** `.github/workflows/commslab.yml`, running only when `commslab/` changes.
-* **Vercel configuration** with a strict Content-Security-Policy, tested in the browser.
+* **Served at `/commslab/` by the main site**, like the link planner: `scripts/build-commslab.mjs` builds it into `public/commslab/` as part of `npm run build`,
+  and the site's `vercel.json` carries its strict Content-Security-Policy, asset caching and the offline-file download header. The browser tests serve
+  the build exactly that way (`/commslab/`, `/commslab`, the clean URL of the offline file).
 * **Skip-to-content link** (first tab stop) and a **page title per module**.
 * **Documentation:** README, ARCHITECTURE, VERIFICATION, DEPLOYMENT, AUDIT, TODO.
 

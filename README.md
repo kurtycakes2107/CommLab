@@ -40,20 +40,21 @@ Then open the address Vite prints (normally http://localhost:5173).
 | `npm run build` | Builds `dist/` (the multi-file site that Vercel serves, plus `commslab-offline.html`) and `dist-single/index.html` (the single self-contained file) |
 | `npm run preview` | Serves `dist/` locally |
 | `npm test` | Unit tests: engineering checks against independent references, content inventory, the in-app answer checker, module isolation |
-| `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, Content-Security-Policy |
+| `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, and the app served at `/commslab/` with the site's headers and Content-Security-Policy |
 | `npm run test:equiv` | Runs the same scripted session on the untouched v34 file and on both new builds and fails on any unexplained difference (about 3 minutes) |
 
 ## Two builds from one source
 
-* **`dist/`** is a normal static site (index.html + assets) and is what gets deployed. Use it for the web.
+* **`dist/`** is a normal static site (index.html + assets). The main site's build copies it to `/commslab/`; it also works from any folder of any static host.
 * **`dist-single/index.html`** is one self-contained file (about 2 MB) that works from `file://`, can be e-mailed or put
   on a USB stick, and needs no internet apart from optional web fonts. It is also what the in-app **Save an offline copy**
   button hands out on the web site (as `commslab-offline.html`).
 
 ## Deploying
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): a Vercel project with *Root Directory* `commslab`. Device sync and accounts
-need the Claude artifact host and are unavailable elsewhere; the app falls back to local-only storage.
+CommsLab is served at `/commslab/` by the personal site's Vercel project (`npm run build` at the repository root builds it, like the
+link planner), with its Content-Security-Policy in the site's `vercel.json`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Device sync and
+accounts need the Claude artifact host and are unavailable elsewhere; the app falls back to local-only storage.
 
 ## Where things are
 
@@ -62,6 +63,7 @@ need the Claude artifact host and are unavailable elsewhere; the app falls back 
 | `src/` | The application: 59 ES modules grouped by feature (map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
 | `tests/` | `physics.test.js`, `content.test.js`, `modules.test.js` (Vitest) · `e2e/` and `equivalence/` (Playwright) · `fixtures/` (reference values) |
 | `legacy/commslab-v34.html` | The untouched original, kept as provenance and as the golden master. Do not edit |
+| `tools/site-base.mjs` | The `<base>` tag fix used when the build is served as a folder of the site |
 | `tools/migrate/` | The one-off tool that recovered `src/` from the v34 file (kept as a record; it will not overwrite `src/`) |
 | `tools/reference/` | Regenerates the reference fixtures (needs scipy and mpmath) |
 | `docs/` | Architecture, audit, deployment, verification |

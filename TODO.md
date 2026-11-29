@@ -41,8 +41,10 @@ and an updated assumptions text.
 * **Device sync and accounts are Claude-only** (decision 2026-11-28). Outside Claude they are unavailable and the app is
   local-only. Revisit if a backend is ever wanted. The wording in modules 14 and the account menu still says "when this page is
   open in Claude"; decide how that should read on the public site.
-* Create the Vercel project (docs/DEPLOYMENT.md) and add the live address to the personal site. `src/content/projects/commlab.md`
-  still describes the planned TypeScript CommLab and is left as is (decision 2026-11-28).
+* **After the first deploy,** look at the live `/commslab/` (checklist in docs/DEPLOYMENT.md): the header and clean-URL behaviour was
+  reproduced locally, not on Vercel itself.
+* Link to `/commslab/` from the personal site. `src/content/projects/commlab.md` still describes the planned TypeScript CommLab and has no
+  link (decision 2026-11-28); add one, or a project page like the planner's, when you want it public.
 * Optional later: a service worker for a true offline mode (instead of the downloaded file), shareable links that restore a
   simulation setup, prerendering for search engines.
 
