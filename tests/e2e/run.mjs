@@ -154,17 +154,23 @@ try {
   });
 
   // ---- as deployed: a folder (/commslab/) of the main site, with the site's vercel.json headers and the <base> tag ----
-  const siteVercel = path.resolve(root, '..', 'vercel.json');
+  // Embedded in the personal site (commslab/ inside a bigger repository) the headers come from the site's vercel.json and the app lives
+  // at /commslab/ with a <base> tag; as a repository of its own they come from ./vercel.json and the app lives at /.
+  const parentVercel = path.resolve(root, '..', 'vercel.json');
+  const embedded = fs.existsSync(parentVercel) && JSON.parse(fs.readFileSync(parentVercel, 'utf8')).headers.some((h) => h.source.startsWith('/commslab/'));
+  const siteVercel = embedded ? parentVercel : path.join(root, 'vercel.json');
+  const P = embedded ? '/commslab/' : '/';
   const rule = (re) => JSON.parse(fs.readFileSync(siteVercel, 'utf8')).headers.find((h) => re.test(h.source));
-  const serveAsSite = () => serve(dist, { vercelJson: siteVercel, prefix: '/commslab/', baseHref: '/commslab/' });
+  const serveAsSite = () => serve(dist, { vercelJson: siteVercel, prefix: P, baseHref: embedded ? '/commslab/' : undefined });
+  const here = new RegExp('^' + P.replace(/\/$/, '') + '/?$');
 
   await check("the site's vercel.json Content-Security-Policy for /commslab/ matches the inline page-setup script", async () => {
     const { createHash } = await import('node:crypto');
     const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
     const body = html.match(/<script data-keep id="pagesetup">([\s\S]*?)<\/script>/)[1];
     const want = 'sha256-' + createHash('sha256').update(body).digest('base64');
-    const csp = rule(/^\/commslab\/\(\(\?!commslab-offline/)?.headers.find((h) => h.key === 'Content-Security-Policy')?.value;
-    assert(csp, 'no Content-Security-Policy rule for /commslab/ in ' + siteVercel);
+    const csp = rule(embedded ? /^\/commslab\/\(\(\?!commslab-offline/ : /^\/\(\(\?!commslab-offline/)?.headers.find((h) => h.key === 'Content-Security-Policy')?.value;
+    assert(csp, 'no Content-Security-Policy rule for the app in ' + siteVercel);
     assert(csp.includes(`'${want}'`), `the CSP in vercel.json does not contain '${want}': change the inline script or update the hash`);
   });
   await check('served at /commslab/ with the site headers: every route renders, no CSP violation, offline copy downloads', async () => {
@@ -185,7 +191,7 @@ try {
     assert(hdr.csp && hdr.nosniff === 'nosniff' && hdr.xfo === 'DENY', 'site headers were not applied: ' + JSON.stringify(hdr));
     await ctx.close(); await site.close();
   });
-  await check('opened as /commslab (no trailing slash) it loads, and navigating keeps the URL inside /commslab/', async () => {
+  if (embedded) await check('opened as /commslab (no trailing slash) it loads, and navigating keeps the URL inside /commslab/', async () => {
     const site = await serveAsSite();
     const ctx = await deterministicContext(browser); const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -195,10 +201,10 @@ try {
     await page.locator('#side-nav button[data-nav="home"]').click();
     await routeTo(page, 'm4');
     const where = await page.evaluate(() => ({ path: location.pathname, hash: location.hash, shown: !document.getElementById('m4').hidden }));
-    assert(where.hash === '#m4' && where.shown && /^\/commslab\/?$/.test(where.path), JSON.stringify(where));
+    assert(where.hash === '#m4' && where.shown && here.test(where.path), JSON.stringify(where));
     await page.evaluate(() => { history.pushState(null, '', '#m5'); window.dispatchEvent(new HashChangeEvent('hashchange')); }); await page.waitForTimeout(250);
     const after = await page.evaluate(() => ({ path: location.pathname, shown: !document.getElementById('m5').hidden }));
-    assert(after.shown && /^\/commslab\/?$/.test(after.path), 'after pushState: ' + JSON.stringify(after));
+    assert(after.shown && here.test(after.path), 'after pushState: ' + JSON.stringify(after));
     assert(!errors.length, errors.join(' | '));
     await ctx.close(); await site.close();
   });
@@ -206,7 +212,7 @@ try {
     const site = await serveAsSite();
     const ctx = await deterministicContext(browser); const page = await ctx.newPage();
     await page.goto(site.url, { waitUntil: 'load' });
-    const res = await page.evaluate(async () => Promise.all(['/commslab/commslab-offline.html', '/commslab/commslab-offline'].map(async (u) => { const r = await fetch(u); return { u, ok: r.ok, csp: r.headers.get('content-security-policy'), disp: r.headers.get('content-disposition'), nosniff: r.headers.get('x-content-type-options'), size: (await r.text()).length }; })));
+    const res = await page.evaluate(async (P) => Promise.all([P + 'commslab-offline.html', P + 'commslab-offline'].map(async (u) => { const r = await fetch(u); return { u, ok: r.ok, csp: r.headers.get('content-security-policy'), disp: r.headers.get('content-disposition'), nosniff: r.headers.get('x-content-type-options'), size: (await r.text()).length }; })), P);
     for (const r of res) assert(r.ok && !r.csp && /attachment/.test(r.disp || '') && r.nosniff === 'nosniff' && r.size > 1_000_000, JSON.stringify(r));
     await ctx.close(); await site.close();
   });

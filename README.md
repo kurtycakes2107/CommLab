@@ -7,6 +7,13 @@ spaced-review system. It runs entirely in the browser; progress stays in the bro
 It follows ECE 222, 313, 321 and 322 (USeP) and the textbooks of Tomasi and Frenzel. It is an **educational model**:
 every simulator states its assumptions and limits in the app, and simplified models are labelled as such.
 
+> **About this repository.** It was split out of `kurtycakes2107/desktop-tutorial` (the `commslab/` folder, with its history) on 2026-12-03 and now
+> stands on its own: `vercel.json` (security headers and CSP) and `.github/workflows/ci.yml` live here, and the browser tests serve the app at `/`.
+> In the personal site the same code is served at `/commslab/` by that repository's build, which is described in `docs/DEPLOYMENT.md` and
+> `docs/ARCHITECTURE.md`. Two things still point at the parent repository: `tools/reference/make_fixtures.py` reads the validated P.838-3
+> coefficients from its `link-planner/` (the generated `tests/fixtures/reference.json` is committed, so the tests do not need it), and the
+> `scripts/build-commslab.mjs` that the site uses is not copied here. Changes made here are not copied back to the site automatically.
+
 This folder is version 35. It was recovered from the single-file CommsLab v34 (built with Claude Cowork), whose source
 had been lost; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how, and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
