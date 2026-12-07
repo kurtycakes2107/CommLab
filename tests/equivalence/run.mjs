@@ -6,12 +6,17 @@
 //   1. legacy/commslab-v34.html        (the untouched original)
 //   2. dist/                           (multi-file site, served over http)
 //   3. dist-single/index.html          (single-file build, opened from file://)
-// Two performance changes are switched off for this comparison, because they change when things run (not what they compute):
-// the new builds are opened with ?mount=all (every module mounted at start, as in v34) and IntersectionObserver is removed
-// from all three pages (every canvas animates, as in v34). tests/e2e covers the changes themselves.
 // with Math.random seeded and the clock frozen, so any difference is a real behavioural difference. For each of the
 // 20 routes it compares (a) the serialised DOM of the visible page and (b) a trace of the page text after each of a
 // fixed number of scripted clicks and control changes.
+//
+// Three things are arranged so that the comparison is like for like. None of them hides a difference in what the page shows.
+//  - The new builds are opened with ?mount=all (every module mounted at start, as in v34) and IntersectionObserver is removed
+//    from all three pages (every canvas animates, as in v34): the performance changes alter when things run, not what they
+//    compute. tests/e2e covers the changes themselves.
+//  - A fetch the page has started finishes before each step is read. The multi-file build fetches its offline copy when
+//    "Save an offline copy" is pressed (v34 and the single-file build make it in memory); that takes about 85 ms, longer than
+//    the pause after a step, so without this the trace depended on how fast the machine was.
 //
 // Expected differences are listed in KNOWN and must each be explained. An unexplained difference fails the test.
 import fs from 'node:fs';
@@ -52,6 +57,7 @@ async function capture(page) {
       const out = { dom: {}, trace: {} };
       const N = (t) => norm.reduce((a, [src, fl, to]) => a.replace(new RegExp(src, fl), to), t);
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const settle = async () => { for (let i = 0; i < 100 && window.__pending > 0; i++) await sleep(20); };   // real time only: the page's manual clock is not advanced
       const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
       let seed = 987654321; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;   // independent of Math.random
       const visibleDom = () => {
@@ -79,7 +85,7 @@ async function capture(page) {
           } else if (btns.length) {
             const b = btns[Math.floor(rnd() * btns.length)]; trace.push((b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 24)); b.click();
           }
-          await sleep(40); window.__advance(); await sleep(20);
+          await sleep(40); await settle(); window.__advance(); await sleep(20);
           if (location.hash !== (route === 'home' ? '#home' : '#' + route)) { location.hash = route === 'home' ? '#home' : '#' + route; await sleep(80); }
           trace.push(N(scope.innerText).replace(/\s+/g, ' '));
         }
@@ -97,6 +103,17 @@ async function run(browser, name, url) {
   // pin down, and Math.random is shared. Without IntersectionObserver the new build falls back to v34's behaviour, so
   // all three runs get the same conditions. The on-screen gating is covered by tests/e2e.
   await ctx.addInitScript(() => { window.IntersectionObserver = undefined; });
+  // Counts the fetches the page has started and not yet finished reading (the response body counts too), so that capture()
+  // can wait for them. The page never starts one that does not finish: the only fetch in the app is the offline copy's.
+  await ctx.addInitScript(() => {
+    window.__pending = 0;
+    const track = (obj, name) => {
+      const orig = obj[name];
+      obj[name] = function () { window.__pending++; const p = orig.apply(this, arguments); const end = () => { window.__pending--; }; p.then(end, end); return p; };
+    };
+    track(window, 'fetch');
+    for (const m of ['text', 'json', 'blob', 'arrayBuffer']) track(Response.prototype, m);
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));

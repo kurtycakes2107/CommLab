@@ -47,7 +47,10 @@ splitter loss, crypto strength, MIMO capacity, Wi-Fi/LoRa link tables, spectrum-
   Two performance changes alter *when* things run (not what is computed) and would make a scripted session depend on timing, so
   they are switched off for this comparison: the new builds are opened with `?mount=all` (every module built at start, as in v34)
   and `IntersectionObserver` is removed from all three pages (every canvas animates, as in v34). The changes themselves are
-  covered by the e2e checks above.
+  covered by the e2e checks above. Each step also waits, in real time, for any `fetch` the page has started: the multi-file build
+  fetches its offline copy when "Save an offline copy" is pressed (v34 and the single-file build make it in memory), which takes
+  about 85 ms at normal speed, and the pause after a step is about 60 ms, so the page text read after that step depended on how
+  fast the machine was (it failed once on CI). With the copy delayed by 400 ms the old wait fails at that step and the new one passes.
 * **perf** (`npm run perf`): reports, not asserts, load times; the counts behind the e2e budgets (elements, frames, commits) are printed next to them.
 
 ## Known model limits (stated in the app where they matter)

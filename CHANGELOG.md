@@ -56,6 +56,9 @@ device was measured), and module 7 opens no faster the first time, because it no
 * The v34 equivalence test now opens the new builds with `?mount=all` and removes `IntersectionObserver` from all three pages:
   the scripted session draws on `Math.random` in mount order and canvas frames depend on timing, so those two changes cannot be
   compared like for like. With them off the result is unchanged: 20 routes × 25 steps identical to v34 apart from the same 9 masked changes.
+  The test also waits for a `fetch` the page has started before it reads the page after each step. Module 14 of the multi-file
+  build fetches its offline copy (about 85 ms, the pause was about 60 ms), so the result depended on the speed of the machine and
+  the job failed once on CI with the same source that passed on the next run; with the copy delayed by 400 ms the old wait fails and the new one passes.
 
 ### Differences you can notice
 * Practice problems and other mount-time random choices are drawn when a module is first opened, not at page load.
