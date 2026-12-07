@@ -21,7 +21,9 @@ const probe = () => {
   window.requestAnimationFrame = (f) => raf((t) => { window.__raf++; f(t); });
   window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject() { return 1; }, onCommitFiberRoot() { window.__commits++; }, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {} };
 };
-const ready = (p) => p.waitForFunction(() => !document.querySelector('.boot') && document.querySelector('nav'), null, { timeout: 120000 });
+// usable UI = the boot screen is gone and the route's section is shown with its heading. (Not "a <nav> exists": on a phone the
+// module list is a drawer that is not rendered until it is opened, and a hidden module's breadcrumb only exists once it is mounted.)
+const ready = (p, route) => p.waitForFunction((id) => { const el = document.getElementById(id); return !document.querySelector('.boot') && el && !el.hidden && el.querySelector('h2'); }, route, { timeout: 120000 });
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 async function load(route, rate) {
@@ -33,7 +35,7 @@ async function load(route, rate) {
   if (rate > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   const t0 = Date.now();
   await page.goto(srv.url + '#' + route, { waitUntil: 'load' });
-  await ready(page);
+  await ready(page, route);
   return { ctx, page, cdp, ms: Date.now() - t0 };
 }
 

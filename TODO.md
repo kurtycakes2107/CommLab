@@ -4,15 +4,23 @@ Known issues and planned work, most valuable first. "Engineering" items change n
 and an updated assumptions text.
 
 ## Performance (next up)
-1. **Mount only the active module.** All 19 modules (about 18,600 elements, 1,500 buttons) are mounted and hidden; 2.8 s to a
-   usable UI at 6× CPU throttle (v34: 4.2 s; 0.6 s unthrottled on the desktop test machine). Render the active module lazily
-   and keep the module's state when it is left.
-2. **Pause canvas loops** when their canvas is hidden, off-screen or the tab is hidden, and honour `prefers-reduced-motion`
-   (`useCanvasLoop` re-arms `requestAnimationFrame` every frame, about 300 callbacks a second at idle).
-3. **Split content out of the main chunk** (lessons, glossary, the 568-row register, question banks) and load it on demand.
-4. **Self-host the fonts** (IBM Plex Sans, JetBrains Mono): removes the Google Fonts request, lets the offline copy keep its
+Done in 35.1.0 (CHANGELOG.md): modules are built on first visit and frozen while hidden, canvas loops run only on screen and
+draw still frames under reduced motion, the log no longer re-renders the app every 2 s.
+
+1. **Split content out of the main chunk** (lessons, glossary, the 568-row register, question banks) and load it on demand.
+   The chunk is still 2.1 MB (660 KB gzip); every visitor downloads and parses all of it before the first screen.
+2. **Self-host the fonts** (IBM Plex Sans, JetBrains Mono): removes the Google Fonts request, lets the offline copy keep its
    fonts and removes two third-party hosts from the CSP.
-5. Idle re-render: the 500 ms status timer updates `App` state about every 2 s, re-rendering the whole tree.
+3. **Open the heavy modules faster.** At 4× CPU throttle the first open takes 0.8 s for the Formula table (module 7, about 8,600
+   elements), 0.7 s for the Glossary (module 8, 5,400 elements, 863 buttons) and 0.6 s for the Mock exam (module 12), a page of
+   only 138 elements: its time is in `_gwords` (`src/practice/problem-data.js`), which the glossary drill runs over the
+   definitions again for every question. Caching each entry's word set is the first thing to try. For the two long lists, page
+   them or render only the rows on screen.
+4. **Cheaper scope and spectrum.** Module 3's two canvases use about 45 % of a core at idle in headless (software) rendering
+   (44 % in 35.1.0, 47 % in 35.0.0: only the other canvases stopped). The grid could be drawn once into an offscreen layer and
+   the trace redrawn at a lower rate when nothing changes. Measure on a real phone first.
+5. **A switch for animation.** Reduced motion follows the system setting only; settings has "smooth scrolling" but nothing for canvases.
+6. **Unload modules you have not used for a while** if memory on small phones turns out to matter (their state would have to be saved first).
 
 ## Engineering
 * **Es/N0 from link SNR (decision 5 chose disclosure only).** If wanted later: offer the exact conversion

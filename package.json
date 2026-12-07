@@ -1,6 +1,6 @@
 {
   "name": "commslab",
-  "version": "35.0.0",
+  "version": "35.1.0",
   "private": true,
   "type": "module",
   "description": "CommsLab: interactive Communications Engineering learning and simulation platform",
