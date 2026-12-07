@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "node tests/e2e/run.mjs",
     "test:equiv": "node tests/equivalence/run.mjs",
+    "perf": "node tests/perf/measure.mjs",
     "verify": "npm run build && npm test && npm run test:e2e"
   },
   "dependencies": {

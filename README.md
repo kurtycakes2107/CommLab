@@ -47,8 +47,9 @@ Then open the address Vite prints (normally http://localhost:5173).
 | `npm run build` | Builds `dist/` (the multi-file site that Vercel serves, plus `commslab-offline.html`) and `dist-single/index.html` (the single self-contained file) |
 | `npm run preview` | Serves `dist/` locally |
 | `npm test` | Unit tests: engineering checks against independent references, content inventory, the in-app answer checker, module isolation |
-| `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, and the app served at `/commslab/` with the site's headers and Content-Security-Policy |
+| `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, modules built on first visit and frozen while hidden, idle and canvas-animation behaviour, reduced motion, and the app served at `/commslab/` with the site's headers and Content-Security-Policy |
 | `npm run test:equiv` | Runs the same scripted session on the untouched v34 file and on both new builds and fails on any unexplained difference (about 3 minutes) |
+| `npm run perf` | Measures a build (default `dist/`) on a phone-sized viewport: elements, buttons, canvases, animation frames and React commits at idle, time to a usable UI at 1×/4×/6× CPU throttle, and time to open each heavy module (about 10 minutes) |
 
 ## Two builds from one source
 

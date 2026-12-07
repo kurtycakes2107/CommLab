@@ -1,7 +1,7 @@
 # How the engineering is verified
 
 An educational engineering platform is only as good as its numbers. Correctness is checked in three layers that fail in
-different ways. `npm test` runs layers 1 and 2; `npm run test:e2e` and `npm run test:equiv` run layer 3.
+different ways. `npm test` runs layers 1 and 2; `npm run test:e2e` and `npm run test:equiv` run layer 3 (`npm run perf` reports timings).
 
 ## Layer 1: the in-app Answer Checker (module 16)
 
@@ -36,8 +36,19 @@ splitter loss, crypto strength, MIMO capacity, Wi-Fi/LoRa link tables, spectrum-
 * **e2e** (Playwright, Chromium): all 20 routes render; the offline copy saved from each build is the complete app and boots
   with no network; axe finds no WCAG 2 A/AA or best-practice violation on any route; skip link, page titles; the app served at `/commslab/`
   with the main site's `vercel.json` headers and the `<base>` tag: every route, the offline-copy download and the speaker raise no CSP violation, `/commslab` without the slash loads, the offline file is a download without the CSP; the Es/N0 note; no on-screen utility class without a CSS rule.
+  Performance behaviour (35.1.0): Home builds no module and stays under an element budget; a deep link builds only its own module;
+  a module keeps its state when left and is frozen (zero DOM mutations) while the bench changes elsewhere, yet is up to date on return;
+  search jumps (lesson, formula, term, competency) on a module that has not been opened show the same page as when every module is built;
+  Home is idle (no animation frames, no React commits) and module 4 re-renders only its console; canvas loops stop when their module is hidden or the
+  canvas is off screen and resume; the drive test pauses when left; under `prefers-reduced-motion` nothing animates, the canvases are
+  still drawn, follow the controls, and follow the setting when it is changed live.
 * **equivalence**: the untouched v34 file, the multi-file build and the single-file build run the same seeded, clock-frozen
   session (20 routes × 25 scripted clicks and control changes). Any difference not listed in `INTENDED`/`TOLERANT` fails.
+  Two performance changes alter *when* things run (not what is computed) and would make a scripted session depend on timing, so
+  they are switched off for this comparison: the new builds are opened with `?mount=all` (every module built at start, as in v34)
+  and `IntersectionObserver` is removed from all three pages (every canvas animates, as in v34). The changes themselves are
+  covered by the e2e checks above.
+* **perf** (`npm run perf`): reports, not asserts, load times; the counts behind the e2e budgets (elements, frames, commits) are printed next to them.
 
 ## Known model limits (stated in the app where they matter)
 

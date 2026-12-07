@@ -6,6 +6,9 @@
 //   1. legacy/commslab-v34.html        (the untouched original)
 //   2. dist/                           (multi-file site, served over http)
 //   3. dist-single/index.html          (single-file build, opened from file://)
+// Two performance changes are switched off for this comparison, because they change when things run (not what they compute):
+// the new builds are opened with ?mount=all (every module mounted at start, as in v34) and IntersectionObserver is removed
+// from all three pages (every canvas animates, as in v34). tests/e2e covers the changes themselves.
 // with Math.random seeded and the clock frozen, so any difference is a real behavioural difference. For each of the
 // 20 routes it compares (a) the serialised DOM of the visible page and (b) a trace of the page text after each of a
 // fixed number of scripted clicks and control changes.
@@ -89,6 +92,11 @@ async function capture(page) {
 
 async function run(browser, name, url) {
   const ctx = await deterministicContext(browser, { manualTime: true });
+  // The new build only animates canvases that are on screen (IntersectionObserver); v34 animated every canvas. Which frame a
+  // canvas shows, and how often its random noise is re-drawn, then depends on timing that the scripted session cannot
+  // pin down, and Math.random is shared. Without IntersectionObserver the new build falls back to v34's behaviour, so
+  // all three runs get the same conditions. The on-screen gating is covered by tests/e2e.
+  await ctx.addInitScript(() => { window.IntersectionObserver = undefined; });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -111,8 +119,11 @@ const results = {};
 try {
   console.log('Running the same scripted session on each build...');
   results.baseline = await run(browser, 'v34 baseline', pathToFileURL(path.join(root, 'legacy/commslab-v34.html')).href);
-  results.multi = await run(browser, 'multi-file build', srv.url);
-  results.single = await run(browser, 'single-file build', pathToFileURL(single).href);
+  // ?mount=all = the v34 mounting model (every module mounted at start, none frozen). The scripted session draws on
+  // Math.random in the order modules mount, so it can only be compared like for like in that mode. How the default
+  // (lazy) mode behaves is covered by tests/e2e and tests/perf.
+  results.multi = await run(browser, 'multi-file build', srv.url + '?mount=all');
+  results.single = await run(browser, 'single-file build', pathToFileURL(single).href + '?mount=all');
 } finally { await browser.close(); await srv.close(); }
 
 let failures = 0;
