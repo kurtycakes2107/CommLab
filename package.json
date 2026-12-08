@@ -1,6 +1,6 @@
 {
   "name": "commslab",
-  "version": "35.0.0",
+  "version": "35.1.0",
   "private": true,
   "type": "module",
   "description": "CommsLab: interactive Communications Engineering learning and simulation platform",
@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "node tests/e2e/run.mjs",
     "test:equiv": "node tests/equivalence/run.mjs",
+    "perf": "node tests/perf/measure.mjs",
     "verify": "npm run build && npm test && npm run test:e2e"
   },
   "dependencies": {

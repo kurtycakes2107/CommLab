@@ -19,9 +19,12 @@ index.html ──► src/main.js ──► src/all.js ──► 59 modules ─�
 * **State:** one `App`-level `useState(DEFAULTS)` is the shared **bench** (receiver, modulation, link budget) read by
   modules 1–4 and the labs. Everything else (progress, review, mock exam, reports, settings, navigation) is saved in
   `localStorage` by small stores (`RV`, `MK`, `AU`, `SY`, `ACC`, `LR`).
-* **Rendering:** all 19 modules are mounted at once and hidden with the `hidden` attribute (`Section` in src/app/app.js).
-  This is the v34 behaviour, kept on purpose; it is the first item of the performance work in [TODO.md](../TODO.md).
-* **Drawing:** scope, spectrum and constellation use `<canvas>` (`useCanvasLoop`); diagrams and charts are SVG.
+* **Rendering:** a module is built the first time it is opened, keeps its state when you leave it, and is frozen while it
+  is hidden (`Section` in src/app/app.js, decision D9). Home alone is about 550 elements; v34 built all 19 modules at
+  start (18,500 elements, 1,500 buttons).
+* **Drawing:** scope, spectrum and constellation use `<canvas>` through `useCanvasLoop` (src/ui/primitives.js), which
+  animates a canvas only while it is on or near the screen and draws a still frame under `prefers-reduced-motion`;
+  diagrams and charts are SVG.
 * **Styling:** two stylesheets. `src/styles/utilities.css` is a pre-compiled Tailwind subset (the classes the code uses,
   no runtime Tailwind), `src/styles/theme.css` holds the design tokens and component classes (`.panel`, `.btn`, `.mx-*`).
   The dark console look (#111418 background, cyan/green/amber accents, IBM Plex Sans + JetBrains Mono) is v34's and is preserved.
@@ -171,6 +174,37 @@ Imported progress files are validated field by field (key whitelists such as `^[
 Exported lab reports carry `default-src 'none'`. The site sends a strict Content-Security-Policy for `/commslab/` (in the **root** `vercel.json`);
 styles need `'unsafe-inline'` for now, scripts are `'self'` plus the hash of the one inline page-setup script.
 
+**D9. Modules are built on first visit and frozen while hidden.** (35.1.0) `Section` renders a module's content only once
+its route has been opened, then keeps it: the `<section>` stays in the page with the `hidden` attribute, so everything the
+module holds (inputs, open panels, a quiz in progress) survives leaving and coming back. While the module is hidden its
+content sits inside a `React.memo` that ignores new props, so a change to the shared bench in module 2 does not re-render
+the modules you have already visited; when you return it renders with the current state. A module's own state changes
+still re-render it (a running mock-exam clock keeps ticking while you look something up in module 7).
+Rules that follow when you add code:
+* *A module cannot assume that another module is built.* Reach other modules through the navigation model (`go`,
+  `commsShow` in src/nav/model.js) or shared state (the `s` bench, the `localStorage` stores), never through the DOM.
+  The jump targets in `App` (`jump`, `cj`, `tj`, `fj`, `sj`) work because a module that mounts with one set runs its
+  `useEffect([jump])` on mount, in the same commit as the route change (tests/e2e: "search jumps work on a module that has
+  not been opened yet").
+* *Mount-time work happens at the first visit,* not at page load: practice problems draw their random numbers then, and an
+  expired mock-exam sitting that was saved by an earlier session is scored when module 12 is first opened.
+* **`?mount=all`** (any build) restores the v34 way: every module built at start, none frozen. Use it to find out whether
+  a problem comes from lazy mounting. tests/equivalence opens the new builds with it because the scripted session draws on
+  `Math.random` in mount order.
+* Anything that must run while a module is hidden has to live in `App` or in a store, not in the module.
+
+**D10. Canvas loops are on-screen only; reduced motion draws still frames.** (35.1.0) `useCanvasLoop(draw, fps)` starts its
+`requestAnimationFrame` chain when an `IntersectionObserver` reports the canvas within 120 px of the viewport and stops it
+when it leaves, so hidden modules and canvases far down a page cost nothing. With `prefers-reduced-motion: reduce` (read
+live, so it follows the setting) nothing animates: the canvas is drawn when it appears, after every render of its component
+(a parameter changed) and when it is resized. Without `IntersectionObserver` the canvas counts as always on screen (the v34
+behaviour). The drive test (module 9) pauses when its module is left.
+
+**D11. The bench log is a store, not state.** (35.1.0) The "Live telemetry" console (module 4) used to be `App` state: a line
+every 2 s and one per parameter change re-rendered the whole app. It is now a small store (src/core/bench-log.js,
+`useBenchLog` = `useSyncExternalStore`), so only the console re-renders. Likewise the navigation context value is memoised and
+its `go` is one stable function.
+
 ## 5. Where state lives (`localStorage`)
 
 | Key | Owner | Holds |
@@ -210,4 +244,5 @@ and include it in the progress-file export in src/sync/offline-sync.js.
 
 See [VERIFICATION.md](VERIFICATION.md). In short: unit tests for the numbers (Vitest), browser tests for behaviour (Playwright),
 and an equivalence test against the untouched v34 file whose list of intended differences (`INTENDED`, `TOLERANT` in
-tests/equivalence/run.mjs) is the exact register of what is not the same as v34.
+tests/equivalence/run.mjs) is the exact register of what is not the same as v34. `npm run perf` (tests/perf/measure.mjs)
+reports element counts, animation frames, React commits and load times of a build; the browser tests assert the counts.

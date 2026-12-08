@@ -2,6 +2,76 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## 35.1.0 (2026-12-07): modules are built when opened, idle is idle, reduced motion
+
+Performance work. No calculation, model or text changed. Numbers are from `npm run perf` (390×844 phone viewport, web fonts
+blocked, headless Chromium on the development machine; time to a usable UI is the median of 3 loads; CPU throttle by the
+browser's own emulation): 35.0.0 → 35.1.0.
+
+| Measured (phone viewport, headless Chromium) | 35.0.0 | 35.1.0 |
+|---|---:|---:|
+| Home: elements / buttons | 18,562 / 1,534 | 474 / 49 |
+| Home: JavaScript heap | 29.7 MB | 5.4 MB |
+| Time to a usable Home, CPU 1× / 4× / 6× | 454 / 1,920 / 3,028 ms | 149 / 431 / 669 ms |
+| Time to a usable module 3 (scope), same | 484 / 2,107 / 3,167 ms | 232 / 695 / 981 ms |
+| Time to a usable module 7 (formulas, the largest), same | 585 / 2,481 / 3,764 ms | 313 / 1,241 / 2,017 ms |
+| Time to a usable module 13, same | 454 / 1,807 / 2,842 ms | 155 / 491 / 734 ms |
+| Idle on Home: animation frames per second | 299 | 0 |
+| Idle on Home: React commits per minute | 30 | 0 |
+| Idle on Home: CPU | 3.2 % | 0 % |
+| Idle in module 3 (scope and spectrum on screen): frames per second | 299 | 120 |
+| Idle in module 3: CPU | 46.8 % | 44.3 % |
+| First open from Home at 4× CPU: modules 5 / 9 / 13 / 17 | 369 / 346 / 464 / 348 ms | 119 / 120 / 130 / 129 ms |
+| First open from Home at 4× CPU: module 3 | 664 ms | 316 ms |
+| First open from Home at 4× CPU: module 7 / module 8 | 698 / 884 ms | 820 / 616 ms |
+| After opening all 19 modules: elements / buttons | 18,198 / 1,489 | 18,188 / 1,488 |
+
+Both columns come from the same script on the same machine, run one after the other. Times move by 10 to 15 % between runs of
+the same build (35.0.0 measured twice gave 513 and 454 ms for Home at 1×), so only differences much larger than that mean
+anything; the counts (elements, frames, commits) are stable. Two results are not improvements: module 3 still draws its two
+canvases 60 times a second and uses about the same CPU (45 %, drawing in software; a phone with a GPU will differ and no real
+device was measured), and module 7 opens no faster the first time, because it now does at that moment the work it did at start.
+
+### Changed
+* **A module is built the first time you open it** and keeps its state when you leave it. v34 and 35.0.0 built all 19 at start
+  and hid 18 of them with the `hidden` attribute. Home now holds 474 elements instead of 18,562 (and 49 buttons instead of 1,534).
+* **A module you left is frozen** while the bench changes elsewhere: moving a slider in module 2 no longer re-renders the
+  modules you have visited. When you come back it shows the current state (tests/e2e checks both).
+* **Canvas animations (scope, spectrum, constellation, receiver) run only while the canvas is on or near the screen.**
+  v34 kept every canvas in a `requestAnimationFrame` loop all the time, about 300 callbacks a second at idle on Home.
+* **`prefers-reduced-motion`:** nothing animates. Each canvas is drawn as a still frame when it appears and again whenever a
+  control changes it or it is resized; the setting is followed live. (v34 ignored it for canvases.)
+* **No re-render of the whole app every 2 seconds.** The status log in module 4 ("Live telemetry") was `App` state, so each
+  line re-rendered everything; it is now a small store and only the console re-renders. The navigation context value is memoised.
+* **The drive test (module 9) pauses when you leave the module** instead of running on in the hidden page.
+* **`?mount=all`** (add it to the address) restores the v34 way of mounting, to tell whether a problem comes from lazy mounting.
+
+### Tests
+* 10 new browser checks (23 in all): Home builds no module and stays under an element budget; a deep link builds only its own
+  module; every module opens by deep link on a fresh load; a module keeps its state; a left module is frozen (zero DOM changes
+  while the bench changes) and current on return; search jumps (lesson, formula, term, competency) on a module that has not
+  been opened show the same page as when every module is built; Home is idle (no animation frame, no React commit) and module 4 re-renders only its
+  console; canvases stop when hidden or off screen and resume; the drive test pauses; reduced motion (no loop, canvases still
+  drawn and following the controls, live switching). 5 new unit tests for the log store. `npm run perf` reports the numbers above.
+* The v34 equivalence test now opens the new builds with `?mount=all` and removes `IntersectionObserver` from all three pages:
+  the scripted session draws on `Math.random` in mount order and canvas frames depend on timing, so those two changes cannot be
+  compared like for like. With them off the result is unchanged: 20 routes × 25 steps identical to v34 apart from the same 9 masked changes.
+  The test also waits for a `fetch` the page has started before it reads the page after each step. Module 14 of the multi-file
+  build fetches its offline copy (about 85 ms, the pause was about 60 ms), so the result depended on the speed of the machine and
+  the job failed once on CI with the same source that passed on the next run; with the copy delayed by 400 ms the old wait fails and the new one passes.
+
+### Differences you can notice
+* Practice problems and other mount-time random choices are drawn when a module is first opened, not at page load.
+* An expired mock-exam sitting saved by an earlier session is scored when module 12 is first opened, not at page load.
+* A module you have visited but are not looking at is not updated until you open it again (it is up to date when you do).
+* A visited module stays in the page, as every module did before, so after visiting all 19 the page is as large as 35.0.0's
+  from the start; only the open module is re-rendered.
+
+### Not changed (see TODO.md)
+The JavaScript is still one chunk (2.1 MB, 660 KB gzip: content data is still bundled), web fonts still come from Google
+Fonts, and the Formula table, the Glossary and the Mock exam still take 0.6 to 0.8 s to open for the first time at 4× CPU
+throttle: the work they did at start now happens when they are first opened.
+
 ## 35.0.0 (2026-11-28): modular source, tests, Vercel-ready
 
 CommsLab moves into this repository as `commslab/`. The behaviour of v34 is preserved (see "Proof" below); the changes

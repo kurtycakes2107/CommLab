@@ -7,7 +7,7 @@ import { LAB_LEARN, LAB_SIMS } from './lab-content.js';
 import { LAB } from './lab-models.js';
 import { Icon, Readout } from '../ui/primitives.js';
 import { clamp } from '../core/units.js';
-import { useCallback, useEffect, useMemo, useState } from '../core/react-hooks.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
 export var DT_COL = ['#4fd1e8', '#e6b450', '#b48ead', '#d98880'];
@@ -603,6 +603,7 @@ export function DtSim(_ref165) {
     _useState204 = _slicedToArray(_useState203, 2),
     mult = _useState204[0],
     setMult = _useState204[1];
+  var area = useRef(null);
   var set = function set(k) {
     return function (v) {
       return setP(function (o) {
@@ -631,6 +632,11 @@ export function DtSim(_ref165) {
     var raf,
       last = performance.now();
     var tick = function tick(t) {
+      // leaving the module pauses the drive test (it would otherwise keep re-rendering a page nobody can see)
+      if (area.current && !area.current.getClientRects().length) {
+        setPlaying(false);
+        return;
+      }
       var dt = Math.min(0.1, (t - last) / 1000);
       last = t;
       setPos(function (x) {
@@ -691,6 +697,7 @@ export function DtSim(_ref165) {
   }, React.createElement("b", {
     className: "a"
   }, "All measurements are simulated."), " The four cells, the road and every number come from a propagation model with pseudo-random shadowing. Nothing here is real network data."), React.createElement("div", {
+    ref: area,
     className: "grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] items-start"
   }, React.createElement("div", {
     className: "grid gap-3 grid-cols-[minmax(0,1fr)]"
