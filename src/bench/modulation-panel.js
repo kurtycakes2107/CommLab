@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Constellation, Scope, Spectrum, glow, noGlow } from './scope-spectrum.js';
 import { Icon, Readout, Slider, useCanvasLoop } from '../ui/primitives.js';
 import { DIG, berTheory } from '../core/bench-model.js';
-import { R50, clamp, dec, fmtBps, fmtF, fmtHz, fmtW, toDB } from '../core/units.js';
+import { clamp, dec, fmtBps, fmtF, fmtHz, fmtW, toDB } from '../core/units.js';
 
 export function ModPanel(_ref23) {
   var s = _ref23.s,
@@ -17,7 +17,6 @@ export function ModPanel(_ref23) {
     ber = berTheory(s.dig, esn0),
     baud = s.fb / d.k;
   var sbw = s.mode === 'AM' ? 2 * s.amFm : s.mode === 'FM' ? mod.fm.carson : 2 * baud;
-  var Pc = s.Vc * s.Vc / (2 * R50);
   return React.createElement("div", {
     className: "p-4 grid gap-4"
   }, React.createElement("div", {
@@ -244,28 +243,30 @@ export function ModPanel(_ref23) {
     label: "Total power P_t",
     value: fmtW(mod.am.Pt),
     color: "a",
-    hint: "P_c(1+m\xB2/2)"
+    hint: mod.am.over ? "Clipped RMS power" : "P_c(1+m\xB2/2)"
   }), React.createElement(Readout, {
     label: "Carrier P_c",
-    value: fmtW(Pc),
-    color: "a"
+    value: fmtW(mod.am.Pc),
+    color: "a",
+    hint: mod.am.over ? "Clipped DC term a_0\xB2/(2R)" : undefined
   }), React.createElement(Readout, {
     label: "Each sideband",
     value: fmtW(mod.am.Psb),
-    color: "a"
+    color: "a",
+    hint: mod.am.over ? "Fundamental f_c \xB1 f_m" : undefined
   }), React.createElement(Readout, {
     label: "Efficiency \u03B7",
     value: dec(mod.am.eff * 100, 1),
     unit: "%",
-    color: "c",
-    hint: "m\xB2/(2+m\xB2)"
+    color: mod.am.over ? "r" : "c",
+    hint: mod.am.over ? "2P_sb1 / P_t (distorted)" : "m\xB2/(2+m\xB2)"
   }), React.createElement(Readout, {
     label: "Carrier f_c",
     value: fmtF(s.fc),
     color: "c"
   }), mod.am.over && React.createElement("div", {
     className: "col-span-2 r text-[12.5px]"
-  }, "m > 1: the envelope cannot go below zero, so the carrier is cut off in the red regions and harmonics of f_m spread the spectrum (splatter).")), s.mode === 'FM' && React.createElement(React.Fragment, null, React.createElement(Readout, {
+  }, "m > 1: the envelope cannot go below zero, so the carrier is cut off in the red regions and harmonics of f_m spread the spectrum (splatter power = ", fmtW(mod.am.Psplatter), ").")), s.mode === 'FM' && React.createElement(React.Fragment, null, React.createElement(Readout, {
     label: "Modulation index m",
     value: dec(mod.fm.m, 2),
     color: "g",

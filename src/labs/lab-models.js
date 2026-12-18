@@ -1,6 +1,6 @@
 // Engineering Lab physics: DAS, microwave link, drive test, fibre, challenge checks
 // Recovered from CommsLab v34 (main script lines 16670-18364).
-import { C_LIGHT } from '../core/units.js';
+import { C_LIGHT, FSPL_GHZ_KM, FSPL_MHZ_KM } from '../core/units.js';
 import { useEffect, useState } from '../core/react-hooks.js';
 import { _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
@@ -379,6 +379,7 @@ LAB.das.SCEN = [{
   }
 }];
 LAB.mw = {
+  // Published ITU-R P.838-3 values at 22 frequencies. rainCoef no longer uses them; tests/physics.test.js checks the formula against them.
   T: [[4, 0.0001071, 0.0002461, 1.6009, 1.2476], [5, 0.0002162, 0.0002428, 1.6969, 1.5317], [6, 0.0007056, 0.0004878, 1.5900, 1.5728], [7, 0.001915, 0.001425, 1.4810, 1.4745], [8, 0.004115, 0.003450, 1.3905, 1.3797], [9, 0.007535, 0.006691, 1.3155, 1.2895], [10, 0.01217, 0.01129, 1.2571, 1.2156], [11, 0.01772, 0.01731, 1.2140, 1.1617], [12, 0.02386, 0.02455, 1.1825, 1.1216], [13, 0.03041, 0.03266, 1.1586, 1.0901], [15, 0.04481, 0.05008, 1.1233, 1.0440], [18, 0.07078, 0.07708, 1.0818, 1.0025], [20, 0.09164, 0.09611, 1.0568, 0.9847], [23, 0.1286, 0.1284, 1.0214, 0.9630], [25, 0.1571, 0.1533, 0.9991, 0.9491], [26, 0.1724, 0.1669, 0.9884, 0.9421], [28, 0.2051, 0.1964, 0.9679, 0.9277], [30, 0.2403, 0.2291, 0.9485, 0.9129], [32, 0.2778, 0.2646, 0.9302, 0.8981], [35, 0.3374, 0.3224, 0.9047, 0.8761], [38, 0.4001, 0.3844, 0.8816, 0.8552], [40, 0.4431, 0.4274, 0.8673, 0.8421]],
   MODS: [['QPSK', 2, 9], ['16QAM', 4, 16], ['64QAM', 6, 22], ['256QAM', 8, 29], ['1024QAM', 10, 35]],
   TERR: [['flat', 'Flat ground'], ['ridge', 'Ridge between sites'], ['rolling', 'Rolling hills']],
@@ -409,22 +410,29 @@ LAB.mw = {
     B: 0.25,
     target: 99.99
   },
+  P838: {
+    kH: { t: [[-5.33980, -0.10008, 1.13098], [-0.35351, 1.26970, 0.45400], [-0.23789, 0.86036, 0.15354], [-0.94158, 0.64552, 0.16817]], m: -0.18961, c: 0.71147 },
+    kV: { t: [[-3.80595, 0.56934, 0.81061], [-3.44965, -0.22911, 0.51059], [-0.39902, 0.73042, 0.11899], [0.50167, 1.07319, 0.27195]], m: -0.16398, c: 0.63297 },
+    aH: { t: [[-0.14318, 1.82442, -0.55187], [0.29591, 0.77564, 0.19822], [0.32177, 0.63773, 0.13164], [-5.37610, -0.96230, 1.47828], [16.1721, -3.29980, 3.43990]], m: 0.67849, c: -1.95537 },
+    aV: { t: [[-0.07771, 2.33840, -0.76284], [0.56727, 0.95545, 0.54039], [-0.20238, 1.14520, 0.26809], [-48.2991, 0.791669, 0.116226], [48.5833, 0.791459, 0.116479]], m: -0.053739, c: 0.83433 }
+  },
   rainCoef: function rainCoef(f, pol) {
-    var T = LAB.mw.T,
-      fs = T.map(function (r) {
-        return Math.log(r[0]);
-      }),
-      ci = pol === 'H' ? 1 : 2,
-      ai = pol === 'H' ? 3 : 4,
-      lf = Math.log(LU.clamp(f, 4, 40));
-    var lk = LU.interp(fs, T.map(function (r) {
-        return Math.log(r[ci]);
-      }), lf),
-      al = LU.interp(fs, T.map(function (r) {
-        return r[ai];
-      }), lf);
+    var P = LAB.mw.P838,
+      lf = lgx(LU.clamp(f, 1, 1000)),
+      kc = pol === 'H' ? P.kH : P.kV,
+      ac = pol === 'H' ? P.aH : P.aV;
+    var lk = kc.m * lf + kc.c,
+      al = ac.m * lf + ac.c;
+    for (var i = 0; i < kc.t.length; i++) {
+      var u = (lf - kc.t[i][1]) / kc.t[i][2];
+      lk += kc.t[i][0] * Math.exp(-u * u);
+    }
+    for (var j = 0; j < ac.t.length; j++) {
+      var v = (lf - ac.t[j][1]) / ac.t[j][2];
+      al += ac.t[j][0] * Math.exp(-v * v);
+    }
     return {
-      k: Math.exp(lk),
+      k: Math.pow(10, lk),
       a: al
     };
   },
@@ -487,7 +495,7 @@ LAB.mw = {
     };
   },
   fspl: function fspl(fGHz, dKm) {
-    return 92.45 + 20 * lgx(fGHz) + 20 * lgx(dKm);
+    return FSPL_GHZ_KM + 20 * lgx(fGHz) + 20 * lgx(dKm);
   },
   dishGain: function dishGain(Dm, fGHz, eff) {
     return DB(eff * Math.pow(Math.PI * Dm * fGHz * 1e9 / C_LIGHT, 2));
@@ -578,7 +586,7 @@ LAB.mw = {
     var M = LAB.mw,
       w = [];
     if (p.d > 60) w.push('Path longer than 60 km: outside the validity range of the ITU-R P.530 rain method.');
-    if (p.f < 4 || p.f > 40) w.push('Frequency outside 4-40 GHz: rain coefficients are not defined here.');
+    if (p.f < 4 || p.f > 40) w.push('Frequency outside 4-40 GHz: the P.838-3 coefficients are defined from 1 to 1000 GHz, but the ITU-R P.530 rain method is only stated up to about 40 GHz, and this lab is checked for 4-40 GHz.');
     var fspl = M.fspl(p.f, p.d),
       g1 = M.dishGain(p.D1, p.f, p.eff),
       g2 = M.dishGain(p.D2, p.f, p.eff),
@@ -1331,7 +1339,7 @@ LAB.chal = {
       cl = nc * 0.15;
     var pant = psrc - head - lr - s1 - s2 - lh - cl,
       eirp = pant + g,
-      fspl = 20 * lgx(f) + 20 * lgx(d / 1000) + 32.45,
+      fspl = 20 * lgx(f) + 20 * lgx(d / 1000) + FSPL_MHZ_KM,
       prx = eirp - fspl;
     return {
       id: 'das',
