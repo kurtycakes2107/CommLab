@@ -148,7 +148,8 @@ immediately) and the original order of writes to shared tables (`DEP`, `AUD.item
 recovery refused any module layout where a module that must run after another could be reached from it by an import cycle.
 Data and stores therefore sit *below* the UI that uses them (for example `learn/glossary-data.js` and
 `reference/formula-data.js` are separate from their UI, and `review/review-store.js` from `review/review-content.js`).
-`tests/modules.test.js` imports each module alone in a fresh process.
+`tests/modules.test.js` imports each module alone in a fresh process, and `tests/undefined-names.test.js` fails on a name that a module
+uses without declaring or importing it (a forgotten import after moving code).
 **Rule when adding code:** a data or model module must not import a UI module. If you need something from a UI module, move it down.
 
 **D3. Plain JavaScript, `React.createElement`.** Converting 60,000 lines to JSX or TypeScript is possible later without

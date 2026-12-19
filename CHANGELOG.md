@@ -2,7 +2,16 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
-## Unreleased (on top of 35.1.0): physics audit fixes
+## Unreleased (on top of 35.1.0): physics audit fixes, undefined-name test
+
+### Added
+* **`tests/undefined-names.test.js`** reads every module in `src/` and fails on a name that is used but declared or imported
+  nowhere. That is the mistake that stays invisible until a screen is opened ("NrDo is not defined" in the Derivation Trainer, found
+  in a refactor of this code base): the build and the import-only test do not see it. The scanner is `tests/lib/undefined-names.mjs`
+  (a small scope analysis on the parser that ships with Vite, no new dependency). The test has its own cases for the scanner, a
+  control that removes one used import from a real module and expects it to be found, and a list of the browser globals the app
+  uses; a new browser API in `src/` fails the test until it is added to that list.
+
 
 Model corrections from an external audit patch, applied without its Es/N0 change (see "Not changed"). All numbers below were
 recomputed independently of the code (numpy, the published P.838-3 table, the definitions of the constants).
