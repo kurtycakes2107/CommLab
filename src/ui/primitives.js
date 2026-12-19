@@ -320,19 +320,55 @@ export function Knob(_ref8) {
     className: "d text-[11px] text-center"
   }, sub));
 }
+// prefers-reduced-motion, live: true while the system asks for less motion.
+var REDUCED = null;
+function reducedQuery() {
+  if (REDUCED === null) {
+    try {
+      REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+    } catch (e) {
+      REDUCED = false;
+    }
+  }
+  return REDUCED;
+}
+function reducedSubscribe(f) {
+  var m = reducedQuery();
+  if (!m) return function () {};
+  m.addEventListener ? m.addEventListener('change', f) : m.addListener(f);
+  return function () {
+    m.removeEventListener ? m.removeEventListener('change', f) : m.removeListener(f);
+  };
+}
+function reducedSnapshot() {
+  var m = reducedQuery();
+  return !!(m && m.matches);
+}
+export function useReducedMotion() {
+  return React.useSyncExternalStore(reducedSubscribe, reducedSnapshot, function () {
+    return false;
+  });
+}
+
+// Draws a canvas with draw(g, width, height, timeMs), the way the scopes, spectra and diagrams are animated.
+//  - It runs only while the canvas is on or near the screen (IntersectionObserver). A canvas in a module that is not
+//    shown, or far down the page, costs nothing: no animation frames, no drawing. (v34 kept every canvas looping.)
+//  - With prefers-reduced-motion the picture is not animated. It is drawn once when it appears and redrawn whenever
+//    the component renders (a parameter changed) or the canvas is resized: a still frame that still follows the inputs.
 export function useCanvasLoop(draw) {
   var fps = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 30;
   var cv = useRef(null),
-    dr = useRef(draw);
+    dr = useRef(draw),
+    still = useRef(null);
   dr.current = draw;
+  var calm = useReducedMotion();
   useEffect(function () {
-    var raf,
-      last = 0;
     var c = cv.current;
-    var loop = function loop(t) {
-      raf = requestAnimationFrame(loop);
-      if (t - last < 1000 / fps) return;
-      last = t;
+    if (!c) return;
+    var raf = 0,
+      last = 0,
+      running = false;
+    var paint = function paint(t) {
       var dpr = Math.min(2, window.devicePixelRatio || 1),
         w = c.clientWidth,
         h = c.clientHeight;
@@ -345,10 +381,53 @@ export function useCanvasLoop(draw) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       dr.current(g, w, h, t);
     };
-    raf = requestAnimationFrame(loop);
-    return function () {
-      return cancelAnimationFrame(raf);
+    var loop = function loop(t) {
+      if (!running) return;
+      raf = requestAnimationFrame(loop);
+      if (t - last < 1000 / fps) return;
+      last = t;
+      paint(t);
     };
-  }, [fps]);
+    var start = function start() {
+      if (running) return;
+      running = true;
+      raf = requestAnimationFrame(loop);
+    };
+    var stop = function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    // Without IntersectionObserver the canvas counts as always on screen (paint() skips one that has no size).
+    var io = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      sync();
+    }, {
+      rootMargin: '120px'
+    }) : null;
+    var onScreen = io ? !!(c.clientWidth && c.clientHeight) : true;
+    var sync = function sync() {
+      if (!onScreen) stop();else if (calm) paint(performance.now());else start();
+    };
+    still.current = calm ? function () {
+      if (onScreen) paint(performance.now());
+    } : null;
+    var ro = calm && window.ResizeObserver ? new ResizeObserver(function () {
+      if (onScreen) paint(performance.now());
+    }) : null;
+    if (io) io.observe(c);
+    if (ro) ro.observe(c);
+    sync();
+    return function () {
+      stop();
+      still.current = null;
+      if (io) io.disconnect();
+      if (ro) ro.disconnect();
+    };
+  }, [fps, calm]);
+  // reduced motion: after every render of the component, show the new state
+  useEffect(function () {
+    if (still.current) still.current();
+  });
   return cv;
 }

@@ -2,6 +2,7 @@
 // Recovered from CommsLab v34 (main script lines 2667-2865).
 import * as React from 'react';
 import { CapChart } from './modulation-panel.js';
+import { useBenchLog } from '../core/bench-log.js';
 import { Icon, Readout, Slider } from '../ui/primitives.js';
 import { dec, fmtBps, fmtF, fmtHz, fmtW, fromDB, toDB } from '../core/units.js';
 import { useEffect, useRef } from '../core/react-hooks.js';
@@ -11,9 +12,9 @@ export function Link(_ref27) {
   var s = _ref27.s,
     set = _ref27.set,
     lk = _ref27.lk,
-    logLines = _ref27.logLines,
     modBw = _ref27.modBw;
-  var box = useRef(null);
+  var logLines = useBenchLog(),
+    box = useRef(null);
   useEffect(function () {
     var b = box.current;
     if (b) b.scrollTop = b.scrollHeight;

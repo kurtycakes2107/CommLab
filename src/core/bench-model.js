@@ -1,6 +1,6 @@
 // Live-bench models: bands, superheterodyne, AM, FM, digital constellations, BER theory, link budget
 // Recovered from CommsLab v34 (main script lines 114-338).
-import { KB, Q, R50, T0, besselJ, fromDB, toDB } from './units.js';
+import { FSPL_MHZ_KM, KB, Q, R50, T0, besselJ, fromDB, toDB } from './units.js';
 import { _toConsumableArray } from './helpers.js';
 
 export var BANDS = {
@@ -61,13 +61,16 @@ export function rxMath(s) {
 export function amModel(Vc, Vm) {
   var N = 512,
     A = [];
-  var a0 = 0;
+  var a0 = 0,
+    e2 = 0;
   for (var i = 0; i < N; i++) {
     var a = Math.max(0, Vc + Vm * Math.sin(2 * Math.PI * i / N));
     A.push(a);
     a0 += a;
+    e2 += a * a;
   }
   a0 /= N;
+  e2 /= N;
   var sb = [];
   for (var k = 1; k <= 8; k++) {
     var re = 0,
@@ -80,16 +83,22 @@ export function amModel(Vc, Vm) {
     sb.push(2 / N * Math.hypot(re, im) / 2);
   }
   var m = Vm / Vc,
-    Pc = Vc * Vc / (2 * R50);
+    over = m > 1;
+  var Pc = over ? a0 * a0 / (2 * R50) : Vc * Vc / (2 * R50);
+  var Pt = over ? e2 / (2 * R50) : Pc * (1 + m * m / 2);
+  var Psb = over ? sb[0] * sb[0] / (2 * R50) : m * m * Pc / 4;
+  var Psplatter = over ? Math.max(0, Pt - Pc - 2 * Psb) : 0;
+  var eff = over ? (Pt > 0 ? 2 * Psb / Pt : 0) : m * m / (2 + m * m);
   return {
     m: m,
     a0: a0,
     sb: sb,
     Pc: Pc,
-    Pt: Pc * (1 + m * m / 2),
-    Psb: m * m * Pc / 4,
-    eff: m * m / (2 + m * m),
-    over: m > 1
+    Pt: Pt,
+    Psb: Psb,
+    Psplatter: Psplatter,
+    eff: eff,
+    over: over
   };
 }
 export function fmModel(Vc, df, fm) {
@@ -173,7 +182,7 @@ export function randn() {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 export function linkMath(s, fcMHz) {
-  var fspl = 32.44 + 20 * Math.log10(Math.max(s.dist, 1e-3)) + 20 * Math.log10(fcMHz);
+  var fspl = FSPL_MHZ_KM + 20 * Math.log10(Math.max(s.dist, 1e-3)) + 20 * Math.log10(fcMHz);
   var Sant = s.Ps + s.Gt + s.Gr - fspl;
   var stages = [{
     n: 'Feed',

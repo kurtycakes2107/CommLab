@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import '../src/all.js';
-import { erfc, besselJ, Q } from '../src/core/units.js';
+import { erfc, besselJ, Q, C_LIGHT, ETA0, FSPL_MHZ_KM, FSPL_GHZ_KM, K_T0_DBM_HZ } from '../src/core/units.js';
 import { berTheory, linkMath, rxMath, amModel, fmModel, DIG } from '../src/core/bench-model.js';
 import { LAB } from '../src/labs/lab-models.js';
 import { LAB_UI } from '../src/labs/lab-hub.js';
@@ -71,11 +71,18 @@ describe('live bench: receiver, AM, FM, link budget', () => {
     const r = rxMath({ band: 'AM', fc: 1.01, fLO: 1.465, Q: 50 });
     expect(r.fImg).toBeCloseTo(1.01 + 2 * 0.455, 12);                    // high-side injection: image = f_RF + 2 f_IF
   });
-  it('AM: sideband amplitude mVc/2, Pt = Pc(1 + m^2/2), efficiency m^2/(2 + m^2)', () => {
+  it('AM: sideband amplitude mVc/2, Pt = Pc(1 + m^2/2), efficiency m^2/(2 + m^2) for m <= 1, and clipped RMS power for m > 1', () => {
     for (const [Vc, Vm] of [[1, 0.5], [1, 1], [2, 0.3], [5, 3]]) {
       const a = amModel(Vc, Vm), m = Vm / Vc, Pc = Vc * Vc / 100;
       expect(a.sb[0]).toBeCloseTo(m * Vc / 2, 10); expect(a.Pt).toBeCloseTo(Pc * (1 + m * m / 2), 12); expect(a.eff).toBeCloseTo(m * m / (2 + m * m), 12);
+      expect(a.Psplatter).toBe(0);
     }
+    const over = amModel(1, 1.5);
+    expect(over.over).toBe(true);
+    expect(over.Pc).toBeCloseTo(over.a0 * over.a0 / 100, 12);
+    expect(over.Pt).toBeCloseTo(0.020899, 5);
+    expect(over.Psplatter).toBeGreaterThan(0);
+    expect(over.eff).toBeCloseTo(2 * over.Psb / over.Pt, 12);
   });
   it('FM: line amplitudes are Bessel J_n(m), Carson bandwidth is 2(df + fm)', () => {
     for (const [df, fm] of [[75, 15], [5, 1], [10, 5], [3, 1]]) {
@@ -88,7 +95,7 @@ describe('live bench: receiver, AM, FM, link budget', () => {
     const base = { Ps: -60, Gt: 0, Gr: 0, dist: 10, T: 290, B: 1e4, feed: 1, lnaG: 15, lnaNF: 1.5, mixG: -7, mixNF: 8, ifG: 30, ifNF: 6 };
     for (const [v, fc] of [[{}, 1.01], [{ dist: 100, B: 2e5, lnaG: 20, lnaNF: 0.8 }, 100], [{ T: 50, B: 1e6, feed: 3, lnaG: 0, mixNF: 12 }, 1.01], [{ Gt: 17, Gr: 25, dist: 36000, B: 3.6e7, T: 75 }, 12000]]) {
       const s = { ...base, ...v }, r = linkMath(s, fc), k = 1.380649e-23;
-      const fspl = 32.44 + 20 * Math.log10(s.dist) + 20 * Math.log10(fc), Sant = s.Ps + s.Gt + s.Gr - fspl;
+      const fspl = FSPL_MHZ_KM + 20 * Math.log10(s.dist) + 20 * Math.log10(fc), Sant = s.Ps + s.Gt + s.Gr - fspl;
       let F = 1, G = 1; [[-s.feed, s.feed], [s.lnaG, s.lnaNF], [s.mixG, s.mixNF], [s.ifG, s.ifNF]].forEach(([g, nf], i) => { const f = 10 ** (nf / 10); F += i === 0 ? f - 1 : (f - 1) / G; G *= 10 ** (g / 10); });
       const Sw = 10 ** (Sant / 10) * 1e-3, Nsys = k * (s.T + 290 * (F - 1)) * s.B;
       expect(r.fspl).toBeCloseTo(fspl, 12); expect(r.NFdB).toBeCloseTo(10 * Math.log10(F), 12); expect(r.snrOut).toBeCloseTo(10 * Math.log10(Sw / Nsys), 10);
@@ -128,15 +135,21 @@ describe('telephony', () => {
 });
 
 describe('microwave: ITU-R rain model', () => {
-  it('specific attenuation gamma_R = k R^alpha follows the validated P.838-3 fit: <0.1 % at table nodes, <3 % between nodes from 6 GHz, <8 % in 4-6 GHz', () => {
-    // The app interpolates a 22-point table (log f, log k, linear alpha). Measured on a 0.05 GHz grid for R = 10..150 mm/h:
-    // k alone can be 16 % off between nodes (4.5 GHz), but k and alpha are interpolated consistently, so gamma_R is within
-    // 2.3 % from 6 GHz (worst 7.5 GHz V) and within 6.7 % below 6 GHz (worst 4.5 GHz H, where it is only ~0.04 dB/km).
-    const nodes = new Set(LAB.mw.T.map((r) => r[0]));
+  it('specific attenuation gamma_R = k R^alpha equals the ITU-R P.838-3 Gaussian-sum fit at the 25 reference frequencies (4-40 GHz) and the published table at its 22 nodes', () => {
     for (const [f, kH, kV, aH, aV] of ref.p838) for (const R of [10, 30, 60, 100, 150]) for (const [pol, k, a] of [['H', kH, aH], ['V', kV, aV]]) {
       const c = LAB.mw.rainCoef(f, pol), got = c.k * R ** c.a, want = k * R ** a;
-      expect(rel(got, want), `${pol} ${f} GHz ${R} mm/h`).toBeLessThan(nodes.has(f) ? 1e-3 : f >= 6 ? 0.03 : 0.08);
+      expect(rel(got, want), `${pol} ${f} GHz ${R} mm/h`).toBeLessThan(1e-12);
     }
+    // The old 22-point table (LAB.mw.T, no longer used by the model) holds the published P.838-3 values to 4-5 digits:
+    // an independent check of the coefficients, not of the fit against itself.
+    for (const [f, kH, kV, aH, aV] of LAB.mw.T) for (const [pol, k, a] of [['H', kH, aH], ['V', kV, aV]]) {
+      const c = LAB.mw.rainCoef(f, pol);
+      expect(rel(c.k, k), `k ${pol} ${f} GHz`).toBeLessThan(1e-3); expect(rel(c.a, a), `alpha ${pol} ${f} GHz`).toBeLessThan(1e-3);
+    }
+    // Verify sub-4 GHz (S-band 2 GHz) is no longer clamped to 4 GHz
+    const c2 = LAB.mw.rainCoef(2, 'H');
+    expect(c2.k).toBeCloseTo(0.00008469, 7);
+    expect(c2.a).toBeCloseTo(1.06642, 4);
   });
   it('P.530 distance factor and the 0.001-1 % percentage scaling', () => {
     for (const [d, f, R, a] of [[10, 18, 60, 1.0], [30, 18, 60, 1.0], [5, 38, 100, 0.9], [50, 7, 40, 1.4]]) {
@@ -148,7 +161,14 @@ describe('microwave: ITU-R rain model', () => {
       expect(LAB.mw.scaleP(f, p)).toBeCloseTo(C1 * p ** -(C2 + C3 * Math.log10(p)), 12);
     }
   });
-  it('free-space loss is 92.45 + 20 log f + 20 log d', () => expect(LAB.mw.fspl(10, 18)).toBeCloseTo(92.45 + 20 * Math.log10(18) + 20, 9));
+  it('the shared constants equal their definitions: FSPL = 20 log(4 pi f d / c), kT0 in dBm/Hz, eta0 = mu0 c', () => {
+    expect(FSPL_MHZ_KM).toBeCloseTo(20 * Math.log10(4 * Math.PI * 1e9 / 299792458), 12);
+    expect(FSPL_GHZ_KM).toBeCloseTo(FSPL_MHZ_KM + 60, 12);
+    expect(FSPL_MHZ_KM).toBeGreaterThan(32.44); expect(FSPL_MHZ_KM).toBeLessThan(32.45);        // the textbook roundings 32.44 / 32.45
+    expect(K_T0_DBM_HZ).toBeCloseTo(10 * Math.log10(1.380649e-23 * 290 / 1e-3), 12);               // -173.975, textbook -174
+    expect(ETA0).toBeCloseTo(4e-7 * Math.PI * 299792458, 1);                                       // 376.73, textbook 377 (mu0 = 4 pi 1e-7 to 1e-9 relative)
+  });
+  it('free-space loss uses the exact CODATA speed-of-light constant', () => expect(LAB.mw.fspl(10, 18)).toBeCloseTo(FSPL_GHZ_KM + 20 * Math.log10(18) + 20, 9));
 });
 
 describe('satellite, HF, VHF, EMC, arrays, optics, Smith chart', () => {
@@ -167,6 +187,7 @@ describe('satellite, HF, VHF, EMC, arrays, optics, Smith chart', () => {
     const e = SP.emc.calc(SP.emc.DEF), D = SP.emc.DEF, eirp = D.ptx * 10 ** ((D.gain - D.loss) / 10);
     expect(e.eirpW).toBeCloseTo(eirp, 6); expect(e.S).toBeCloseTo(D.nsec * eirp * 2.56 / (4 * Math.PI * D.d ** 2), 6);
     expect(e.ff).toBeCloseTo(2 * D.D ** 2 / (0.299792458 / (D.f / 1000)), 0);
+    expect(e.V).toBeCloseTo(Math.sqrt(e.S * ETA0), 12);
     expect([10, 30, 900, 1800, 2400, 5000].map((f) => SP.emc.limit(f, 'gp'))).toEqual([2, 2, 4.5, 9, 10, 10]);
   });
   it('array directivity 10 log N, first side-lobe of a uniform 8-element array about -12.8 dB, splitter loss >= 10 log N', () => {

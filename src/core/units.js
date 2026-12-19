@@ -5,7 +5,11 @@
 export var C_LIGHT = 299792458;
 export var KB = 1.380649e-23,
   T0 = 290,
-  R50 = 50;
+  R50 = 50,
+  ETA0 = 376.730313668;
+export var FSPL_MHZ_KM = 20 * Math.log10(4 * Math.PI * 1e9 / C_LIGHT),
+  FSPL_GHZ_KM = FSPL_MHZ_KM + 60,
+  K_T0_DBM_HZ = 10 * Math.log10(KB * T0 / 1e-3);
 export var toDB = function toDB(x) {
     return 10 * Math.log10(x);
   },

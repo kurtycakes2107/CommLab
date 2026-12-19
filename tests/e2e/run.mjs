@@ -51,7 +51,7 @@ async function offlineRoundTrip(url) {
   const text = await p2.evaluate(() => document.getElementById('m4').innerText);
   assert(/Link budget|noise/i.test(text), 'the saved copy booted but module 4 did not render');
   const svgs = await p2.evaluate(() => document.querySelectorAll('svg').length);
-  assert(svgs > 50, 'icons/diagrams are missing in the saved copy (' + svgs + ' svg elements)');
+  assert(svgs > 20, 'icons/diagrams are missing in the saved copy (' + svgs + ' svg elements)');   // only module 4 and the navigation are built (about 33 icons); v34 had every module built
   await off.close(); fs.rmSync(file, { force: true });
   return size;
 }
@@ -150,6 +150,157 @@ try {
       list.forEach((c) => missing.add(c));
     }
     assert(!missing.size, 'classes with no CSS rule: ' + [...missing].join(' '));
+    await ctx.close();
+  });
+
+  // ---- performance behaviour: modules are built on first visit, hidden canvases stop, reduced motion (see CHANGELOG 35.1) ----
+  // The probe counts animation-frame callbacks and React commits (React reports every commit to the DevTools hook, also in production builds).
+  const countProbe = () => {
+    window.__raf = 0; window.__commits = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => raf((t) => { window.__raf++; f(t); });
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject() { return 1; }, onCommitFiberRoot() { window.__commits++; }, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {} };
+  };
+  async function openCounting(url, ctxOpts = {}) {
+    const ctx = await deterministicContext(browser, ctxOpts);
+    await ctx.addInitScript(countProbe);
+    const page = await ctx.newPage(); const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.boot') && document.querySelector('nav'), null, { timeout: 30000 });
+    return { ctx, page, errors };
+  }
+  const watch = (page, ms) => page.evaluate((ms) => new Promise((res) => { window.__raf = 0; window.__commits = 0; setTimeout(() => res({ raf: window.__raf, commits: window.__commits }), ms); }), ms);
+  const builtModules = (page) => page.evaluate(() => [...document.querySelectorAll('section.panel')].filter((x) => x.children.length).map((x) => x.id).join());
+  const elementCount = (page) => page.evaluate(() => document.querySelectorAll('*').length);
+
+  await check('modules are built on first visit: Home starts with none, a deep link builds only its own module', async () => {
+    const a = await openCounting(srv.url);
+    const home = { built: await builtModules(a.page), elements: await elementCount(a.page), canvases: await a.page.evaluate(() => document.querySelectorAll('canvas').length) };
+    assert(home.built === '' && home.canvases === 0 && home.elements < 1500, 'Home should build no module (v34 built all 19: 18 500 elements, 5 canvases): ' + JSON.stringify(home));
+    await routeTo(a.page, 'm3');
+    const n3 = await elementCount(a.page);
+    assert((await builtModules(a.page)) === 'm3' && n3 < 2500, `after opening module 3: built "${await builtModules(a.page)}", ${n3} elements`);
+    await routeTo(a.page, 'm4');
+    assert((await builtModules(a.page)) === 'm3,m4', 'a module stays built after you leave it');
+    await a.ctx.close();
+    const d = await openCounting(srv.url + '#m7');
+    const only = await builtModules(d.page);
+    assert(only === 'm7' && !d.errors.length, 'a deep link to #m7 built "' + only + '" ' + d.errors.join(' | '));
+    await d.ctx.close();
+  });
+  await check('every module opens by deep link on a fresh page load', async () => {
+    for (const r of ROUTES) {
+      const { ctx, page, errors } = await openCounting(srv.url + '#' + r);
+      const info = await page.evaluate((id) => { const el = id === 'home' ? document.querySelector('main') : document.getElementById(id); return { shown: !!el && !el.hidden && el.getClientRects().length > 0, text: el ? el.innerText.length : 0 }; }, r);
+      assert(info.shown && info.text > 200 && !errors.length, `#${r}: ${JSON.stringify(info)} ${errors.join(' | ')}`);
+      await ctx.close();
+    }
+  });
+  await check('a module keeps its state when you leave it and come back', async () => {
+    const { ctx, page } = await openCounting(srv.url);
+    await routeTo(page, 'm8');
+    await page.locator('#gsearch').fill('nyquist');
+    const terms = () => page.evaluate(() => document.querySelectorAll('#m8 h3').length);
+    const before = await terms();
+    assert(before > 0 && before < 30, 'the glossary filter did not narrow the list: ' + before);
+    await routeTo(page, 'm2'); await routeTo(page, 'home'); await routeTo(page, 'm8');
+    const after = { value: await page.locator('#gsearch').inputValue(), terms: await terms() };
+    assert(after.value === 'nyquist' && after.terms === before, 'the glossary search was lost: ' + JSON.stringify(after));
+    await ctx.close();
+  });
+  await check('a module you left is frozen while the bench changes, and is up to date when you return', async () => {
+    const { ctx, page } = await openCounting(srv.url + '#m3');
+    const text = (id) => page.evaluate((id) => document.getElementById(id).innerText, id);
+    assert(/AM envelope summary/.test(await text('m3')), 'module 3 should start in AM');
+    await routeTo(page, 'm2');
+    await page.evaluate(() => { window.__mut = 0; new MutationObserver((l) => { window.__mut += l.length; }).observe(document.getElementById('m3'), { subtree: true, childList: true, attributes: true, characterData: true }); });
+    await page.locator('#m2 button', { hasText: 'FM BC' }).first().click(); await page.waitForTimeout(500);
+    const changes = await page.evaluate(() => window.__mut);
+    assert(changes === 0, `module 3 was re-rendered while hidden (${changes} DOM changes)`);
+    await routeTo(page, 'm3');
+    const t = await text('m3');
+    assert(/Bessel sideband table/.test(t) && !/AM envelope summary/.test(t), 'module 3 did not pick up the change made in module 2');
+    await ctx.close();
+  });
+  await check('search jumps work on a module that has not been opened yet, and show what an already-built module shows', async () => {
+    const digits = (t) => t.replace(/\s+/g, ' ').replace(/[0-9]/g, '#');   // practice problems draw random numbers when they are built
+    for (const [kind, id] of [['Lesson', 'm5'], ['Formula', 'm7'], ['Term', 'm8'], ['Competency', 'm6']]) {
+      const seen = {};
+      for (const mode of ['', '?mount=all']) {                              // ?mount=all builds every module at start, as v34 did
+        const { ctx, page, errors } = await openCounting(srv.url + mode);
+        await page.keyboard.press('Control+k');
+        await page.getByRole('combobox', { name: /Search modules/ }).fill('friis');
+        await page.locator('[role=option]', { hasText: new RegExp(kind + '$') }).first().click(); await page.waitForTimeout(500);
+        seen[mode] = await page.evaluate((id) => { const el = document.getElementById(id); return { shown: !el.hidden && el.getClientRects().length > 0, text: el.innerText, open: el.querySelectorAll('[aria-expanded=true]').length }; }, id);
+        assert(!errors.length, `${kind} jump (${mode || 'lazy'}): ${errors.join(' | ')}`);
+        await ctx.close();
+      }
+      assert(seen[''].shown && seen['?mount=all'].shown, `${kind} jump did not open ${id}`);
+      assert(digits(seen[''].text) === digits(seen['?mount=all'].text) && seen[''].open === seen['?mount=all'].open, `${kind} jump: the first visit to ${id} shows something different from when every module is already built`);
+    }
+  });
+  await check('idle: Home runs no animation frames and no React commits; module 4 re-renders only its console', async () => {
+    const { ctx, page } = await openCounting(srv.url);
+    for (let i = 0; i < 8; i++) if ((await watch(page, 800)).commits === 0) break;   // let the start-up work finish first
+    const idle = await watch(page, 4500);
+    assert(idle.raf === 0 && idle.commits === 0, 'Home is not idle (v34: ~300 frames/s and a re-render of the whole app every 2 s): ' + JSON.stringify(idle));
+    await routeTo(page, 'm4'); await page.waitForTimeout(500);
+    await page.evaluate(() => { window.__outside = 0; new MutationObserver((l) => { const log = document.querySelector('#m4 [role=log]'); l.forEach((r) => { if (!log.contains(r.target)) window.__outside++; }); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); });
+    const m4 = await watch(page, 4500);
+    const outside = await page.evaluate(() => window.__outside);
+    assert(m4.commits >= 1 && outside === 0, `module 4: ${JSON.stringify(m4)}, ${outside} DOM changes outside the log`);
+    await ctx.close();
+  });
+  await check('canvas animation stops while its module is hidden or the canvas is far off screen, and resumes when shown', async () => {
+    const { ctx, page } = await openCounting(srv.url + '#m2');
+    await page.waitForTimeout(500);
+    const on = await watch(page, 1000);
+    assert(on.raf > 30, 'module 2 should be animating: ' + JSON.stringify(on));
+    await routeTo(page, 'home'); await page.waitForTimeout(400);
+    const off = await watch(page, 1000);
+    assert(off.raf === 0, 'canvases kept animating after their module was hidden: ' + JSON.stringify(off));
+    await routeTo(page, 'm2'); await page.waitForTimeout(400);
+    const back = await watch(page, 1000);
+    assert(back.raf > 30, 'canvases did not resume when the module was shown again: ' + JSON.stringify(back));
+    // with a short window only one of module 2's two canvases is on screen at a time: the upper one at the top, the lower one scrolled down
+    await page.setViewportSize({ width: 1366, height: 500 }); await page.waitForTimeout(400);
+    const upper = await watch(page, 1000);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(400);
+    const lower = await watch(page, 1000);
+    assert(upper.raf > 20 && lower.raf > 20 && upper.raf < back.raf * 0.75 && lower.raf < back.raf * 0.75, `canvases outside the screen kept animating: ${back.raf} frames with both on screen, ${upper.raf} with only the upper, ${lower.raf} with only the lower`);
+    await ctx.close();
+  });
+  await check('leaving the drive test pauses it', async () => {
+    const { ctx, page } = await openCounting(srv.url + '#m9');
+    await page.locator('#m9 button', { hasText: 'Open simulator' }).nth(2).click(); await page.waitForTimeout(500);
+    await page.locator('#m9 button', { hasText: /^Drive$/ }).click(); await page.waitForTimeout(300);
+    assert(await page.locator('#m9 button', { hasText: /^Pause$/ }).count() === 1, 'the drive test did not start');
+    await routeTo(page, 'home'); await page.waitForTimeout(500);
+    const hidden = await watch(page, 800);
+    assert(hidden.raf === 0, 'the drive test kept running while hidden: ' + JSON.stringify(hidden));
+    await routeTo(page, 'm9');
+    assert(await page.locator('#m9 button', { hasText: /^Drive$/ }).count() === 1, 'the drive test should be paused when you come back');
+    await ctx.close();
+  });
+  await check('prefers-reduced-motion: canvases are drawn as still frames (no animation loop), follow the controls, and react to the setting live', async () => {
+    const { ctx, page } = await openCounting(srv.url + '#m2', { reducedMotion: 'reduce' });
+    await page.waitForTimeout(600);
+    const still = await watch(page, 1500);
+    assert(still.raf === 0, 'animation frames under reduced motion: ' + JSON.stringify(still));
+    const pixels = () => page.evaluate(() => [...document.querySelectorAll('#m2 canvas')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0; for (let i = 0; i < d.length; i += 4) { if (d[i + 3]) n++; h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3]) >>> 0; } return { n, h }; }));
+    const a = await pixels();
+    assert(a.length === 2 && a.every((x) => x.n > 1000), 'the canvases are blank under reduced motion: ' + JSON.stringify(a));
+    for (let i = 0; i < 6; i++) await page.locator('#m2 button[aria-label="RF carrier f_c up"]').click();
+    await page.waitForTimeout(300);
+    const b = await pixels();
+    assert(b.every((x, i) => x.n > 1000 && x.h !== a[i].h), 'the still frames did not follow the controls');
+    await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.waitForTimeout(500);
+    const moving = await watch(page, 1000);
+    assert(moving.raf > 30, 'animation did not start when reduced motion was switched off: ' + JSON.stringify(moving));
+    await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(500);
+    const stopped = await watch(page, 1000);
+    assert(stopped.raf === 0, 'animation did not stop when reduced motion was switched on: ' + JSON.stringify(stopped));
     await ctx.close();
   });
 

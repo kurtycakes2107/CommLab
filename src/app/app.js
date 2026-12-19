@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { DEFAULTS, isoBand } from '../core/bench-defaults.js';
 import { NV, NavCtx, setNavGo } from '../nav/model.js';
+import { benchLogPush, benchLogStart } from '../core/bench-log.js';
 import { LR, LabReport, LrCaptureBtn } from '../report/lab-report.js';
 import { AccountMenu, useAccount } from '../account/account.js';
 import { DerivationLab } from '../derivation/derivation-lab.js';
@@ -1337,6 +1338,23 @@ export function HomeView(props) {
     className: "mb-5"
   }, on && React.createElement(HomeBody, props));
 }
+// Modules mount the first time they are opened and keep their state from then on. While a module is not shown it is
+// frozen: React keeps what it rendered last and skips it when the app state changes, so moving a slider in module 2
+// does not re-render the other modules you have visited. Opening the page with ?mount=all gives the original v34
+// behaviour (every module mounted at start and re-rendered on every change). It exists to debug a suspected lazy-mount
+// problem and for the equivalence test against v34, whose scripted session depends on the order modules mount in.
+var MOUNT_ALL = function () {
+  try {
+    return /[?&]mount=all(&|$)/.test(window.location.search);
+  } catch (e) {
+    return false;
+  }
+}();
+var Frozen = React.memo(function Frozen(_ref) {
+  return _ref.content;
+}, function (_prev, next) {
+  return !MOUNT_ALL && !next.on;
+});
 export function Section(_ref343) {
   var id = _ref343.id,
     icon = _ref343.icon,
@@ -1354,14 +1372,17 @@ export function Section(_ref343) {
     style: {
       scrollMarginTop: 'calc(var(--hh,70px) + env(safe-area-inset-top,0px) + 8px)'
     }
-  }, React.createElement(ModCrumb, {
-    id: id
-  }), React.createElement(SecHead, {
-    icon: icon,
-    title: title,
-    sub: sub,
-    right: right
-  }), children);
+  }, React.createElement(Frozen, {
+    on: on,
+    content: on || MOUNT_ALL ? React.createElement(React.Fragment, null, React.createElement(ModCrumb, {
+      id: id
+    }), React.createElement(SecHead, {
+      icon: icon,
+      title: title,
+      sub: sub,
+      right: right
+    }), children) : null
+  }));
 }
 export function App() {
   var _useState591 = useState(DEFAULTS),
@@ -1405,11 +1426,7 @@ export function App() {
     _useState597 = useState(false),
     _useState598 = _slicedToArray(_useState597, 2),
     sound = _useState598[0],
-    setSound = _useState598[1],
-    _useState599 = useState([]),
-    _useState600 = _slicedToArray(_useState599, 2),
-    logLines = _useState600[0],
-    setLog = _useState600[1];
+    setSound = _useState598[1];
   var rx = rxMath(s),
     lk = linkMath(s, s.fc);
   var am = useMemo(function () {
@@ -1445,7 +1462,6 @@ export function App() {
   };
   useSpeaker(sound, au);
   var snap = useRef(s),
-    t0 = useRef(Date.now()),
     live = useRef({});
   live.current = {
     s: s,
@@ -1453,16 +1469,9 @@ export function App() {
     lk: lk
   };
   useEffect(function () {
-    var push = function push(k, m) {
-      return setLog(function (l) {
-        return [].concat(_toConsumableArray(l.slice(-59)), [{
-          k: k,
-          m: m,
-          t: 'T+' + ((Date.now() - t0.current) / 1000).toFixed(1).padStart(6, '0') + 's'
-        }]);
-      });
-    };
-    push('tick', BR.NAME + ' bench online. All blocks share one live state.');
+    // the log is a store outside React state (core/bench-log.js): a new line re-renders only module 4's console
+    var push = benchLogPush;
+    benchLogStart(BR.NAME + ' bench online. All blocks share one live state.');
     var n = 0;
     var id = setInterval(function () {
       n++;
@@ -1700,14 +1709,23 @@ export function App() {
   };
   var goRef = useRef(go);
   goRef.current = go;
+  // one stable function and a context value that only changes when the page changes, so consumers of NavCtx are not
+  // re-rendered by unrelated state changes
+  var goStable = useCallback(function (id) {
+    return goRef.current(id);
+  }, []);
+  var navValue = useMemo(function () {
+    return {
+      cur: cur,
+      go: goStable
+    };
+  }, [cur, goStable]);
   useEffect(function () {
-    setNavGo(function _nvGo(id) {
-      return goRef.current(id);
-    });
+    setNavGo(goStable);
     return function () {
       setNavGo(null);
     };
-  }, []);
+  }, [goStable]);
   var firstNav = useRef(true);
   useEffect(function () {
     if (firstNav.current) {
@@ -1946,10 +1964,7 @@ export function App() {
       return setS(DEFAULTS);
     }
   }))))), React.createElement(NavCtx.Provider, {
-    value: {
-      cur: cur,
-      go: go
-    }
+    value: navValue
   }, React.createElement("div", {
     className: "flex items-start gap-4"
   }, React.createElement(SideNav, {
@@ -2045,7 +2060,6 @@ export function App() {
     s: s,
     set: set,
     lk: lk,
-    logLines: logLines,
     modBw: modBw
   }), React.createElement(BenchDepth, {
     m: "m4",

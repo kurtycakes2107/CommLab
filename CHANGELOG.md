@@ -2,6 +2,117 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (on top of 35.1.0): physics audit fixes
+
+Model corrections from an external audit patch, applied without its Es/N0 change (see "Not changed"). All numbers below were
+recomputed independently of the code (numpy, the published P.838-3 table, the definitions of the constants).
+
+### Changed
+* **Rain specific attenuation uses the ITU-R P.838-3 Gaussian-sum formula** for k and α (same coefficients as
+  `link-planner/src/core/p838.ts`) instead of interpolating a 22-point table. Before, γ_R was within 2.3 % of the Recommendation
+  from 6 GHz and within 6.7 % between 4 and 6 GHz, and any frequency below 4 GHz was treated as 4 GHz; now the formula holds from 1 to
+  1000 GHz (outside that the frequency is held at the limit). The old table stays in `LAB.mw.T` only as a cross-check: the formula
+  agrees with its 22 published values to 0.1 % in k and α, both polarisations. The Microwave lab's assumption and limit text and its
+  "outside 4-40 GHz" warning were reworded: the coefficients are defined over the wider range, the ITU-R P.530 method is stated to 40 GHz.
+  Specialty satellite rain attenuation uses the same function, so it changes in the same way.
+* **AM above 100 % modulation (m > 1) reports the power of the clipped envelope.** v34 showed P_t = P_c(1 + m²/2) and η = m²/(2 + m²),
+  which only hold for m ≤ 1. Now P_c is the square of the clipped envelope's mean over 2R, P_t its mean square over 2R, each sideband the
+  fundamental of f_m, η = 2 P_sb / P_t, and the remainder is shown as splatter power. For V_c = 1 V, V_m = 1.5 V into 50 Ω: P_t 20.90 mW
+  (v34: 21.25 mW), P_c 11.84 mW (10.00 mW), each sideband 4.46 mW (5.63 mW), η 42.7 % (52.9 %). For m ≤ 1 nothing changes.
+* **One set of constants for the simulators**, derived from the definitions in `core/units.js`: free-space loss 20 log(4π·10⁹/c) =
+  32.4478 dB for MHz and km (92.4478 dB for GHz and km) where the code used 32.44, 32.45 and 92.45 in different places; the thermal
+  noise density kT₀ = −173.975 dBm/Hz in the EMC interference check (was −174); the free-space impedance 376.73 Ω in the EMC field
+  strength (was 377). Shifts are at most 0.008 dB, 0.025 dB and 0.07 % respectively.
+* **EMC simulator wording:** "Co-boresighted carriers / antennas" with a hint that only antennas in the same main beam may be summed,
+  a warning when more than one is summed (the default is 3) that says so, and the limit is labelled "ICNIRP 1998" with a pointer to
+  the 2020 note in the assumptions.
+
+### Not changed
+* **Es/N0 from link SNR** stays as decided (disclosure only). The patch also changed it to the exact Es/N0 = SNR + 10 log(B/R_s) in the
+  Bench panel, but the challenge checks (`src/bench/bench-data.js`) and the module 3 sandbox (`src/learn/course-content.js`) keep the
+  old formula, so with the link tied the panel and the challenge would disagree by 3 dB at the challenge's own settings. See TODO.
+* **Practice problems and worked solutions keep the textbook constants** (92.45, 32.44, −174 dBm/Hz, 377 Ω), as they keep c = 3×10⁸.
+
+### Tests
+* The rain test checks the formula against the 25 reference frequencies (4-40 GHz) and the 22 published table values, and
+  spot-checks 2 GHz. New tests: the clipped AM power split, the constants against their definitions, the field strength with η₀.
+* The v34 equivalence test runs v34 with the 11 lines changed that carry the rounded constants (free-space loss in the bench, microwave,
+  DAS, satellite, VHF and EMC calculations, kT₀ and η₀ in the EMC one; `V34_SOURCE_CHANGES` in `tests/equivalence/run.mjs`), and stops
+  if any of them no longer matches exactly once. A 0.008 dB shift flips the last digit of some value on almost every route (capacity,
+  detector level, bars, a point of a plot saved in the lab report), so masking each place would hide more than it explains; with
+  the constants changed, the new builds are compared with v34 exactly as before. The rain, AM and EMC-wording changes do not show on
+  any default route and are covered by the unit tests.
+
+## 35.1.0 (2026-12-07): modules are built when opened, idle is idle, reduced motion
+
+Performance work. No calculation, model or text changed. Numbers are from `npm run perf` (390×844 phone viewport, web fonts
+blocked, headless Chromium on the development machine; time to a usable UI is the median of 3 loads; CPU throttle by the
+browser's own emulation): 35.0.0 → 35.1.0.
+
+| Measured (phone viewport, headless Chromium) | 35.0.0 | 35.1.0 |
+|---|---:|---:|
+| Home: elements / buttons | 18,562 / 1,534 | 474 / 49 |
+| Home: JavaScript heap | 29.7 MB | 5.4 MB |
+| Time to a usable Home, CPU 1× / 4× / 6× | 454 / 1,920 / 3,028 ms | 149 / 431 / 669 ms |
+| Time to a usable module 3 (scope), same | 484 / 2,107 / 3,167 ms | 232 / 695 / 981 ms |
+| Time to a usable module 7 (formulas, the largest), same | 585 / 2,481 / 3,764 ms | 313 / 1,241 / 2,017 ms |
+| Time to a usable module 13, same | 454 / 1,807 / 2,842 ms | 155 / 491 / 734 ms |
+| Idle on Home: animation frames per second | 299 | 0 |
+| Idle on Home: React commits per minute | 30 | 0 |
+| Idle on Home: CPU | 3.2 % | 0 % |
+| Idle in module 3 (scope and spectrum on screen): frames per second | 299 | 120 |
+| Idle in module 3: CPU | 46.8 % | 44.3 % |
+| First open from Home at 4× CPU: modules 5 / 9 / 13 / 17 | 369 / 346 / 464 / 348 ms | 119 / 120 / 130 / 129 ms |
+| First open from Home at 4× CPU: module 3 | 664 ms | 316 ms |
+| First open from Home at 4× CPU: module 7 / module 8 | 698 / 884 ms | 820 / 616 ms |
+| After opening all 19 modules: elements / buttons | 18,198 / 1,489 | 18,188 / 1,488 |
+
+Both columns come from the same script on the same machine, run one after the other. Times move by 10 to 15 % between runs of
+the same build (35.0.0 measured twice gave 513 and 454 ms for Home at 1×), so only differences much larger than that mean
+anything; the counts (elements, frames, commits) are stable. Two results are not improvements: module 3 still draws its two
+canvases 60 times a second and uses about the same CPU (45 %, drawing in software; a phone with a GPU will differ and no real
+device was measured), and module 7 opens no faster the first time, because it now does at that moment the work it did at start.
+
+### Changed
+* **A module is built the first time you open it** and keeps its state when you leave it. v34 and 35.0.0 built all 19 at start
+  and hid 18 of them with the `hidden` attribute. Home now holds 474 elements instead of 18,562 (and 49 buttons instead of 1,534).
+* **A module you left is frozen** while the bench changes elsewhere: moving a slider in module 2 no longer re-renders the
+  modules you have visited. When you come back it shows the current state (tests/e2e checks both).
+* **Canvas animations (scope, spectrum, constellation, receiver) run only while the canvas is on or near the screen.**
+  v34 kept every canvas in a `requestAnimationFrame` loop all the time, about 300 callbacks a second at idle on Home.
+* **`prefers-reduced-motion`:** nothing animates. Each canvas is drawn as a still frame when it appears and again whenever a
+  control changes it or it is resized; the setting is followed live. (v34 ignored it for canvases.)
+* **No re-render of the whole app every 2 seconds.** The status log in module 4 ("Live telemetry") was `App` state, so each
+  line re-rendered everything; it is now a small store and only the console re-renders. The navigation context value is memoised.
+* **The drive test (module 9) pauses when you leave the module** instead of running on in the hidden page.
+* **`?mount=all`** (add it to the address) restores the v34 way of mounting, to tell whether a problem comes from lazy mounting.
+
+### Tests
+* 10 new browser checks (23 in all): Home builds no module and stays under an element budget; a deep link builds only its own
+  module; every module opens by deep link on a fresh load; a module keeps its state; a left module is frozen (zero DOM changes
+  while the bench changes) and current on return; search jumps (lesson, formula, term, competency) on a module that has not
+  been opened show the same page as when every module is built; Home is idle (no animation frame, no React commit) and module 4 re-renders only its
+  console; canvases stop when hidden or off screen and resume; the drive test pauses; reduced motion (no loop, canvases still
+  drawn and following the controls, live switching). 5 new unit tests for the log store. `npm run perf` reports the numbers above.
+* The v34 equivalence test now opens the new builds with `?mount=all` and removes `IntersectionObserver` from all three pages:
+  the scripted session draws on `Math.random` in mount order and canvas frames depend on timing, so those two changes cannot be
+  compared like for like. With them off the result is unchanged: 20 routes × 25 steps identical to v34 apart from the same 9 masked changes.
+  The test also waits for a `fetch` the page has started before it reads the page after each step. Module 14 of the multi-file
+  build fetches its offline copy (about 85 ms, the pause was about 60 ms), so the result depended on the speed of the machine and
+  the job failed once on CI with the same source that passed on the next run; with the copy delayed by 400 ms the old wait fails and the new one passes.
+
+### Differences you can notice
+* Practice problems and other mount-time random choices are drawn when a module is first opened, not at page load.
+* An expired mock-exam sitting saved by an earlier session is scored when module 12 is first opened, not at page load.
+* A module you have visited but are not looking at is not updated until you open it again (it is up to date when you do).
+* A visited module stays in the page, as every module did before, so after visiting all 19 the page is as large as 35.0.0's
+  from the start; only the open module is re-rendered.
+
+### Not changed (see TODO.md)
+The JavaScript is still one chunk (2.1 MB, 660 KB gzip: content data is still bundled), web fonts still come from Google
+Fonts, and the Formula table, the Glossary and the Mock exam still take 0.6 to 0.8 s to open for the first time at 4× CPU
+throttle: the work they did at start now happens when they are first opened.
+
 ## 35.0.0 (2026-11-28): modular source, tests, Vercel-ready
 
 CommsLab moves into this repository as `commslab/`. The behaviour of v34 is preserved (see "Proof" below); the changes

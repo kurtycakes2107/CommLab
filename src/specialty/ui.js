@@ -4046,12 +4046,13 @@ SPEC_UI.emc = {
       onChange: set('loss')
     }), React.createElement(LSlider, {
       id: "sp-e-n",
-      label: "Identical antennas pointing the same way",
+      label: "Co-boresighted carriers / antennas",
       value: p.nsec,
       min: 1,
       max: 12,
       step: 1,
-      onChange: set('nsec')
+      onChange: set('nsec'),
+      hint: "In the same main beam only (do not sum separate 120\xB0 sectors)"
     }), React.createElement(LSlider, {
       id: "sp-e-d",
       label: "Antenna size (largest dimension)",
@@ -4197,11 +4198,12 @@ SPEC_UI.emc = {
         color: "c",
         big: true
       }), React.createElement(Readout, {
-        label: "Limit for this group",
+        label: "ICNIRP 1998 limit",
         value: Number.isFinite(r.lim) ? +r.lim.toPrecision(3) + '' : 'n/a',
         unit: "W/m\xB2",
         color: "c",
-        big: true
+        big: true,
+        hint: "ICNIRP 1998 reference level (see Assumptions for 2020 changes)"
       }), React.createElement(Readout, {
         label: "Compliance distance",
         value: f1(r.dc, 1),
@@ -4225,7 +4227,7 @@ SPEC_UI.emc = {
         unit: "m",
         color: p.d < r.ff ? 'a' : 'c'
       }), React.createElement(Readout, {
-        label: "Limit: public / occupational",
+        label: "ICNIRP 1998: public / occ.",
         value: +E.limit(p.f, 'gp').toPrecision(3) + ' / ' + +E.limit(p.f, 'oc').toPrecision(3),
         unit: "W/m\xB2",
         color: "c"

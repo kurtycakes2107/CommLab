@@ -15,7 +15,7 @@ withdrawn finding m-7). This table says what has happened since.
 | C-1 no source of truth | **Resolved.** Modular source in `src/` (59 ES modules), tests, CI, history. `legacy/commslab-v34.html` kept untouched |
 | M-1 C/N vs Es/N0 shortcut | **Disclosed** (behaviour unchanged, decision 5): a note beside the button shows B, R_s and the offset 10 log(B/R_s) |
 | M-2 Claude-host features | **Kept Claude-only** (decision 4). Verified: the whole suite runs without the host; wording still says "Claude" (TODO) |
-| M-3 render-everything, idle animation | **Open**, first performance item in TODO.md |
+| M-3 render-everything, idle animation | **Resolved in 35.1.0.** Modules are built on first visit and frozen while hidden, canvases animate only on screen (reduced motion: still frames), the log no longer re-renders the app every 2 s; measurements in CHANGELOG.md |
 | M-4 payload | **Partly resolved.** Single file 3.07 MB → 2.14 MB raw, 813 KB → 668 KB gzip; the multi-file site is 2.11 MB of JavaScript, 660 KB gzip (minified, 109 of 1,373 icons, libraries from npm instead of copied in). Content data is still in the main chunk (TODO) |
 | M-5 Tailwind CDN | **Resolved.** The script is gone; a test checks that every utility class on screen has a rule |
 | M-6 no tests or CI | **Resolved.** 31 unit tests, 13 browser tests, the v34 equivalence test, a path-filtered workflow |
@@ -171,7 +171,7 @@ Commit the untouched v34 file as the baseline (hash recorded). Add `commslab/` d
 
 **Phase 3: Source recovery and modularisation.** Split the main script mechanically (AST-driven) into ES modules: `data/`, `physics/`, `state/`, `ui/`, `modules/m01…m19`. Keep `React.createElement` first (no hand-rewrite), JSX conversion optional. Vite build that emits (a) a normal multi-file site and (b) a single-file build that preserves the `data-keep` offline contract. Golden-master tests gate every step.
 
-**Phase 4: Performance.** Mount only the active module (lazy), pause canvas loops when hidden/off-screen/reduced-motion, tree-shake Lucide (−~280 KB raw), lazy-load content data, self-host fonts, re-measure on the same throttle profile.
+**Phase 4: Performance.** (Lazy mounting and canvas pausing: done in 35.1.0. Lucide tree-shaking: done in 35.0.0. The rest is still open, see TODO.md.) Mount only the active module (lazy), pause canvas loops when hidden/off-screen/reduced-motion, tree-shake Lucide (−~280 KB raw), lazy-load content data, self-host fonts, re-measure on the same throttle profile.
 
 **Phase 5: Engineering fidelity.** Es/N0↔C/N (M-1); per-lab model-scope + validation pages; reuse `link-planner` core where it is stronger; exact low-SNR BER; edition-stamped standards.
 
