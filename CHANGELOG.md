@@ -2,6 +2,47 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (on top of 35.1.0): physics audit fixes
+
+Model corrections from an external audit patch, applied without its Es/N0 change (see "Not changed"). All numbers below were
+recomputed independently of the code (numpy, the published P.838-3 table, the definitions of the constants).
+
+### Changed
+* **Rain specific attenuation uses the ITU-R P.838-3 Gaussian-sum formula** for k and α (same coefficients as
+  `link-planner/src/core/p838.ts`) instead of interpolating a 22-point table. Before, γ_R was within 2.3 % of the Recommendation
+  from 6 GHz and within 6.7 % between 4 and 6 GHz, and any frequency below 4 GHz was treated as 4 GHz; now the formula holds from 1 to
+  1000 GHz (outside that the frequency is held at the limit). The old table stays in `LAB.mw.T` only as a cross-check: the formula
+  agrees with its 22 published values to 0.1 % in k and α, both polarisations. The Microwave lab's assumption and limit text and its
+  "outside 4-40 GHz" warning were reworded: the coefficients are defined over the wider range, the ITU-R P.530 method is stated to 40 GHz.
+  Specialty satellite rain attenuation uses the same function, so it changes in the same way.
+* **AM above 100 % modulation (m > 1) reports the power of the clipped envelope.** v34 showed P_t = P_c(1 + m²/2) and η = m²/(2 + m²),
+  which only hold for m ≤ 1. Now P_c is the square of the clipped envelope's mean over 2R, P_t its mean square over 2R, each sideband the
+  fundamental of f_m, η = 2 P_sb / P_t, and the remainder is shown as splatter power. For V_c = 1 V, V_m = 1.5 V into 50 Ω: P_t 20.90 mW
+  (v34: 21.25 mW), P_c 11.84 mW (10.00 mW), each sideband 4.46 mW (5.63 mW), η 42.7 % (52.9 %). For m ≤ 1 nothing changes.
+* **One set of constants for the simulators**, derived from the definitions in `core/units.js`: free-space loss 20 log(4π·10⁹/c) =
+  32.4478 dB for MHz and km (92.4478 dB for GHz and km) where the code used 32.44, 32.45 and 92.45 in different places; the thermal
+  noise density kT₀ = −173.975 dBm/Hz in the EMC interference check (was −174); the free-space impedance 376.73 Ω in the EMC field
+  strength (was 377). Shifts are at most 0.008 dB, 0.025 dB and 0.07 % respectively.
+* **EMC simulator wording:** "Co-boresighted carriers / antennas" with a hint that only antennas in the same main beam may be summed,
+  a warning when more than one is summed (the default is 3) that says so, and the limit is labelled "ICNIRP 1998" with a pointer to
+  the 2020 note in the assumptions.
+
+### Not changed
+* **Es/N0 from link SNR** stays as decided (disclosure only). The patch also changed it to the exact Es/N0 = SNR + 10 log(B/R_s) in the
+  Bench panel, but the challenge checks (`src/bench/bench-data.js`) and the module 3 sandbox (`src/learn/course-content.js`) keep the
+  old formula, so with the link tied the panel and the challenge would disagree by 3 dB at the challenge's own settings. See TODO.
+* **Practice problems and worked solutions keep the textbook constants** (92.45, 32.44, −174 dBm/Hz, 377 Ω), as they keep c = 3×10⁸.
+
+### Tests
+* The rain test checks the formula against the 25 reference frequencies (4-40 GHz) and the 22 published table values, and
+  spot-checks 2 GHz. New tests: the clipped AM power split, the constants against their definitions, the field strength with η₀.
+* The v34 equivalence test runs v34 with the 11 lines changed that carry the rounded constants (free-space loss in the bench, microwave,
+  DAS, satellite, VHF and EMC calculations, kT₀ and η₀ in the EMC one; `V34_SOURCE_CHANGES` in `tests/equivalence/run.mjs`), and stops
+  if any of them no longer matches exactly once. A 0.008 dB shift flips the last digit of some value on almost every route (capacity,
+  detector level, bars, a point of a plot saved in the lab report), so masking each place would hide more than it explains; with
+  the constants changed, the new builds are compared with v34 exactly as before. The rain, AM and EMC-wording changes do not show on
+  any default route and are covered by the unit tests.
+
 ## 35.1.0 (2026-12-07): modules are built when opened, idle is idle, reduced motion
 
 Performance work. No calculation, model or text changed. Numbers are from `npm run perf` (390×844 phone viewport, web fonts

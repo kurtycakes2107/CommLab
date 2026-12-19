@@ -1,7 +1,7 @@
 // Specialty physics: satellite, telephony, radar, Wi-Fi/IoT, arrays/MIMO, OSPF, PON/DWDM, HF, VHF, EMC, crypto
 // Recovered from CommsLab v34 (main script lines 28286-31187).
 import { DB, LAB, LU, UNDB, lgx } from '../labs/lab-models.js';
-import { C_LIGHT } from '../core/units.js';
+import { C_LIGHT, ETA0, FSPL_GHZ_KM, FSPL_MHZ_KM, K_T0_DBM_HZ } from '../core/units.js';
 import { _createForOfIteratorHelper, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 
 export var SP = {};
@@ -117,8 +117,8 @@ SP.sat = {
     var gU = S.dishGain(p.D, p.fu, p.eta),
       gD = S.dishGain(p.D, p.fd, p.eta);
     var eirpES = DB(p.ptx) + gU - p.feed;
-    var fsU = 92.45 + 20 * lgx(p.fu) + 20 * lgx(d),
-      fsD = 92.45 + 20 * lgx(p.fd) + 20 * lgx(d);
+    var fsU = FSPL_GHZ_KM + 20 * lgx(p.fu) + 20 * lgx(d),
+      fsD = FSPL_GHZ_KM + 20 * lgx(p.fd) + 20 * lgx(d);
     var pr = Math.max(0.001, 100 - p.avail),
       AU = S.rainA(p.fu, pr, p),
       AD = S.rainA(p.fd, pr, p);
@@ -1585,12 +1585,12 @@ SP.vhf = {
     return 3.57 * (Math.sqrt(k * h1) + Math.sqrt(k * h2));
   },
   pl: function pl(p, dkm) {
-    var fs = 20 * lgx(p.f) + 20 * lgx(dkm) + 32.44,
+    var fs = 20 * lgx(p.f) + 20 * lgx(dkm) + FSPL_MHZ_KM,
       tr = 40 * lgx(dkm * 1000) - 20 * lgx(p.h1) - 20 * lgx(p.h2);
     return Math.max(fs, tr) + p.clutter;
   },
   fsOnly: function fsOnly(p, dkm) {
-    return 20 * lgx(p.f) + 20 * lgx(dkm) + 32.44 + p.clutter;
+    return 20 * lgx(p.f) + 20 * lgx(dkm) + FSPL_MHZ_KM + p.clutter;
   },
   calc: function calc(p) {
     var V = SP.vhf,
@@ -1735,8 +1735,9 @@ SP.emc = {
       lam = 299.792458 / p.f,
       ff = 2 * p.D * p.D / lam;
     var pct = S / lim * 100,
-      V = Math.sqrt(S * 377);
-    if (p.f < 10) w.push('The reference levels start at 10 MHz.');
+      V = Math.sqrt(S * ETA0);
+    if (p.f < 10) w.push('The ICNIRP 1998 reference levels start at 10 MHz.');
+    if (p.nsec > 1) w.push('Summing ' + p.nsec + ' identical transmitters assumes all ' + p.nsec + ' are co-boresighted in the same main beam (e.g. carriers sharing one sector). Do not set this to the number of 120° cellular sectors, which point in different directions.');
     if (p.d < ff) w.push('The evaluation point (' + p.d + ' m) is inside the antenna\'s near field (below 2D²/λ = ' + ff.toFixed(1) + ' m). There the true on-axis power density is usually lower than this far-field formula gives, so the result is conservative but not accurate; use measurement or a near-field method for a real assessment.');
     if (pct > 100) w.push('Power density is ' + pct.toFixed(0) + ' % of the limit at ' + p.d + ' m: keep people at least ' + dc.toFixed(1) + ' m away from the main beam.');
     if (p.f < 400) w.push('Below 400 MHz the limit is tied to the electric field in the near zone; the power-density approach is a conservative guide only.');
@@ -1763,15 +1764,15 @@ SP.emc = {
     var E = SP.emc,
       w = [],
       lam = 299.792458 / p.fi,
-      N = -174 + DB(p.bw * 1e3) + p.nf,
+      N = K_T0_DBM_HZ + DB(p.bw * 1e3) + p.nf,
       pl = function pl(d) {
-        return 20 * lgx(p.fi) + 20 * lgx(d / 1000) + 32.44;
+        return 20 * lgx(p.fi) + 20 * lgx(d / 1000) + FSPL_MHZ_KM;
       };
     var I = p.eirp + p.gv - pl(p.dist) - p.fdr - p.extra,
       IN = I - N,
       rise = DB(1 + UNDB(IN));
     var Lreq = p.eirp + p.gv - p.fdr - p.extra - N - p.ic,
-      dreq = Math.pow(10, (Lreq - 20 * lgx(p.fi) - 32.44) / 20) * 1000;
+      dreq = Math.pow(10, (Lreq - 20 * lgx(p.fi) - FSPL_MHZ_KM) / 20) * 1000;
     if (IN > p.ic) w.push('Interference is ' + IN.toFixed(1) + ' dB relative to the receiver noise, above the ' + p.ic + ' dB criterion. The receiver loses about ' + rise.toFixed(1) + ' dB of sensitivity. Increase the separation to ' + dreq.toFixed(0) + ' m, add filtering or reduce the interferer power.');
     if (p.dist < lam) w.push('The separation is under one wavelength: free-space loss does not apply in the near field.');
     w.push('Free-space loss is assumed, so the required separation is an upper bound. Terrain, buildings and the radio horizon usually shorten it.');

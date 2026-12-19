@@ -25,9 +25,13 @@ draw still frames under reduced motion, the log no longer re-renders the app eve
 ## Engineering
 * **Es/N0 from link SNR (decision 5 chose disclosure only).** If wanted later: offer the exact conversion
   Es/N0 = SNR + 10 log(B/R_s) as an option, keep the simple link as the default, and update the challenges that depend on it.
-* **Rain coefficients:** replace the 22-point table interpolation by the P.838-3 formula (the coefficients are in
-  `../link-planner/src/core/p838.ts`, validated there), which also removes the 4–40 GHz limit. Error today: γ_R within 2.3 %
-  from 6 GHz and 6.7 % in 4–6 GHz.
+  An external audit patch made it the default in the Bench panel only; that was not applied because `BD.ctx` in
+  `src/bench/bench-data.js` (challenge checks and their solvers) and the module 3 sandbox in `src/learn/course-content.js` would then
+  disagree with the panel (at the challenge "lowest P_s for BER 10⁻⁶" by 3 dB: −58.0 dBm on screen against −55.0 dBm in the check), and
+  with it on at the default settings (B = 10 kHz against 32 to 64 kbaud) the displayed Es/N0 drops by 5 dB (QPSK) to 8 dB (BPSK).
+  Any version has to change all three together and update `tests/e2e` (the note's wording) and the equivalence masks.
+* **Rain beyond the lab:** the P.838-3 formula is in (see CHANGELOG); the path-reduction and percentage-scaling steps of
+  ITU-R P.530 are still the ones stated to about 40 GHz and 60 km, and rain rate is an input (use ITU-R P.837 for a site).
 * **Reuse `link-planner/src/core`** (P.838, P.530, P.676, P.837, validated against 821 measured links) inside the Microwave
   Link Designer instead of its own simplified model, and add the same kind of model-scope and validation pages
   (`link-planner/docs/MODEL-SCOPE.md`, `VALIDATION.md`) for each simulator.

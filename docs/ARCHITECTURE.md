@@ -243,6 +243,6 @@ and include it in the progress-file export in src/sync/offline-sync.js.
 ## 7. Testing
 
 See [VERIFICATION.md](VERIFICATION.md). In short: unit tests for the numbers (Vitest), browser tests for behaviour (Playwright),
-and an equivalence test against the untouched v34 file whose list of intended differences (`INTENDED`, `TOLERANT` in
+and an equivalence test against the untouched v34 file whose list of intended differences (`INTENDED`, `TOLERANT`, `V34_SOURCE_CHANGES` in
 tests/equivalence/run.mjs) is the exact register of what is not the same as v34. `npm run perf` (tests/perf/measure.mjs)
 reports element counts, animation frames, React commits and load times of a build; the browser tests assert the counts.
