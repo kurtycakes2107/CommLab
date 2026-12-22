@@ -23,7 +23,11 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Other production code using the engine (Smith chart, `rxMath`, `berTheory`, scope/spectrum, Digital Lab) | Not started | each keeps its own copy; item P1-2 |
 | Statistical engine (Monte Carlo, confidence intervals) | Not started | |
 | Data preservation / backward-compatible migration | Implemented but unverified | no storage-handling code changed (diff shows none); no test with real 35.1.0 data (P0-3) |
-| Phase 2: design system, navigation/homepage, 10-width responsive audit | Not started | |
+| Phase 2: responsive layout audit at 10 widths | Implemented and tested | `tests/layout/audit.mjs`; found and fixed page overflow on modules 9, 10 (up to 201 px) and 14 (1 px); e2e asserts 5 widths × 20 routes. Chromium only, default state of each route (open tabs and dialogs not swept) |
+| Phase 2: keyboard and focus | Implemented and tested | every Tab stop has a visible indicator on 20 routes (report preview frame excepted); keyboard map in `DESIGN_SYSTEM.md`. No screen-reader test; focus order judged from DOM order only |
+| Phase 2: contrast and text size | Implemented and tested | `--line-strong` for control borders (was 1.3:1, now above 3:1); 12 px text check |
+| Phase 2: design system document | Partially implemented | `docs/DESIGN_SYSTEM.md` describes the existing tokens with computed contrast; no new token system, no theme switch, no `prefers-contrast` |
+| Phase 2: navigation and home restructure | Not started | no measured defect; needs an owner decision |
 | Phase 3: oscilloscope and spectrum analyser | Not started | the calibrated engine functions exist (`dsp.js`) but nothing uses them |
 | Phase 4: labs and reports (workbook, export with assumptions) | Not started | |
 | Phase 5: RF/microwave (S-parameters, matching, stubs, filters) | Not started | reflection/line functions exist in the engine; no S-parameter code |

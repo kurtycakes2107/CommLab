@@ -62,6 +62,8 @@ is not covered: [VALIDATION_REPORT.md](VALIDATION_REPORT.md), [VALIDATION_MATRIX
   fast the machine was (it failed once on CI). With the copy delayed by 400 ms the old wait fails at that step and the new one passes.
 * **perf** (`npm run perf`): reports, not asserts, load times; the counts behind the e2e budgets (elements, frames, commits) are printed next to them.
 
+* **layout, keyboard, contrast** (`tests/layout/`, 35.2.0): 20 routes at 320, 375, 768, 1024 and 1440 px have no page-wide horizontal overflow and no target under 24 px; every Tab stop shows a focus indicator; buttons and fields reach 3:1 boundary contrast; no text under 12 px. Default state of each route only.
+
 ## Known model limits (stated in the app where they matter)
 
 | Limit | Size / where |

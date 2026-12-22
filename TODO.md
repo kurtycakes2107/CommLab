@@ -25,6 +25,12 @@ draw still frames under reduced motion, the log no longer re-renders the app eve
 ## Upgrade programme (phases 2-7 of the brief)
 Order and exit criteria: `docs/IMPLEMENTATION_PLAN.md`. State: `docs/IMPLEMENTATION_STATUS.md`. Next three: **P0-3** load real 35.1.0 user data into the new build and test it; **P1-2** make the Smith chart, `rxMath` and `berTheory` call the engine and delete their copies; **P1-5** a seeded Monte Carlo engine with confidence intervals (the in-app suite lists statistical simulation as NOT IMPLEMENTED until it exists).
 
+## Design system follow-ups
+* Move the 63 inline `border: 1px solid var(--line)` styles in 17 files to a class, then delete the interim `input[style*="var(--line)"]` rule in `theme.css`.
+* Give the report preview frame a visible focus indicator on the frame itself.
+* Add `prefers-contrast` and forced-colours rules; check right-to-left and the printed page.
+* Decide with the owner whether the navigation and home page should be restructured (nothing measured calls for it).
+
 ## Engineering
 * **Es/N0 from link SNR (decision 5 chose disclosure only).** If wanted later: offer the exact conversion
   Es/N0 = SNR + 10 log(B/R_s) as an option, keep the simple link as the default, and update the challenges that depend on it.

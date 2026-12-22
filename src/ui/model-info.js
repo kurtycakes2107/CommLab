@@ -9,7 +9,7 @@ var CLS_COLOR = { analytical: 'var(--cyan)', numerical: 'var(--cyan)', statistic
 export function ModelBadge(props) {
   var label = CLASSES[props.cls] || props.cls;
   // The class is written in words, so the badge does not depend on its colour to be read.
-  return React.createElement('span', { className: 'mono', style: { display: 'inline-block', padding: '1px 6px', border: '1px solid ' + (CLS_COLOR[props.cls] || 'var(--line)'), color: CLS_COLOR[props.cls] || 'var(--ink)', borderRadius: 3, fontSize: 11, letterSpacing: '.04em' } }, 'Model class: ' + label);
+  return React.createElement('span', { className: 'mono', style: { display: 'inline-block', padding: '1px 6px', border: '1px solid ' + (CLS_COLOR[props.cls] || 'var(--line)'), color: CLS_COLOR[props.cls] || 'var(--ink)', borderRadius: 3, fontSize: 12, letterSpacing: '.04em' } }, 'Model class: ' + label);
 }
 
 function List(props) {

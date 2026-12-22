@@ -188,6 +188,42 @@ try {
     assert(!errors.length, errors.join('; '));
     await ctx.close();
   });
+  // ---- Phase 2: layout, keyboard and contrast measured in the rendered page ---------------------------------------------------
+  await check('layout: no route widens the page and no button, field or link is smaller than 24 x 24 px, at 320, 375, 768, 1024 and 1440 px', async () => {
+    const { audit } = await import('../layout/audit.mjs');
+    const res = await audit({ widths: [320, 375, 768, 1024, 1440] });
+    assert(res.length === 100, 'expected 5 widths x 20 routes, measured ' + res.length);
+    const bad = res.filter((r) => r.overflow > 0 || r.small.length).map((r) => r.width + 'px ' + r.route + (r.overflow > 0 ? ' page +' + r.overflow + 'px' : '') + (r.small.length ? ' small: ' + r.small.slice(0, 2).join(', ') : ''));
+    assert(!bad.length, bad.slice(0, 6).join('; '));
+  });
+  await check('keyboard: Tab reaches visible, sized controls on every route, each with a visible focus indicator (the report preview frame is the one stated exception)', async () => {
+    const { focusAudit } = await import('../layout/focus-audit.mjs');
+    const res = await focusAudit();
+    assert(res.length === 20 && res.every((r) => r.stops >= 1), 'a route had no tab stop: ' + res.filter((r) => r.stops < 1).map((r) => r.route));
+    const bad = res.flatMap((r) => [...r.noRing.filter((x) => !x.startsWith('iframe')).map((x) => r.route + ' no focus ring: ' + x), ...r.offscreen.map((x) => r.route + ' ' + x)]);
+    assert(!bad.length, bad.slice(0, 5).join('; '));
+  });
+  await check('text size: no visible text on any route is smaller than 12 px at 375 px wide (subscripts and superscripts excepted)', async () => {
+    const { ctx, page } = await open(srv.url);
+    await page.setViewportSize({ width: 375, height: 800 });
+    const bad = [];
+    for (const r of ROUTES) {
+      await routeTo(page, r);
+      const v = await page.evaluate(() => { const out = []; const w = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.textContent.trim(); if (t.length < 3) continue; const e = n.parentElement; if (e.closest('svg,[hidden],script,style,sub,sup')) continue; const x = e.getBoundingClientRect(); if (!x.width || !x.height) continue; const fs = parseFloat(getComputedStyle(e).fontSize); if (fs < 11.95) out.push(fs.toFixed(1) + 'px ' + e.tagName.toLowerCase() + ' "' + t.slice(0, 20) + '"'); }
+        return out.slice(0, 3); });
+      if (v.length) bad.push(r + ': ' + v.join(', '));
+    }
+    assert(!bad.length, bad.join('; '));
+    await ctx.close();
+  });
+  await check('contrast: buttons, fields and selects show a boundary or fill of at least 3:1 against their background (WCAG 1.4.11), measured as rendered', async () => {
+    const { contrastAudit } = await import('../layout/contrast-audit.mjs');
+    const res = await contrastAudit();
+    assert(res.reduce((a, r) => a + r.measured, 0) > 200, 'measured too few controls');
+    const bad = res.flatMap((r) => r.low.map((x) => r.route + ' ' + x));
+    assert(!bad.length, bad.length + ' below 3:1: ' + bad.slice(0, 4).join('; '));
+  });
   await check('every utility class used on screen has a style rule (nothing relied on the Tailwind CDN)', async () => {
     const { ctx, page } = await open(srv.url);
     const missing = new Set();
