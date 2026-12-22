@@ -46,7 +46,7 @@ Then open the address Vite prints (normally http://localhost:5173).
 | `npm run dev` | Development server with live reload |
 | `npm run build` | Builds `dist/` (the multi-file site that Vercel serves, plus `commslab-offline.html`) and `dist-single/index.html` (the single self-contained file) |
 | `npm run preview` | Serves `dist/` locally |
-| `npm test` | Unit tests: engineering checks against independent references, content inventory, the in-app answer checker, module isolation |
+| `npm test` | Unit tests: engineering checks against independent references, the engine regression suite, content inventory, the in-app answer checker, module isolation |
 | `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, modules built on first visit and frozen while hidden, idle and canvas-animation behaviour, reduced motion, and the app served at `/commslab/` with the site's headers and Content-Security-Policy |
 | `npm run test:equiv` | Runs the same scripted session on the untouched v34 file and on both new builds and fails on any unexplained difference (about 3 minutes) |
 | `npm run perf` | Measures a build (default `dist/`) on a phone-sized viewport: elements, buttons, canvases, animation frames and React commits at idle, time to a usable UI at 1×/4×/6× CPU throttle, and time to open each heavy module (about 10 minutes) |
@@ -68,13 +68,14 @@ accounts need the Claude artifact host and are unavailable elsewhere; the app fa
 
 | Path | What |
 |---|---|
-| `src/` | The application: 59 ES modules grouped by feature (map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
-| `tests/` | `physics.test.js`, `content.test.js`, `modules.test.js`, `undefined-names.test.js` (Vitest) · `e2e/` and `equivalence/` (Playwright) · `fixtures/` (reference values) |
+| `src/` | The application: ES modules grouped by feature (map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)); `src/engine/` is the framework-free calculation engine |
+| `tests/` | `physics.test.js`, `content.test.js`, `modules.test.js`, `undefined-names.test.js`, `engine/` (Vitest) · `e2e/` and `equivalence/` (Playwright) · `fixtures/` (reference values) |
 | `legacy/commslab-v34.html` | The untouched original, kept as provenance and as the golden master. Do not edit |
 | `tools/site-base.mjs` | The `<base>` tag fix used when the build is served as a folder of the site |
 | `tools/migrate/` | The one-off tool that recovered `src/` from the v34 file (kept as a record; it will not overwrite `src/`) |
 | `tools/reference/` | Regenerates the reference fixtures (needs scipy and mpmath) |
-| `docs/` | Architecture, audit, deployment, verification |
+| `validation/` | Independent reference generation (Python: numpy, scipy, mpmath, scikit-rf), the generated cases, and the results of the last run |
+| `docs/` | Architecture, audits, model registry, validation matrix and report, known limitations, implementation plan and status, deployment, verification |
 | [TODO.md](TODO.md) | Known issues and planned work |
 
 ## Engineering honesty

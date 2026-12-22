@@ -2,7 +2,27 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
-## Unreleased (on top of 35.1.0): physics audit fixes, undefined-name test
+## Unreleased (35.2.0 in progress): calculation engine, Link Lab noise and path clarity, engine regression suite
+
+Phase 0 and 1 of the upgrade brief. Nothing existing was removed or renamed; everything added is marked `data-added` and the v34
+equivalence test (20 routes × 25 steps) still passes with an unchanged list of intended differences. Not pushed, not released.
+
+### Added
+* **`src/engine/`**: framework-free engine (constants, dimension-checked units, noise cascade, propagation, capacity, analog, digital, DSP, RF, registry, self-test). See `docs/ARCHITECTURE.md`.
+* **Link Lab**: a *feeder physical temperature* slider (default 290 K, so default numbers do not move); a path-model note ("ideal free space between isotropic antennas, not a coverage prediction", with applicability warnings); a note on `SNR in − SNR out = 10·log(1+T_e/T)` and how far "SNR in − NF" is off when the source is not 290 K; a note under the capacity chart saying what it holds fixed and that capacity is a limit, not throughput; an alert instead of wrong numbers when a setting cannot be calculated; three collapsed **Model information** panels (class, equations, assumptions, validity, limitations, references, validation).
+* **Module 16**: "Engine regression suite": 38 cases in five implemented categories, run in the page, with JSON export; the three categories without cases are labelled NOT IMPLEMENTED.
+* **Tests**: `tests/engine/` (17 independent regression tests, reference cases, edge cases, registry, self-test) and four browser checks; `validation/` generates references with numpy, scipy, mpmath and scikit-rf. Suite totals: 104 unit tests, 27 browser checks.
+* **Docs**: `ENGINEERING_AUDIT`, `IMPLEMENTATION_PLAN`, `IMPLEMENTATION_STATUS`, `MODEL_REGISTRY`, `VALIDATION_MATRIX`, `VALIDATION_REPORT`, `KNOWN_LIMITATIONS` in `docs/`.
+
+### Changed
+* `linkMath` (`src/core/bench-model.js`) computes noise through the engine's cascade; all previous output fields are kept and the default numbers are identical. A feeder at a temperature other than 290 K now has noise factor `1 + (T_p/T0)(L−1)` instead of `L`. The result gains `Tsys`, `degradationDb`, `nfShortcutErrorDb`, `feedT`, `path` and, for impossible inputs, `error`.
+* `src/core/units.js` takes c, k, T0 and Z0 from `src/engine/constants.js`. Z0 is `μ0·c` from CODATA 2022 (376.730313411 Ω; 35.1.0 had 376.730313668 Ω, and v34 used 377 Ω); the equivalence harness substitutes the same literal for v34's 377 in the EMC lab, as it substituted the 35.1.0 value before.
+* `tests/equivalence/run.mjs` leaves `[data-added]` elements out of the comparison on the new builds, and waits 1 s instead of 0.2 s before each route's DOM snapshot, for all three pages. Module 19 builds its report preview on a timer; at the old 0.5 s total the snapshot held the empty preview in 2 of 3 runs on one machine (never in v34), and with the longer wait it matched in 2 of 2. The run takes about 20 s longer.
+
+### Not changed
+* The Es/N0 shortcut (decision 5), the Bench's own `erfc`, Smith chart arithmetic, `rxMath`, scope/spectrum and the Digital Lab: still their own copies; see `docs/IMPLEMENTATION_STATUS.md`.
+
+## Earlier, unreleased (on top of 35.1.0): physics audit fixes, undefined-name test
 
 ### Added
 * **`tests/undefined-names.test.js`** reads every module in `src/` and fails on a name that is used but declared or imported

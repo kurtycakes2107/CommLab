@@ -131,6 +131,33 @@ Every module is a plain ES module; every top-level declaration is exported (prod
 | `ui/math-layout.js` | 372 | Typeset formulas: parser and renderer for the A_{b} / fraction / root notation |
 | `ui/primitives.js` | 354 | Icon, readouts, sliders, knobs, canvas animation loop |
 
+### The engine (`src/engine/`, new in 35.2.0)
+
+Framework-independent pure functions: no React, no DOM, no module state, no global switches. A caller passes a constants set
+(`PRECISE` or `TEXTBOOK`) explicitly. Bad input raises `EngineeringError` (code, quantity, suggestion), never a silent `NaN`; limits
+(matched load, open, short) are returned as limits (`Infinity`, `null` phase), not as large finite numbers.
+
+| Module | What it holds |
+|---|---|
+| `engine/constants.js` | 2019-SI exact constants, CODATA 2022 vacuum constants derived from α, the textbook set |
+| `engine/quantity.js` | dimension-checked unit conversion (`DimensionError`), dB helpers, `EngineeringError` |
+| `engine/noise.js` | kTB, noise factor/temperature, Friis cascade with passive stages at their physical temperature, SNR at any source temperature, the NF-subtraction error |
+| `engine/propagation.js` | free space, log-distance, two-ray, extras, radio horizon, each returning applicability warnings |
+| `engine/capacity.js` | Shannon capacity, fixed-power and fixed-SNR sweeps, limits, Eb/N0 and Es/N0 |
+| `engine/analog.js`, `engine/digital.js` | AM power, Carson, superheterodyne plan, PCM; erfc, Q, BPSK/QPSK BER, Clopper–Pearson bound |
+| `engine/dsp.js` | radix-2 FFT, periodic windows, coherent gain, ENBW, calibrated one-sided spectrum |
+| `engine/rf.js` | Γ, VSWR, return and mismatch loss, line input impedance, quarter-wave transformer |
+| `engine/registry.js` | the model registry (`docs/MODEL_REGISTRY.md`): class, equations, assumptions, limits, references, tests |
+| `engine/selftest.js`, `engine/reference-data.js` | the regression suite shown in module 16, and the generated reference values (`validation/`) |
+| `ui/model-info.js` | the collapsed "Model information" panel rendered from a registry entry |
+| `tools/engine-regression-panel.js` | the engine suite's panel in module 16 |
+
+What uses the engine today: `linkMath` (the Link Lab chain: noise, free-space loss, constants) and `src/core/units.js` (constants). Everything
+else still has its own copy of its formulas; `docs/IMPLEMENTATION_STATUS.md` lists them.
+
+**Additions are marked `data-added="..."`.** The v34 equivalence test removes those elements on the new side and compares everything else
+exactly, so a change to something v34 already had cannot hide behind a new feature. The additions have their own e2e checks.
+
 Counts above are from the recovery; the `// Recovered from CommsLab v34 (main script lines a-b)` comment at the top of each
 module says where it came from in the v34 file.
 
@@ -242,6 +269,8 @@ and include it in the progress-file export in src/sync/offline-sync.js.
 * **An icon:** use its Lucide name, then `node tools/gen-icons.mjs`.
 
 ## 7. Testing
+
+The engine has its own suites in `tests/engine/` (17 independent regression tests, reference cases, edge cases, registry checks, the in-app suite) and `validation/` (reference generation and results); see [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
 See [VERIFICATION.md](VERIFICATION.md). In short: unit tests for the numbers (Vitest), browser tests for behaviour (Playwright),
 and an equivalence test against the untouched v34 file whose list of intended differences (`INTENDED`, `TOLERANT`, `V34_SOURCE_CHANGES` in
