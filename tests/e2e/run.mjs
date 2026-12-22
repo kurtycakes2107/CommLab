@@ -135,6 +135,59 @@ try {
     assert(/B = 10\.00 kHz/.test(t) && /R_s = 32\.00 kHz/.test(t) && /-5\.1 dB/.test(t) && /lower than shown/.test(t), 'the note does not state the offset for the default settings: ' + (t.match(/Es\/N0 is taken[^]*?agree\./) || ['(none)'])[0]);
     await ctx.close();
   });
+  // ---- 35.2.0: engine, model information, regression suite -----------------------------------------------------------------
+  const setRange = (page, id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, String(x)); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]);
+  await check('Link Lab: names its path model, says the 1.010 MHz / 800 km default is not a coverage prediction, and the default numbers match the independent reference', async () => {
+    const { ctx, page, errors } = await open(srv.url);
+    await routeTo(page, 'm4');
+    const t = await page.evaluate(() => document.getElementById('m4').innerText);
+    assert(/Path model: ideal free space/.test(t) && /ground wave or sky wave/.test(t), 'the path-model note is missing');
+    // independent reference (mpmath, 50 digits; validation/reference_cases): N = -133.98 dBm, NF = 4.81 dB, SNR in 47.4 dB, SNR out 42.6 dB, 290 K source
+    assert(/-133\.98/.test(t) && /4\.81/.test(t) && /47\.4/.test(t) && /42\.6/.test(t), 'default readouts differ from the independent reference: ' + (t.match(/SNR out[^]{0,40}/) || ['?'])[0]);
+    assert(!errors.length, errors.join('; '));
+    await ctx.close();
+  });
+  await check('Link Lab: a 20 K source shows that "SNR in minus NF" is 10 dB too optimistic, and a 77 K feeder has a lower noise figure than its loss', async () => {
+    const { ctx, page } = await open(srv.url);
+    await routeTo(page, 'm4');
+    await setRange(page, 'T', 20); await page.waitForTimeout(150);
+    let t = await page.evaluate(() => document.getElementById('m4').innerText);
+    assert(/10\.02 dB too optimistic/.test(t) && /14\.83 dB/.test(t), 'the NF-shortcut note is wrong or missing: ' + (t.match(/SNR in . SNR out[^]{0,260}/) || ['(none)'])[0]);
+    await setRange(page, 'T', 290); await setRange(page, 'feedT', 77); await page.waitForTimeout(150);
+    t = await page.evaluate(() => document.getElementById('m4').innerText);
+    const m = t.match(/Feeder at 77 K adds T_p\(L.1\) = ([\d.]+) K, so its noise figure is ([\d.]+) dB, not its loss \(1\.5 dB\)/);
+    assert(m, 'the cold-feeder note is missing: ' + (t.match(/Feeder at[^]{0,120}/) || ['(none)'])[0]);
+    assert(Math.abs(+m[1] - 77 * (Math.pow(10, 0.15) - 1)) < 0.1 && +m[2] < 1.5 && +m[2] > 0.3, 'feeder numbers are off: ' + m[0]);
+    await ctx.close();
+  });
+  await check('Model information: Link Lab shows class, equations, assumptions, limits, references and validation, collapsed until opened', async () => {
+    const { ctx, page } = await open(srv.url);
+    await routeTo(page, 'm4');
+    const panels = page.locator('#m4 details[data-model]');
+    assert((await panels.count()) === 3, 'expected 3 model panels in the Link Lab, found ' + (await panels.count()));
+    assert(!(await panels.first().evaluate((d) => d.open)), 'panels should start collapsed');
+    await panels.first().locator('summary').click();
+    const t = await panels.first().innerText();
+    for (const need of [/Model class: Analytical/, /Governing equations/, /T_e = T₀\(F − 1\)/, /Assumptions/, /Validity range/, /Known limitations/, /Reference sources/, /Friis/, /Validation/, /do not come from this code/, /last verified \d{4}-\d{2}-\d{2}/]) assert(need.test(t), 'model panel lacks ' + need);
+    await ctx.close();
+  });
+  await check('Engine regression suite (module 16): runs in the page, every case passes, none skipped, unimplemented categories are labelled, results download as JSON', async () => {
+    const { ctx, page, errors } = await open(srv.url);
+    await routeTo(page, 'm16');
+    await page.locator('#engine-run').click();
+    await page.waitForFunction(() => /cases passed|cases failed/.test(document.getElementById('m16').innerText), null, { timeout: 15000 });
+    const t = await page.evaluate(() => document.getElementById('m16').innerText);
+    assert(/All \d+ cases passed/.test(t) && !/✗/.test(t), 'a case failed or the summary is missing: ' + (t.match(/(All|\d+ of) \d+ cases[^.]*/) || ['?'])[0]);
+    assert(/Skipped\s*\n?\s*0/.test(t), 'skipped count not shown as 0');
+    for (const id of ['R01', 'R07', 'R17', 'X08', 'X09', 'G01', 'G02']) assert(t.includes(id), 'case ' + id + ' not listed');
+    assert(/NOT IMPLEMENTED: There is no Monte Carlo engine yet/.test(t) && /NOT IMPLEMENTED: Module 13/.test(t), 'categories without cases are not labelled as not implemented');
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /Save the results \(JSON\)/ }).click()]);
+    const file = path.join(os.tmpdir(), 'engine-regression-test-' + process.pid + '.json'); await download.saveAs(file);
+    const j = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(file, { force: true });
+    assert(j.failed === 0 && j.skipped === 0 && j.total === j.passed && j.results.length === j.total && j.engineVersion && j.referenceProvenance.scipy, 'saved JSON is not the full result record');
+    assert(!errors.length, errors.join('; '));
+    await ctx.close();
+  });
   await check('every utility class used on screen has a style rule (nothing relied on the Tailwind CDN)', async () => {
     const { ctx, page } = await open(srv.url);
     const missing = new Set();

@@ -1,0 +1,718 @@
+{
+ "engineVersion": "1.0.0",
+ "referenceProvenance": {
+  "generated_by": "validation/scripts/generate_reference_cases.py",
+  "generated_utc": "2026-12-22T13:51:42Z",
+  "python": "3.13.18",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "mpmath": "1.4.1",
+  "scikit-rf": "2.3.0",
+  "note": "Values are produced by the libraries above, not typed in. The JavaScript engine is never imported."
+ },
+ "ranAt": "2026-12-22T17:03:04.188Z",
+ "ms": 58,
+ "random": "none: every case is deterministic, no random seed is used",
+ "total": 38,
+ "passed": 38,
+ "failed": 0,
+ "skipped": 0,
+ "points": 385,
+ "maxAbsErr": 1.6186372973024845,
+ "maxRelErr": 0.000020070525892052097,
+ "maxLogErr": 0.00008716431172469312,
+ "categories": [
+  {
+   "id": "analytical",
+   "label": "Analytical reference cases",
+   "implemented": true,
+   "cases": 16,
+   "points": 81,
+   "maxAbsErr": 1.6186372973024845,
+   "maxRelErr": 0.000020070525892052097
+  },
+  {
+   "id": "external",
+   "label": "External numerical reference cases",
+   "implemented": true,
+   "cases": 12,
+   "points": 222,
+   "maxAbsErr": 1.1920928955078125e-7,
+   "maxRelErr": 2.358858305906151e-8
+  },
+  {
+   "id": "property",
+   "label": "Property-based testing",
+   "implemented": true,
+   "cases": 2,
+   "points": 44,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 2.886579864025407e-15
+  },
+  {
+   "id": "boundary",
+   "label": "Boundary-value testing",
+   "implemented": true,
+   "cases": 6,
+   "points": 24,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 2.842170943040401e-16
+  },
+  {
+   "id": "regression",
+   "label": "Regression testing",
+   "implemented": true,
+   "cases": 2,
+   "points": 14,
+   "maxAbsErr": 5.820766091346741e-11,
+   "maxRelErr": 5.0078916366291385e-16
+  },
+  {
+   "id": "internal",
+   "label": "Internal consistency",
+   "implemented": false,
+   "why": "The Answer Checker (above) is the second-route check of the calculators; the engine has none of its own yet.",
+   "cases": 0,
+   "points": 0,
+   "maxAbsErr": 0,
+   "maxRelErr": 0
+  },
+  {
+   "id": "statistical",
+   "label": "Statistical simulation testing",
+   "implemented": false,
+   "why": "There is no Monte Carlo engine yet (planned with the end-to-end communications simulator).",
+   "cases": 0,
+   "points": 0,
+   "maxAbsErr": 0,
+   "maxRelErr": 0
+  },
+  {
+   "id": "review",
+   "label": "Instructor content review",
+   "implemented": false,
+   "why": "Module 13, Content Review, holds the register; it has no reviewer sign-off yet.",
+   "cases": 0,
+   "points": 0,
+   "maxAbsErr": 0,
+   "maxRelErr": 0
+  }
+ ],
+ "results": [
+  {
+   "id": "R01",
+   "category": "analytical",
+   "model": "noise-cascade",
+   "title": "Thermal noise, 290 K, 10 kHz: −133.975 dBm",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js) - compared with the hand-derived value rounded to the digits shown in the title, so the recorded error is mostly that rounding",
+   "tolerance": {
+    "abs": 0.0005
+   },
+   "points": 1,
+   "maxAbsErr": 0.00018719422811841469,
+   "maxRelErr": 0.0000013972325293406583,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R02",
+   "category": "analytical",
+   "model": "path-free-space",
+   "title": "Free-space loss, 2.4 GHz, 1 km: 100.05 dB",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js) - compared with the hand-derived value rounded to the digits shown in the title, so the recorded error is mostly that rounding",
+   "tolerance": {
+    "abs": 0.005
+   },
+   "points": 1,
+   "maxAbsErr": 0.0020080561154998122,
+   "maxRelErr": 0.000020070525892052097,
+   "maxLogErr": 0.00008716431172469312,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R03",
+   "category": "analytical",
+   "model": "capacity",
+   "title": "Shannon capacity, 1 MHz, 10 dB: 3.45943 Mbit/s",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js) - compared with the hand-derived value rounded to the digits shown in the title, so the recorded error is mostly that rounding",
+   "tolerance": {
+    "rel": 0.000001
+   },
+   "points": 1,
+   "maxAbsErr": 1.6186372973024845,
+   "maxRelErr": 4.678913281385906e-7,
+   "maxLogErr": 0.000002032025743973274,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R04",
+   "category": "analytical",
+   "model": "analog-am-fm-pcm",
+   "title": "AM power, 100 W carrier, m = 0.8: 132 W total, 32 W sidebands, 16 W each",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 3,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R05",
+   "category": "analytical",
+   "model": "analog-am-fm-pcm",
+   "title": "FM Carson bandwidth, 75 kHz and 15 kHz: 180 kHz",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 1,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R06",
+   "category": "analytical",
+   "model": "superhet",
+   "title": "Superheterodyne, 1010 kHz, IF 455 kHz, high side: LO 1465 kHz, image 1920 kHz",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 2,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R07",
+   "category": "analytical",
+   "model": "rf-reflection",
+   "title": "Smith chart: 100 + j50 Ω on 50 Ω, 0.125 λ: z = 2 + j1, Γ = 0.4 + j0.2, VSWR 2.618, RL 6.9897 dB, ML 0.9691 dB, Z_in = 50 − j50 Ω",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0.000001
+   },
+   "points": 9,
+   "maxAbsErr": 1.7707798960486798e-7,
+   "maxRelErr": 1.3422821642979274e-7,
+   "maxLogErr": 5.829456975097305e-7,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R08",
+   "category": "analytical",
+   "model": "rf-reflection",
+   "title": "Perfect match: |Γ| 0, VSWR 1, ML 0 dB, RL +∞, phase undefined",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 5,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R09",
+   "category": "analytical",
+   "model": "rf-reflection",
+   "title": "Quarter-wave transformer 50 Ω to 100 Ω: 70.710678 Ω",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 5e-7
+   },
+   "points": 1,
+   "maxAbsErr": 1.1865475357808464e-7,
+   "maxRelErr": 1.6780316203174382e-9,
+   "maxLogErr": 7.2875991305551585e-9,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R10",
+   "category": "analytical",
+   "model": "noise-cascade",
+   "title": "NF 3.0102999566 dB at 290 K: F = 2, T_e = 290 K",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0.000001
+   },
+   "points": 2,
+   "maxAbsErr": 5.316849183145678e-9,
+   "maxRelErr": 1.8333962700502337e-11,
+   "maxLogErr": 7.962355458656826e-11,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R11",
+   "category": "analytical",
+   "model": "digital-ber",
+   "title": "Coherent BPSK BER at Eb/N0 = 0 dB: 0.0786496",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 5e-8
+   },
+   "points": 1,
+   "maxAbsErr": 3.5251424973514744e-9,
+   "maxRelErr": 4.4820857287913406e-8,
+   "maxLogErr": 1.9465450540700637e-7,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R12",
+   "category": "analytical",
+   "model": "digital-ber",
+   "title": "Coherent BPSK BER at Eb/N0 = 10 dB: 3.8721 × 10⁻⁶",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js) - compared with the hand-derived value rounded to the digits shown in the title, so the recorded error is mostly that rounding",
+   "tolerance": {
+    "rel": 0.0001
+   },
+   "points": 1,
+   "maxAbsErr": 8.215522049111353e-12,
+   "maxRelErr": 0.0000021217225921622256,
+   "maxLogErr": 0.000009214514363307513,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R13",
+   "category": "analytical",
+   "model": "analog-am-fm-pcm",
+   "title": "PCM, 8 kHz × 8 bit × 1 channel: 64 kbit/s",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 1,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R14",
+   "category": "analytical",
+   "model": "dsp-spectrum",
+   "title": "Single tone on a bin: peak bin, amplitude, DC bin, for rectangular, Hann, Hamming, Blackman and flat-top windows",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js); per-window bin values from numpy",
+   "tolerance": {
+    "rel": 1e-12,
+    "abs": 1e-12
+   },
+   "points": 20,
+   "maxAbsErr": 1.5543122344752192e-15,
+   "maxRelErr": 1.7763568394002505e-15,
+   "maxLogErr": 7.714619732426289e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R15",
+   "category": "analytical",
+   "model": "rf-reflection",
+   "title": "Matched lossless line: Z_in = Z₀ and VSWR 1 at 8 electrical lengths",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 1e-12
+   },
+   "points": 24,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R16",
+   "category": "analytical",
+   "model": "constants-units",
+   "title": "Power conversion: 0 dBm = 1 mW, 30 dBm = 1 W, −30 dBm = 1 µW, 0 dBW = 1 W",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "rel": 1e-12,
+    "abs": 1e-12
+   },
+   "points": 8,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "R17",
+   "category": "property",
+   "model": "noise-cascade",
+   "title": "Colder source: less source noise, higher SNR in and out, receiver noise remains, NF unchanged, SNR_in − NF wrong below T₀",
+   "reference": "hand derivation (shown in tests/engine/regression.test.js)",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 32,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X01",
+   "category": "external",
+   "model": "digital-ber",
+   "title": "erfc at 17 points from −1.5 to 26",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "rel": 1e-12
+   },
+   "points": 17,
+   "maxAbsErr": 1.734723475976807e-16,
+   "maxRelErr": 3.5485172848744296e-14,
+   "maxLogErr": 1.5429239464852318e-13,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X02",
+   "category": "external",
+   "model": "digital-ber",
+   "title": "Q(x) at 0, 1, 3, 5, 6",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "rel": 1e-12
+   },
+   "points": 5,
+   "maxAbsErr": 2.7755575615628914e-17,
+   "maxRelErr": 3.7729164511748904e-15,
+   "maxLogErr": 1.6393566931405848e-14,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X03",
+   "category": "external",
+   "model": "digital-ber",
+   "title": "BPSK BER at 9 values of Eb/N0 and QPSK symbol error at 3",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "rel": 1e-12
+   },
+   "points": 12,
+   "maxAbsErr": 4.614364446098307e-16,
+   "maxRelErr": 5.792602739734925e-14,
+   "maxLogErr": 2.5168946877040063e-13,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X04",
+   "category": "external",
+   "model": "noise-cascade",
+   "title": "Thermal noise at 6 (T, B) pairs",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-10
+   },
+   "points": 6,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 1.6336645408332655e-16,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X05",
+   "category": "external",
+   "model": "path-free-space",
+   "title": "Free-space loss at 7 frequency/distance pairs",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-10
+   },
+   "points": 7,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 2.001666859104535e-16,
+   "maxLogErr": 9.643274665532873e-16,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X06",
+   "category": "external",
+   "model": "capacity",
+   "title": "Shannon capacity at 4 (B, SNR) pairs; wideband limit 1/ln 2; Eb/N0 limit −1.5917 dB",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "rel": 1e-12,
+    "abs": 1e-12
+   },
+   "points": 6,
+   "maxAbsErr": 1.1920928955078125e-7,
+   "maxRelErr": 8.669544336011074e-16,
+   "maxLogErr": 3.857309866213147e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X07",
+   "category": "external",
+   "model": "path-log-distance",
+   "title": "Two-ray (2 cases) and log-distance (3 cases) loss",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-10
+   },
+   "points": 5,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X08",
+   "category": "external",
+   "model": "noise-cascade",
+   "title": "Receiver cascade (6 cases: 290 K and 20 K sources, cold feeder, LNA before feeder): NF, T_e, SNR in and out",
+   "reference": "independent stage-by-stage noise-power computation with mpmath, 50 digits (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-7
+   },
+   "points": 24,
+   "maxAbsErr": 5.684341886080802e-14,
+   "maxRelErr": 1.734516518107549e-16,
+   "maxLogErr": 9.643274665532873e-16,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X09",
+   "category": "external",
+   "model": "rf-reflection",
+   "title": "Γ, line input impedance, VSWR, return and mismatch loss at 9 loads (lossless and lossy, 50 and 75 Ω, up to reactive)",
+   "reference": "scikit-rf 2.3.0 (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 60,
+   "maxAbsErr": 3.552713678800501e-14,
+   "maxRelErr": 8.733594128269849e-16,
+   "maxLogErr": 3.85730986621315e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X10",
+   "category": "external",
+   "model": "dsp-spectrum",
+   "title": "Tone amplitude per bin for 6 windows (bins 0, 1, k₀−2…k₀+2, 100, 128) against numpy",
+   "reference": "scipy 1.18.1 / numpy 2.5.5 (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 54,
+   "maxAbsErr": 1.7763568394002505e-15,
+   "maxRelErr": 1.4546080337141699e-11,
+   "maxLogErr": 6.317261017063201e-11,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X11",
+   "category": "external",
+   "model": "digital-ber",
+   "title": "Upper 95 % confidence bound on BER at 7 (errors, bits) pairs, incl. 0 errors",
+   "reference": "scipy 1.18.1 / numpy 2.5.5 (validation/scripts/generate_reference_cases.py) (beta.ppf; closed form for 0 errors)",
+   "tolerance": {
+    "rel": 0.0002
+   },
+   "points": 7,
+   "maxAbsErr": 8.767292447586783e-15,
+   "maxRelErr": 2.358858305906151e-8,
+   "maxLogErr": 1.0244391591347592e-7,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X12",
+   "category": "external",
+   "model": "superhet",
+   "title": "7 frequency plans solved as roots of |f − f_LO| = f_IF, incl. low-side LO and image that do not exist",
+   "reference": "root-finding reference (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 19,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B01",
+   "category": "boundary",
+   "model": "rf-reflection",
+   "title": "Open, short, pure reactance: |Γ| = 1, VSWR = ∞, return loss 0 dB; open → phase 0°, short → 180°",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 1e-12
+   },
+   "points": 7,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B02",
+   "category": "boundary",
+   "model": "rf-reflection",
+   "title": "λ/4 section turns a short into an open (Z_in = ∞) and an open into a short; λ/2 repeats the load",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 4,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 2.842170943040401e-16,
+   "maxLogErr": 1.4464911998299308e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B03",
+   "category": "boundary",
+   "model": "constants-units",
+   "title": "Zero power is −∞ dBm; negative power, NF below 0 dB, wrong-dimension conversion are refused",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 4,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B04",
+   "category": "boundary",
+   "model": "noise-cascade",
+   "title": "Temperature ≤ 0 K, bandwidth ≤ 0 Hz, negative passive loss, negative physical temperature, empty receiver: refused",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 5,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B05",
+   "category": "boundary",
+   "model": "path-free-space",
+   "title": "The 1.010 MHz / 800 km default is flagged as not free space; 5 GHz over 5 km is not",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 2,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "B06",
+   "category": "boundary",
+   "model": "analog-am-fm-pcm",
+   "title": "Overmodulation (m > 1) is refused instead of extrapolated; m = 1 gives η = 1/3",
+   "reference": "analytical limits",
+   "tolerance": {
+    "abs": 1e-12
+   },
+   "points": 2,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "P01",
+   "category": "property",
+   "model": "rf-reflection",
+   "title": "Γ ↔ Z round trip at 4 impedances; |Γ| never exceeds 1 for passive loads",
+   "reference": "identity",
+   "tolerance": {
+    "rel": 1e-12,
+    "abs": 1e-12
+   },
+   "points": 12,
+   "maxAbsErr": 2.842170943040401e-14,
+   "maxRelErr": 2.886579864025407e-15,
+   "maxLogErr": 1.2536257065192713e-14,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "G01",
+   "category": "regression",
+   "model": "noise-cascade",
+   "title": "Link Lab defaults (1.010 MHz, 800 km, 0 dBm, 2 dBi + 2 dBi, 1.5 dB feeder, LNA 15 dB / 2.5 dB, mixer −7 dB / 7 dB, IF 30 dB / 4 dB, B = 10 kHz), source at 290 K: path loss, signal at the antenna, NF, T_e, SNR in and out, capacity",
+   "reference": "independent stage-by-stage noise-power computation with mpmath (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 0.000001,
+    "rel": 1e-9
+   },
+   "points": 7,
+   "maxAbsErr": 5.820766091346741e-11,
+   "maxRelErr": 5.0078916366291385e-16,
+   "maxLogErr": 2.410818666383218e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "G02",
+   "category": "regression",
+   "model": "noise-cascade",
+   "title": "Link Lab defaults (1.010 MHz, 800 km, 0 dBm, 2 dBi + 2 dBi, 1.5 dB feeder, LNA 15 dB / 2.5 dB, mixer −7 dB / 7 dB, IF 30 dB / 4 dB, B = 10 kHz), source at 20 K: path loss, signal at the antenna, NF, T_e, SNR in and out, capacity",
+   "reference": "independent stage-by-stage noise-power computation with mpmath (validation/scripts/generate_reference_cases.py)",
+   "tolerance": {
+    "abs": 0.000001,
+    "rel": 1e-9
+   },
+   "points": 7,
+   "maxAbsErr": 5.820766091346741e-11,
+   "maxRelErr": 4.827052752790769e-16,
+   "maxLogErr": 1.9286549331065747e-15,
+   "status": "pass",
+   "message": ""
+  }
+ ],
+ "node": "v22.23.5"
+}

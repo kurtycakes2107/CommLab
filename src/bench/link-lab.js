@@ -7,6 +7,8 @@ import { Icon, Readout, Slider } from '../ui/primitives.js';
 import { dec, fmtBps, fmtF, fmtHz, fmtW, fromDB, toDB } from '../core/units.js';
 import { useEffect, useRef } from '../core/react-hooks.js';
 import { _defineProperty } from '../core/helpers.js';
+import { ModelInfo } from '../ui/model-info.js';
+import { T0 } from '../core/units.js';
 
 export function Link(_ref27) {
   var s = _ref27.s,
@@ -36,7 +38,11 @@ export function Link(_ref27) {
     };
   return React.createElement("div", {
     className: "p-4 grid gap-5"
-  }, React.createElement("div", {
+  }, lk.error && React.createElement("div", {
+    'data-added': 'link-error',
+    role: "alert",
+    className: "inset p-3 r text-[13px]"
+  }, React.createElement("b", null, "These settings cannot be calculated: "), lk.error.message, ". No numbers are shown rather than wrong ones; change the value or use the reset control."), React.createElement("div", {
     className: "grid gap-4 md:grid-cols-3"
   }, React.createElement("div", null, React.createElement(Slider, {
     id: "B",
@@ -141,7 +147,9 @@ export function Link(_ref27) {
     className: "grid gap-3 content-start"
   }, React.createElement("div", {
     className: "lab c"
-  }, "Path and receiver chain (f_c = ", fmtF(s.fc), ")"), React.createElement("div", {
+  }, "Path and receiver chain (f_c = ", fmtF(s.fc), ")"), React.createElement(PathNote, {
+    lk: lk
+  }), React.createElement("div", {
     className: "grid gap-3 grid-cols-2"
   }, React.createElement(Slider, {
     id: "dist",
@@ -159,7 +167,24 @@ export function Link(_ref27) {
         dist: v
       });
     }
-  }), rowSl('feed', 'Feed loss', 'feed', 0, 10, 0.1, 'dB'), rowSl('gt', 'Tx antenna G_t', 'Gt', -5, 40, 0.5, 'dBi'), rowSl('gr', 'Rx antenna G_r', 'Gr', -5, 40, 0.5, 'dBi'), rowSl('lg', 'LNA gain', 'lnaG', 0, 40, 0.5, 'dB'), rowSl('ln', 'LNA NF', 'lnaNF', 0.3, 10, 0.1, 'dB'), rowSl('mg', 'Mixer gain', 'mixG', -15, 10, 0.5, 'dB'), rowSl('mn', 'Mixer NF', 'mixNF', 2, 20, 0.5, 'dB'), rowSl('ig', 'IF amp gain', 'ifG', 0, 60, 0.5, 'dB'), rowSl('in', 'IF amp NF', 'ifNF', 1, 15, 0.5, 'dB')), React.createElement("div", {
+  }), rowSl('feed', 'Feed loss', 'feed', 0, 10, 0.1, 'dB'), rowSl('gt', 'Tx antenna G_t', 'Gt', -5, 40, 0.5, 'dBi'), rowSl('gr', 'Rx antenna G_r', 'Gr', -5, 40, 0.5, 'dBi'), rowSl('lg', 'LNA gain', 'lnaG', 0, 40, 0.5, 'dB'), rowSl('ln', 'LNA NF', 'lnaNF', 0.3, 10, 0.1, 'dB'), rowSl('mg', 'Mixer gain', 'mixG', -15, 10, 0.5, 'dB'), rowSl('mn', 'Mixer NF', 'mixNF', 2, 20, 0.5, 'dB'), rowSl('ig', 'IF amp gain', 'ifG', 0, 60, 0.5, 'dB'), rowSl('in', 'IF amp NF', 'ifNF', 1, 15, 0.5, 'dB'), React.createElement("div", {
+    'data-added': 'feeder-temperature',
+    className: "min-w-0"
+  }, React.createElement(Slider, {
+    id: "feedT",
+    label: "Feeder physical temperature T_p",
+    value: s.feedT === undefined ? T0 : s.feedT,
+    min: 1,
+    max: 400,
+    step: 1,
+    unit: "K",
+    onChange: function onChange(v) {
+      return set({
+        feedT: v
+      });
+    },
+    tone: "amb"
+  }))), React.createElement("div", {
     className: "inset p-3 mono text-[12px] overflow-auto"
   }, React.createElement("div", {
     className: "grid gap-1",
@@ -179,7 +204,10 @@ export function Link(_ref27) {
     }, dec(x.NF, 1)), React.createElement("span", null, dec(fromDB(x.NF), 2)));
   }), React.createElement("div", {
     className: "d mt-1"
-  }, "F = F\u2081 + (F\u2082\u22121)/G\u2081 + (F\u2083\u22121)/G\u2081G\u2082 + \u2026 \u2192 ", dec(fromDB(lk.NFdB), 3), " = ", dec(lk.NFdB, 2), " dB, T_e = ", dec(lk.Te, 0), " K")))), React.createElement("div", {
+  }, "F = F\u2081 + (F\u2082\u22121)/G\u2081 + (F\u2083\u22121)/G\u2081G\u2082 + \u2026 \u2192 ", dec(fromDB(lk.NFdB), 3), " = ", dec(lk.NFdB, 2), " dB, T_e = ", dec(lk.Te, 0), " K"), React.createElement(NoiseNote, {
+    lk: lk,
+    s: s
+  })))), React.createElement("div", {
     className: "grid gap-3 content-start"
   }, React.createElement("div", {
     className: "lab c"
@@ -188,7 +216,10 @@ export function Link(_ref27) {
     lk: lk
   }), React.createElement("div", {
     className: "d text-[12px]"
-  }, "Capacity rises with B only until noise power (\u221DB) cancels the gain. Signal at antenna terminals: ", dec(lk.Sant, 1), " dBm."))), React.createElement("div", null, React.createElement("div", {
+  }, "Capacity rises with B only until noise power (\u221DB) cancels the gain. Signal at antenna terminals: ", dec(lk.Sant, 1), " dBm."), React.createElement(CapNote, {
+    lk: lk,
+    s: s
+  }))), React.createElement("div", null, React.createElement("div", {
     className: "lab mb-1 g flex items-center gap-2"
   }, React.createElement(Icon, {
     name: "Terminal",
@@ -205,5 +236,51 @@ export function Link(_ref27) {
     }, React.createElement("span", {
       className: "d"
     }, l.t, " "), l.m);
-  }))));
+  }))), React.createElement("div", {
+    'data-added': 'model-panels',
+    className: "grid gap-2"
+  }, React.createElement(ModelInfo, {
+    id: "noise-cascade"
+  }), React.createElement(ModelInfo, {
+    id: "path-free-space"
+  }), React.createElement(ModelInfo, {
+    id: "capacity"
+  })));
+}
+
+// Notes added in 35.2.0. Each is a data-added element: the v34 equivalence test hides them and compares everything else exactly.
+function PathNote(_ref) {
+  var lk = _ref.lk;
+  var p = lk.path;
+  if (!p) return null;
+  return React.createElement("div", {
+    'data-added': 'path-note',
+    className: "text-[12px] leading-snug " + (p.applicable ? 'd' : 'a'),
+    role: p.applicable ? undefined : 'note'
+  }, React.createElement("b", null, "Path model: ideal free space"), " between isotropic antennas. No terrain, ground, Earth curvature, atmosphere, fading or polarisation loss, and it is a single deterministic number, not a coverage prediction.", p.warnings.map(function (w, i) {
+    return React.createElement("div", {
+      key: i
+    }, "\u26A0 ", w, ".");
+  }));
+}
+function NoiseNote(_ref2) {
+  var lk = _ref2.lk,
+    s = _ref2.s;
+  if (!lk.stages || !lk.stages.length) return null;
+  var tp = lk.feedT,
+    Lf = Math.pow(10, s.feed / 10);
+  return React.createElement("div", {
+    'data-added': 'noise-note',
+    className: "d mt-2 grid gap-1 leading-snug"
+  }, React.createElement("div", null, "SNR in \u2212 SNR out = 10\u00B7log\u2081\u2080(1 + T_e/T) = ", dec(lk.degradationDb, 2), " dB (T = ", dec(s.T, 0), " K). Subtracting the noise figure instead (", dec(lk.NFdB, 2), " dB) would be ", Math.abs(lk.nfShortcutErrorDb) < 0.005 ? 'the same here, because the source is at 290 K, the temperature the noise figure is defined at.' : dec(Math.abs(lk.nfShortcutErrorDb), 2) + ' dB ' + (lk.nfShortcutErrorDb > 0 ? 'too optimistic' : 'too pessimistic') + ', because it assumes a 290 K source.'), tp !== T0 && React.createElement("div", null, "Feeder at ", dec(tp, 0), " K adds T_p(L\u22121) = ", dec(tp * (Lf - 1), 1), " K, so its noise figure is ", dec(lk.stages[0].NF, 2), " dB, not its loss (", dec(s.feed, 1), " dB)."));
+}
+function CapNote(_ref3) {
+  var lk = _ref3.lk,
+    s = _ref3.s;
+  if (!(lk.Nsys > 0)) return null;
+  var N0 = lk.Nsys / s.B;
+  return React.createElement("div", {
+    'data-added': 'capacity-note',
+    className: "d text-[12px] leading-snug mt-1"
+  }, "Held fixed along the curve: received signal power S = ", fmtW(lk.Sw), " and noise density N\u2080 = k(T + T_e) = ", N0.toExponential(2), " W/Hz; the noise power N = N\u2080B grows with B. Limit as B \u2192 \u221E: S/(N\u2080 ln 2) = ", fmtBps(lk.Sw / (N0 * Math.LN2)), ". This is a theoretical limit for ideal coding in Gaussian noise, not a data rate this link will deliver.");
 }

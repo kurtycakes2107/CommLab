@@ -2,6 +2,9 @@
 // Recovered from CommsLab v34 (main script lines 114-338).
 import { FSPL_MHZ_KM, KB, Q, R50, T0, besselJ, fromDB, toDB } from './units.js';
 import { _toConsumableArray } from './helpers.js';
+import { cascade } from '../engine/noise.js';
+import { freeSpace } from '../engine/propagation.js';
+import { EngineeringError } from '../engine/quantity.js';
 
 export var BANDS = {
   AM: {
@@ -184,39 +187,23 @@ export function randn() {
 export function linkMath(s, fcMHz) {
   var fspl = FSPL_MHZ_KM + 20 * Math.log10(Math.max(s.dist, 1e-3)) + 20 * Math.log10(fcMHz);
   var Sant = s.Ps + s.Gt + s.Gr - fspl;
-  var stages = [{
-    n: 'Feed',
-    G: -s.feed,
-    NF: s.feed
-  }, {
-    n: 'LNA/RF',
-    G: s.lnaG,
-    NF: s.lnaNF
-  }, {
-    n: 'Mixer',
-    G: s.mixG,
-    NF: s.mixNF
-  }, {
-    n: 'IF amp',
-    G: s.ifG,
-    NF: s.ifNF
-  }];
-  var F = 1,
-    Gacc = 1;
-  stages.forEach(function (st, i) {
-    var f = fromDB(st.NF),
-      g = fromDB(st.G);
-    F += i === 0 ? f - 1 : (f - 1) / Gacc;
-    Gacc *= g;
-  });
-  var Gchain = toDB(Gacc),
-    NFdB = toDB(F),
-    Te = T0 * (F - 1);
-  var Nin = KB * s.T * s.B,
-    Nsys = KB * (s.T + Te) * s.B;
   var Sw = fromDB(Sant) * 1e-3;
-  var snrIn = toDB(Sw / Nin),
-    snrOut = toDB(Sw / Nsys);
+  // The feeder is a passive stage at physical temperature feedT (default T0 = 290 K, which gives the textbook F = loss). The
+  // cascade itself (Friis, SNR, degradation) is src/engine/noise.js; this function only maps its result to the bench's fields.
+  var feedT = s.feedT === undefined ? T0 : s.feedT;
+  var path = freeSpace({ fHz: fcMHz * 1e6, dM: Math.max(s.dist, 1e-3) * 1e3 });
+  var cs;
+  try {
+    cs = cascade([{ name: 'Feed', kind: 'passive', lossDb: s.feed, tPhysK: feedT }, { name: 'LNA/RF', gainDb: s.lnaG, nfDb: s.lnaNF }, { name: 'Mixer', gainDb: s.mixG, nfDb: s.mixNF }, { name: 'IF amp', gainDb: s.ifG, nfDb: s.ifNF }], { Tsource: s.T, B: s.B, Psig: Sw, k: KB, T0: T0 });
+  } catch (e) {
+    if (!(e instanceof EngineeringError)) throw e;
+    // Invalid input (for instance a non-positive bandwidth in a damaged saved state): say so, and give no numbers rather than wrong ones.
+    var nan = NaN;
+    return { error: { code: e.code, message: e.message }, fspl: fspl, Sant: Sant, Gchain: nan, NFdB: nan, Te: nan, Nin: nan, Nsys: nan, snrIn: nan, snrOut: nan, C: nan, att: nan, gain: nan, Pout: nan, Nout: nan, stages: [], Sw: Sw, path: path, feedT: feedT };
+  }
+  var stages = cs.stages.map(function (r) { return { n: r.name, G: r.gainDb, NF: r.nfDb }; });
+  var Gchain = cs.gainDb, NFdB = cs.nfDb, Te = cs.Te, Nin = cs.Nin, Nsys = cs.Nsys;
+  var snrIn = cs.snrInDb, snrOut = cs.snrOutDb;
   var C = s.B * Math.log2(1 + Sw / Nsys);
   return {
     fspl: fspl,
@@ -234,6 +221,12 @@ export function linkMath(s, fcMHz) {
     Pout: Sant + Gchain,
     Nout: toDB(Nsys / 1e-3) + Gchain,
     stages: stages,
-    Sw: Sw
+    Sw: Sw,
+    // added in 35.2.0 (nothing above changed): the pieces the shortcut "SNR_out = SNR_in - NF" leaves out, and the path model's own warnings
+    Tsys: cs.Tsys,
+    degradationDb: cs.degradationDb,
+    nfShortcutErrorDb: cs.nfShortcutErrorDb,
+    feedT: feedT,
+    path: path
   };
 }
