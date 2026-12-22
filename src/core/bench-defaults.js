@@ -34,7 +34,8 @@ export var DEFAULTS = {
   mixG: -7,
   mixNF: 7,
   ifG: 30,
-  ifNF: 4
+  ifNF: 4,
+  feedT: 290
 };
 export var isoBand = function isoBand(b) {
   return {

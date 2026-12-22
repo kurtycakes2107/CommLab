@@ -22,6 +22,9 @@ draw still frames under reduced motion, the log no longer re-renders the app eve
 5. **A switch for animation.** Reduced motion follows the system setting only; settings has "smooth scrolling" but nothing for canvases.
 6. **Unload modules you have not used for a while** if memory on small phones turns out to matter (their state would have to be saved first).
 
+## Upgrade programme (phases 2-7 of the brief)
+Order and exit criteria: `docs/IMPLEMENTATION_PLAN.md`. State: `docs/IMPLEMENTATION_STATUS.md`. Next three: **P0-3** load real 35.1.0 user data into the new build and test it; **P1-2** make the Smith chart, `rxMath` and `berTheory` call the engine and delete their copies; **P1-5** a seeded Monte Carlo engine with confidence intervals (the in-app suite lists statistical simulation as NOT IMPLEMENTED until it exists).
+
 ## Engineering
 * **Es/N0 from link SNR (decision 5 chose disclosure only).** If wanted later: offer the exact conversion
   Es/N0 = SNR + 10 log(B/R_s) as an option, keep the simple link as the default, and update the challenges that depend on it.

@@ -1,0 +1,41 @@
+# Implementation plan
+
+Order of work follows the brief: **P0** correctness and data preservation · **P1** model validity and numerical tests · **P2** UX and accessibility · **P3** instruments · **P4** labs and reports · **P5** RF and microwave · **P6** end-to-end communications simulation · **P7** interoperability, performance, documentation.
+
+Status here is what exists on branch `upgrade/phase-1-foundation` (see `docs/IMPLEMENTATION_STATUS.md` for the line-by-line requirement table). "Done" means implemented **and** covered by a test that was run.
+
+## Phase 0: audit and baseline: done
+Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-12; limitations, model registry and validation matrix written.
+
+## Phase 1: engine, constants, regression suite, model information: done for the areas below, not for the whole product
+| Item | State |
+|---|---|
+| Pure engine modules (`src/engine/`): constants, quantity/units, noise, propagation, capacity, analog, digital, DSP, RF | done, tested |
+| 17 regression tests (TEST 1–17) and edge-case tests | done: `tests/engine/regression.test.js`, `edge-cases.test.js` |
+| External reference generation (numpy, scipy, mpmath, scikit-rf) and generated JS fixture | done: `validation/` |
+| In-app Verification (engine) panel, categories, JSON export, NOT IMPLEMENTED labelling | done in module 16 |
+| Model registry and Model information panels | done for 3 panels in the Link Lab; 10 registry entries |
+| Link Lab: path-model note, feeder physical temperature, NF-shortcut note, capacity caption | done |
+| Link Lab computed through the engine | done (`linkMath`) |
+| Other production code computed through the engine (Smith chart, receiver `rxMath`, scope/spectrum, `berTheory`, Digital Lab) | **not done**, see P1-2 |
+
+## Next work, in order
+
+| Id | Priority | Task | Done when |
+|---|---|---|---|
+| P0-3 | P0 | Test that loads real 35.1.0 `localStorage` data (every key in `ENGINEERING_AUDIT.md` §1) into the new build and checks it round-trips, plus a downgrade/backup check for `comms-sync-backup-v1` | e2e check with a fixture captured from the 35.1.0 build |
+| P1-2 | P1 | Make `SM.vswr/rl/ml/…`, `rxMath` and `berTheory` call the engine; delete their copies; the v34 equivalence run is the guard | no duplicate formulas; equivalence and engine suites pass |
+| P1-3 | P1 | Engine `Quantity` used by the calculators' unit selectors | calculator unit tests |
+| P1-4 | P1 | Model panels for every simulator; registry entries for the bench receiver, scope, spectrum, Smith chart, labs | registry test complete for each |
+| P1-5 | P1 | Statistical (Monte Carlo) engine with seeded generator and confidence intervals; internal-consistency category | categories leave "NOT IMPLEMENTED" only when cases run |
+| P2 | P2 | Design tokens and one design system file, navigation and home restructure, 10-width responsive audit, keyboard map, focus order review | axe plus layout tests at 320, 375, 768, 1024, 1440 px |
+| P3 | P3 | Oscilloscope and spectrum analyser rewrite on `dsp.js`: calibrated dBm, RBW/ENBW, windows, markers, averaging, trigger modes | validation against numpy tone and noise cases |
+| P4 | P4 | Lab workbook and report exports with assumptions, model ids, engine version and checksum | export round-trip test |
+| P5 | P5 | RF: S-parameters, Smith-chart matching, stubs, filters, microwave link planning | scikit-rf comparisons |
+| P6 | P6 | End-to-end digital chain (source, coding, mapping, shaping, channel, receiver, BER with confidence) | BER curves against theory with error bars |
+| P7 | P7 | Interoperability (CSV/JSON/Touchstone), performance budgets with the engine, developer/instructor/user guides, migration notes | docs complete and linked |
+
+Dependencies: P1-2 before P3/P5 (one implementation of each formula); P1-5 before P6; P0-3 before any change to stored data.
+
+## Rules that stay in force
+No deployment or publishing without explicit authorisation; no fabricated measurements, citations or approvals; no hard-coded outputs; no control that does nothing; additions are marked `data-added` so the v34 equivalence test keeps proving that nothing existing moved.

@@ -1,12 +1,15 @@
 // Physical constants, dB helpers, erfc/Q, Bessel J, number and unit formatting
 // Recovered from CommsLab v34 (main script lines 44-113).
+// The physical constants now come from src/engine/constants.js (one definition, with its source and derivation); ETA0 is the
+// CODATA 2022 free-space impedance derived there (376.730313411 ohm), 0.7 ppb below the CODATA 2018 value this file used before.
+import { PRECISE } from '../engine/constants.js';
 
 /** Speed of light in vacuum, m/s (exact by definition of the metre). The one value every model uses. */
-export var C_LIGHT = 299792458;
-export var KB = 1.380649e-23,
-  T0 = 290,
+export var C_LIGHT = PRECISE.c;
+export var KB = PRECISE.k,
+  T0 = PRECISE.T0,
   R50 = 50,
-  ETA0 = 376.730313668;
+  ETA0 = PRECISE.Z0;
 export var FSPL_MHZ_KM = 20 * Math.log10(4 * Math.PI * 1e9 / C_LIGHT),
   FSPL_GHZ_KM = FSPL_MHZ_KM + 60,
   K_T0_DBM_HZ = 10 * Math.log10(KB * T0 / 1e-3);

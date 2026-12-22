@@ -1,0 +1,146 @@
+// Model registry: what each engineering model is, what it assumes and where it stops. Read by the Model Information panel
+// (src/ui/model-info.js) and by tests/engine/registry.test.js, which fails if an entry is incomplete or names a test that does not exist.
+//
+// Rules for entries (docs/MODEL_REGISTRY.md has the same table in prose):
+//   * `references` lists real publications by author/title/publisher or organisation/number only. No page numbers, editions or
+//     section numbers are given, because they were not checked against the books in this repository's history.
+//   * `validation` names the tests that cover the model and says against what they compare. `independent` is true only when the
+//     expected values come from a different implementation (mpmath, scipy, numpy, scikit-rf) or from a hand derivation, never
+//     from this code.
+//   * `lastVerified` is the date the listed tests last passed in the session that edited the entry.
+//   * Nothing here claims standards compliance, accreditation or review by an instructor.
+
+export const ENGINE_VERSION = '1.0.0';
+export const LAST_VERIFIED = '2026-12-22';
+
+export const CLASSES = Object.freeze({
+  analytical: 'Analytical',
+  numerical: 'Numerical',
+  statistical: 'Statistical',
+  empirical: 'Empirical',
+  illustrative: 'Illustrative',
+  timeScaled: 'Time-scaled visualization',
+  simplified: 'Simplified educational approximation',
+  imported: 'Imported measurement data',
+});
+
+const E = (m) => Object.freeze(m);
+
+export const MODELS = [
+  E({
+    id: 'noise-cascade', name: 'Thermal noise and receiver cascade', version: '1.0.0', cls: 'analytical', module: 'src/engine/noise.js',
+    summary: 'Available thermal noise, noise factor, equivalent noise temperature, Friis cascade, input and output SNR at any source temperature.',
+    equations: ['N = k·T·B', 'F = 10^(NF/10),   T_e = T₀(F − 1),   T_sys = T_source + T_e', 'F = F₁ + (F₂−1)/G₁ + (F₃−1)/(G₁G₂) + …', 'SNR_out = P_s / [k·B·(T_source + T_e)]', 'passive stage, loss L, physical temperature T_p:  G = 1/L,  T_e = T_p(L − 1),  F = 1 + (T_p/T₀)(L − 1)', 'SNR_in − SNR_out = 10·log₁₀(1 + T_e/T_source)   (equals NF only when T_source = T₀)'],
+    variables: [['k', 'J/K', 'Boltzmann constant, 1.380649×10⁻²³ (exact)'], ['T', 'K', 'temperature, > 0'], ['B', 'Hz', 'noise bandwidth, > 0'], ['NF', 'dB', 'noise figure, ≥ 0, defined with the source at T₀ = 290 K'], ['G', '–', 'linear available gain'], ['P_s', 'W', 'signal power at the reference plane (antenna terminals)']],
+    units: 'inputs: K, Hz, dB, W, dBm; outputs: W, dBm, dB, K',
+    assumptions: ['Linear, time-invariant stages and white (thermal) noise', 'Matched, available-power bookkeeping at every interface', 'Gain and noise figure constant over B', 'Stage noises independent', 'Mixer noise figure entered as the single-sideband figure that applies to the wanted band'],
+    validity: 'T > 0 K, B > 0 Hz, NF ≥ 0 dB, passive loss ≥ 0 dB, physical temperature ≥ 0 K. Invalid values raise a named error; nothing is clamped.',
+    numerics: 'Closed form in double precision; the cascade is summed in the order F₁ + (F₂−1)/G₁ + …; no iteration.',
+    approximations: ['The noise-factor and noise-temperature forms are algebraically identical; the NF-subtraction shortcut is reported separately as an approximation that only holds at T_source = T₀.'],
+    limitations: ['No compression, intermodulation, phase noise or image-band noise folding', 'A feeder in the Link Lab defaults to 290 K; set its physical temperature to model a cooled feeder', 'Antenna noise temperature of sky, ground and atmosphere is not computed: the source temperature is an input'],
+    references: ['H. T. Friis, "Noise figures of radio receivers", Proceedings of the IRE, 1944', 'D. M. Pozar, Microwave Engineering (Wiley)', 'Wayne Tomasi, Electronic Communications Systems (Pearson)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 1, 10, 17', 'tests/engine/reference-cases.test.js: receiver cascade vs a stage-by-stage noise-power computation (mpmath), 6 cases incl. 20 K source and a 77 K feeder'], note: 'Reference route propagates noise power with thermal-equilibrium bookkeeping and does not use the Friis formula.' },
+  }),
+  E({
+    id: 'path-free-space', name: 'Free-space path loss', version: '1.0.0', cls: 'analytical', module: 'src/engine/propagation.js',
+    summary: 'Friis free-space loss between isotropic antennas, with warnings where the idealisation does not describe a real path.',
+    equations: ['L_fs = 20·log₁₀(4π·d·f / c)  [dB]', 'P_r = P_t + G_t + G_r − L_fs − other losses   [dBm]'],
+    variables: [['f', 'Hz', 'frequency, > 0'], ['d', 'm', 'distance, > 0'], ['c', 'm/s', 'speed of light, 299 792 458 (exact)']],
+    units: 'inputs: Hz, m, dBm, dBi; outputs: dB, dBm',
+    assumptions: ['Isotropic antennas, far field, unobstructed line of sight', 'No ground, terrain, Earth curvature, atmosphere or fading', 'Deterministic: one number, not a statistic'],
+    validity: 'Far field (d beyond a few wavelengths and beyond 2D²/λ of the antennas). The function warns for: d under one wavelength, d inside the far-field distance when an aperture is given, and f below 30 MHz with d over 10 km (ground-wave or sky-wave regime).',
+    numerics: 'Closed form.',
+    approximations: [],
+    limitations: ['It is not a coverage prediction. The Link Lab default (1.010 MHz, 800 km) is an ideal free-space number: a real medium-wave broadcast path is ground wave in daytime and sky wave at night, with very different loss', 'Polarisation mismatch, atmospheric gases and rain are not included unless entered as extra losses'],
+    references: ['ITU-R Recommendation P.525, Calculation of free-space attenuation', 'T. S. Rappaport, Wireless Communications: Principles and Practice (Prentice Hall)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 2', 'tests/engine/reference-cases.test.js: 7 frequency/distance pairs vs mpmath', 'tests/engine/edge-cases.test.js: applicability warnings'], note: '' },
+  }),
+  E({
+    id: 'path-log-distance', name: 'Log-distance and two-ray path loss', version: '1.0.0', cls: 'empirical', module: 'src/engine/propagation.js',
+    summary: 'Median path loss with an environment exponent, and the plane-earth two-ray asymptote beyond its crossover distance.',
+    equations: ['PL(d) = PL(d₀) + 10·n·log₁₀(d/d₀) + margin', 'two-ray:  PL = 40·log₁₀(d) − 20·log₁₀(h_t·h_r)   for d > 4π·h_t·h_r/λ'],
+    variables: [['n', '–', 'path-loss exponent (an input, fitted to an environment)'], ['d₀', 'm', 'reference distance'], ['h_t, h_r', 'm', 'antenna heights']],
+    units: 'inputs: Hz, m, dB; outputs: dB',
+    assumptions: ['Log-distance: n is a measured fit and varies with site; the result is a median, not a guarantee', 'Two-ray: flat perfectly reflecting ground, d much larger than antenna heights, antenna gains excluded'],
+    validity: 'Warns if d < d₀, if n is outside 1.5 to 6, if d is below the two-ray crossover, or if d is not much larger than the antenna heights.',
+    numerics: 'Closed form.', approximations: ['Two-ray is the large-distance asymptote of the two-ray interference pattern, not the pattern itself'],
+    limitations: ['No shadowing statistics beyond a fixed margin you enter', 'No frequency dependence of n or of ground reflection', 'Indoor presets are exponent choices, not a standardised indoor model'],
+    references: ['T. S. Rappaport, Wireless Communications: Principles and Practice (Prentice Hall)'],
+    validation: { independent: true, tests: ['tests/engine/reference-cases.test.js: two-ray and log-distance vs mpmath', 'tests/engine/edge-cases.test.js: applicability warnings'], note: 'Checks the arithmetic of the formulas. Whether n = 3 describes any particular building is not something these tests can say.' },
+  }),
+  E({
+    id: 'capacity', name: 'Shannon–Hartley channel capacity', version: '1.0.0', cls: 'analytical', module: 'src/engine/capacity.js',
+    summary: 'Capacity of an AWGN channel, with the sweep mode stated: fixed received power (noise grows with B) or fixed SNR.',
+    equations: ['C = B·log₂(1 + S/N),   N = N₀·B', 'fixed power:  C(B → ∞) = S/(N₀·ln 2) ≈ 1.4427·S/N₀', 'SNR needed for rate R:  2^(R/B) − 1', 'Eb/N₀ at capacity = (2^η − 1)/η → ln 2 (−1.59 dB) as η → 0'],
+    variables: [['B', 'Hz', 'bandwidth'], ['S', 'W', 'received signal power'], ['N₀', 'W/Hz', 'one-sided noise density k·T_sys'], ['η', 'bit/s/Hz', 'spectral efficiency R/B']],
+    units: 'inputs: Hz, W, W/Hz; outputs: bit/s',
+    assumptions: ['Additive white Gaussian noise, flat over B', 'Ideal coding of unbounded length', 'Fixed-power sweep keeps S and N₀ constant; fixed-SNR sweep scales S with B'],
+    validity: 'B > 0, S > 0, N₀ > 0; SNR ≥ 0.', numerics: 'Closed form.', approximations: [],
+    limitations: ['A theoretical upper limit, not equipment throughput or an achievable data rate', 'No modulation, coding gap, fading, interference or non-Gaussian noise'],
+    references: ['C. E. Shannon, "A Mathematical Theory of Communication", Bell System Technical Journal, 1948'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 3', 'tests/engine/reference-cases.test.js: 4 cases vs mpmath incl. the −10 dB case', 'tests/engine/edge-cases.test.js: wideband limit and sweep monotonicity'], note: '' },
+  }),
+  E({
+    id: 'rf-reflection', name: 'Reflection coefficient, VSWR and transmission-line input impedance', version: '1.0.0', cls: 'analytical', module: 'src/engine/rf.js',
+    summary: 'Γ, VSWR, return loss, mismatch loss, line input impedance (lossless or with attenuation), quarter-wave transformer, with open, short and matched limits returned as limits.',
+    equations: ['Γ = (Z_L − Z₀)/(Z_L + Z₀)', 'VSWR = (1 + |Γ|)/(1 − |Γ|),  RL = −20·log₁₀|Γ|,  ML = −10·log₁₀(1 − |Γ|²)', 'Γ(d) = Γ_L·e^(−2γd),  γ = α + jβ,  Z_in = Z₀(1 + Γ(d))/(1 − Γ(d))', 'Z_T = √(Z₀·R_L)'],
+    variables: [['Z_L', 'Ω', 'load impedance, Re ≥ 0; open circuit = {re: Infinity}'], ['Z₀', 'Ω', 'real, positive characteristic impedance'], ['d', 'λ', 'distance from the load toward the generator, in guided wavelengths'], ['α', 'Np/λ', 'attenuation per wavelength']],
+    units: 'inputs: Ω, wavelengths, Np/wavelength; outputs: complex Γ, Ω, dB, ratio',
+    assumptions: ['e^(+jωt) convention; moving toward the generator turns Γ clockwise', 'Uniform line, constant Z₀ and γ', 'Real Z₀ only; passive load unless allowActive is set'],
+    validity: 'Z₀ > 0, Re(Z_L) ≥ 0. Open/short/reactive loads give |Γ| = 1: VSWR = ∞, ML = ∞, RL = 0 dB. A matched load gives RL = ∞, ML = 0 dB and no defined phase. 1 − Γ below 10⁻¹² is reported as an open circuit.',
+    numerics: 'Reflection-coefficient form throughout, so tan(βl) = ∞ at a quarter wave needs no special case. Complex arithmetic on {re, im}.',
+    approximations: [], limitations: ['No frequency dependence of the line parameters in this module', 'No complex Z₀ (lossy-line characteristic impedance is taken as real)', 'The Smith Chart Lab (module 15) has its own arithmetic that is tested separately; it does not yet call this module'],
+    references: ['D. M. Pozar, Microwave Engineering (Wiley)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 7, 8, 9, 15', 'tests/engine/reference-cases.test.js: 9 line cases vs scikit-rf (lossless, lossy, open to reactive loads, 50 and 75 Ω)', 'tests/engine/edge-cases.test.js: open, short, reactive, λ/4 and λ/2 behaviour'], note: '' },
+  }),
+  E({
+    id: 'superhet', name: 'Superheterodyne frequency plan', version: '1.0.0', cls: 'analytical', module: 'src/engine/analog.js',
+    summary: 'Local-oscillator frequency, image frequency and image rejection for high-side or low-side injection.',
+    equations: ['f_IF = |f_LO − f_RF|', 'high side: f_LO = f_RF + f_IF, f_image = f_RF + 2f_IF;   low side: f_LO = f_RF − f_IF, f_image = f_RF − 2f_IF', 'IRR = 20·log₁₀√(1 + Q²ρ²),   ρ = f_im/f_s − f_s/f_im'],
+    variables: [['f_RF, f_IF, f_LO', 'any one unit', 'frequencies'], ['Q', '–', 'loaded Q of one preselector tuned circuit']],
+    units: 'any one consistent frequency unit', assumptions: ['Single-resonator preselector response (assumed, not measured)', 'Ideal mixer: only the difference product is used'],
+    validity: 'Low-side injection needs f_RF > f_IF; an image at or below 0 Hz does not exist and is reported as such.', numerics: 'Closed form.', approximations: ['The image-rejection expression models a single tuned circuit'],
+    limitations: ['No spurious responses (harmonic mixing, half-IF), no LO phase noise, no front-end overload', 'The Bench (module 2) uses its own copy of the same relations; it does not yet call this module'],
+    references: ['Wayne Tomasi, Electronic Communications Systems (Pearson)', 'L. E. Frenzel, Principles of Electronic Communication Systems (McGraw-Hill)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 6', 'tests/engine/reference-cases.test.js: 7 plans from a root-finding reference incl. the nonexistent image'], note: '' },
+  }),
+  E({
+    id: 'analog-am-fm-pcm', name: 'AM power, FM Carson bandwidth, PCM and sampling', version: '1.0.0', cls: 'analytical', module: 'src/engine/analog.js',
+    summary: 'Single-tone AM power split, FM modulation index and Carson bandwidth, PCM bit rate, SQNR, alias frequency.',
+    equations: ['P_t = P_c(1 + m²/2),  P_sb = P_c·m²/2,  η = m²/(2 + m²)   (m ≤ 1)', 'β = Δf/f_m,   B ≈ 2(Δf + f_m)', 'R = f_s·N·channels,   SQNR = 6.02N + 1.76 dB (full-scale sine)'],
+    variables: [['m', '–', 'modulation index'], ['Δf', 'Hz', 'peak frequency deviation'], ['f_m', 'Hz', 'message frequency'], ['N', 'bit', 'bits per sample']],
+    units: 'W, Hz, bit/s, dB', assumptions: ['AM: single-tone, m ≤ 1, ideal envelope', 'Carson: a rule of thumb for the bandwidth holding most of the power, not an exact bandwidth', 'SQNR: uniform quantiser, full-scale sine, no overload'],
+    validity: 'm in [0, 1]; m > 1 raises an error (the Bench computes the clipped-envelope case numerically).', numerics: 'Closed form.', approximations: ['Carson bandwidth is an approximation'],
+    limitations: ['No multitone messages, no pre-emphasis or noise threshold of FM'], references: ['S. Haykin, Communication Systems (Wiley)', 'B. P. Lathi, Modern Digital and Analog Communication Systems (Oxford University Press)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 4, 5, 13', 'tests/engine/edge-cases.test.js: overmodulation, aliasing, SQNR'], note: 'Expected values are hand derivations.' },
+  }),
+  E({
+    id: 'digital-ber', name: 'Coherent BPSK/QPSK error probability and BER confidence bounds', version: '1.0.0', cls: 'analytical', module: 'src/engine/digital.js',
+    summary: 'Exact Q-function based BPSK and Gray-QPSK bit error rate in AWGN, QPSK symbol error, and an exact upper confidence limit on BER from an error count.',
+    equations: ['BER = Q(√(2·E_b/N₀)),   Q(x) = ½·erfc(x/√2)', 'SER(QPSK) = 2Q − Q²', 'upper limit after k errors in n bits: Clopper–Pearson; k = 0: 1 − (1 − conf)^(1/n)'],
+    variables: [['E_b/N₀', 'dB', 'bit energy to noise density'], ['k, n', '–', 'error count, bit count']], units: 'dB in; probability out',
+    assumptions: ['Coherent detection, perfect synchronisation and channel knowledge, AWGN, Gray mapping, equiprobable bits'], validity: 'any real Eb/N0; erfc accurate to about 10⁻¹⁵ relative for x ≤ 26.6, 0 beyond (true value below 10⁻³⁰⁰)', numerics: 'erfc: positive-term series below x = 2 and a continued fraction above; binomial tail by bisection in log space.', approximations: [],
+    limitations: ['M-ary PSK/QAM here are not implemented in the engine yet; the Bench uses the high-SNR nearest-neighbour approximations', 'No fading, timing error or coding'], references: ['J. G. Proakis, Digital Communications (McGraw-Hill)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 11, 12', 'tests/engine/reference-cases.test.js: erfc, Q and BER vs mpmath (50 digits); upper bounds vs scipy.stats.beta'], note: '' },
+  }),
+  E({
+    id: 'dsp-spectrum', name: 'FFT, windows and calibrated one-sided spectrum', version: '1.0.0', cls: 'numerical', module: 'src/engine/dsp.js',
+    summary: 'Radix-2 FFT, periodic Hann/Hamming/Blackman/flat-top/Kaiser/rectangular windows with coherent gain and ENBW, and amplitude-calibrated one-sided spectra.',
+    equations: ['A_k = 2|X_k|/(N·CG),  CG = mean(w)', 'ENBW = N·Σw²/(Σw)²  [bins]', 'RMS(tone) = A/√2'],
+    variables: [['x', 'input units', 'samples'], ['f_s', 'Hz', 'sample rate'], ['N', '–', 'FFT length, power of two']], units: 'amplitude in the units of the samples; frequency in Hz',
+    assumptions: ['Periodic windows', 'Tone exactly on a bin for the exact amplitude reading; otherwise scalloping loss applies and is not corrected'], validity: 'N a power of two ≥ 2; real input.', numerics: 'Iterative in-place radix-2 with on-the-fly twiddles (adequate to 1e-12 on 64 points here; not benchmarked for long transforms).', approximations: [],
+    limitations: ['Module 3 (Oscilloscope and Spectrum Analyzer) does not yet use this module; its own analyzer is unchanged and unaudited', 'No dBm calibration (needs a stated volts-per-sample scale and load)', 'Bin spacing f_s/N is not the resolution bandwidth'],
+    references: ['F. J. Harris, "On the use of windows for harmonic analysis with the discrete Fourier transform", Proceedings of the IEEE, 1978', 'A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing (Pearson)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 14 (6 windows)', 'tests/engine/reference-cases.test.js: windows vs scipy.signal.windows, FFT vs numpy.fft'], note: '' },
+  }),
+  E({
+    id: 'constants-units', name: 'Constants and unit conversion', version: '1.0.0', cls: 'analytical', module: 'src/engine/constants.js, src/engine/quantity.js',
+    summary: '2019-SI exact constants, CODATA 2022 derived vacuum constants, a textbook set (c = 3×10⁸ m/s), dimension-checked conversion and decibel helpers.',
+    equations: ['μ₀ = 2hα/(e²c),   ε₀ = 1/(μ₀c²),   Z₀ = μ₀c'], variables: [['α⁻¹', '–', '137.035999177 (CODATA 2022 recommended value)']], units: 'SI', assumptions: ['Constants set is chosen explicitly (precise or textbook); there is no global switch'],
+    validity: 'Unit table: frequency, time, power, voltage, current, resistance, inductance, capacitance, length, angle, temperature, bit rate, symbol rate. Cross-dimension conversion throws.', numerics: 'Multipliers in double precision, no rounding.', approximations: [],
+    limitations: ['The CODATA 2022 digits were recalled and cross-checked by derivation, not downloaded from NIST in this session (see src/engine/constants.js); the Bench and the practice problems still choose their own constants (the course sets use c = 3×10⁸ on purpose)'], references: ['BIPM, The International System of Units (SI Brochure), the edition in force after the 2019 redefinition', 'NIST / CODATA recommended values of the fundamental physical constants'],
+    validation: { independent: true, tests: ['tests/engine/edge-cases.test.js: constants, conversions, decibels', 'tests/engine/regression.test.js: TEST 16'], note: '' },
+  }),
+];
+
+export const byId = (id) => MODELS.find((m) => m.id === id) || null;

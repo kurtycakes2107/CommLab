@@ -18,6 +18,8 @@
 //    "Save an offline copy" is pressed (v34 and the single-file build make it in memory); that takes about 85 ms, longer than
 //    the pause after a step, so without this the trace depended on how fast the machine was.
 //
+// Anything added since v34 is marked data-added and left out of the comparison on the new side (see run()); a change to something v34 already
+// had is not an addition and must be explained below.
 // Expected differences are listed in INTENDED, TOLERANT and V34_SOURCE_CHANGES and must each be explained. An unexplained difference fails the test.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +68,7 @@ const V34_SOURCE_CHANGES = [
   ['N = -174 + DB(p.bw * 1e3) + p.nf,', 'N = ' + KT0 + ' + DB(p.bw * 1e3) + p.nf,', 'EMC interference: noise floor'],
   ['return 20 * lgx(p.fi) + 20 * lgx(d / 1000) + 32.44;', 'return 20 * lgx(p.fi) + 20 * lgx(d / 1000) + ' + FSPL_MHZ + ';', 'EMC interference: path loss'],
   ['dreq = Math.pow(10, (Lreq - 20 * lgx(p.fi) - 32.44) / 20) * 1000;', 'dreq = Math.pow(10, (Lreq - 20 * lgx(p.fi) - ' + FSPL_MHZ + ') / 20) * 1000;', 'EMC interference: required distance'],
-  ['V = Math.sqrt(S * 377);', 'V = Math.sqrt(S * 376.730313668);', 'EMC field strength'],
+  ['V = Math.sqrt(S * 377);', 'V = Math.sqrt(S * 376.730313411);', 'EMC field strength'],
 ];
 function patchedV34() {
   let html = fs.readFileSync(path.join(root, 'legacy/commslab-v34.html'), 'utf8');
@@ -95,13 +97,19 @@ async function capture(page) {
       const visibleDom = () => {
         const r = document.getElementById('root').cloneNode(true);
         r.querySelectorAll('[hidden]').forEach((e) => e.remove());
+        r.querySelectorAll('[data-added]').forEach((e) => e.remove());   // additions since v34 (see header); everything else is compared exactly
         r.querySelectorAll('canvas').forEach((c) => { c.removeAttribute('width'); c.removeAttribute('height'); });
         return N(r.innerHTML.replace(/\s+/g, ' '));
       };
       const section = (id) => document.getElementById(id === 'home' ? 'root' : id);
       const re = new RegExp(skip, 'i');
       for (const route of routes) {
-        location.hash = route === 'home' ? '#home' : '#' + route; await sleep(300); window.__advance(); await sleep(200);
+        location.hash = route === 'home' ? '#home' : '#' + route; await sleep(300); window.__advance();
+        // Real-time wait for work the page does on a timer after a route opens. Module 19 builds its report preview (the whole report as HTML, hundreds of KB once
+        // runs have been captured) in a setTimeout of 0 to 450 ms plus the build itself. With 500 ms in total the snapshot of module 19 held the stale, empty preview
+        // ("No runs were added") in 2 of 3 runs on one machine, each time in a new build and never in v34 (the localStorage contents were identical on every route).
+        // With 1.3 s in total it matched in 2 of 2 runs. The wait is the same for all three pages.
+        await sleep(1000);
         out.dom[route] = visibleDom();
         const trace = []; const clicked = new Set();
         for (let s = 0; s < steps; s++) {
@@ -128,8 +136,11 @@ async function capture(page) {
   }, { routes: ROUTES, steps: STEPS, skip: SKIP, norm: NORMALISE.map(([r, t]) => [r.source, r.flags, t]) });
 }
 
-async function run(browser, name, url) {
+async function run(browser, name, url, { hideAdded = false } = {}) {
   const ctx = await deterministicContext(browser, { manualTime: true });
+  // Elements added since v34 carry data-added="..." (new notes, controls and panels). They do not exist in v34, so they are removed from the
+  // serialised DOM and hidden from innerText and from the scripted clicks, which then see exactly the controls v34 has. They are covered by tests/e2e.
+  if (hideAdded) await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '[data-added]{display:none !important}'; document.documentElement.appendChild(st); }); });
   // The new build only animates canvases that are on screen (IntersectionObserver); v34 animated every canvas. Which frame a
   // canvas shows, and how often its random noise is re-drawn, then depends on timing that the scripted session cannot
   // pin down, and Math.random is shared. Without IntersectionObserver the new build falls back to v34's behaviour, so
@@ -172,8 +183,8 @@ try {
   // ?mount=all = the v34 mounting model (every module mounted at start, none frozen). The scripted session draws on
   // Math.random in the order modules mount, so it can only be compared like for like in that mode. How the default
   // (lazy) mode behaves is covered by tests/e2e and tests/perf.
-  results.multi = await run(browser, 'multi-file build', srv.url + '?mount=all');
-  results.single = await run(browser, 'single-file build', pathToFileURL(single).href + '?mount=all');
+  results.multi = await run(browser, 'multi-file build', srv.url + '?mount=all', { hideAdded: true });
+  results.single = await run(browser, 'single-file build', pathToFileURL(single).href + '?mount=all', { hideAdded: true });
 } finally { await browser.close(); await srv.close(); }
 
 let failures = 0;

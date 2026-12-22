@@ -1,0 +1,51 @@
+# Implementation status and continuation notes
+
+State of branch `upgrade/phase-1-foundation` (from `main` at `cfca523`), 2026-12-22. **Nothing is pushed, merged, deployed or released.** Evidence for each "tested" claim is in `docs/VALIDATION_REPORT.md`.
+
+Status words: **Implemented and tested** · **Implemented but unverified** · **Partially implemented** · **Blocked** · **Deferred** · **Not started**.
+
+## Requirement status
+
+| Area (brief section) | Status | Evidence / what is missing |
+|---|---|---|
+| Phase 0: inspect, baseline, audit | Implemented and tested | baseline numbers measured; `ENGINEERING_AUDIT.md`. Not audited: scope/spectrum, Digital Lab, 20 simulators, layout at 10 widths, screen readers |
+| Required documents, Phase 0 set (audit, plan, registry, matrix, limitations) | Implemented | five files in `docs/` |
+| Required documents, later set (MATHEMATICAL_MODELS, USER/INSTRUCTOR/DEVELOPER guides, DATA_MIGRATION) | Not started | |
+| Engine: constants, units, dB, noise, propagation, capacity, analog, digital, DSP, RF | Implemented and tested | 58 engine tests, 38 in-app cases against numpy/scipy/mpmath/scikit-rf and hand derivations |
+| 17 independent regression tests (TEST 1–17) | Implemented and tested | `tests/engine/regression.test.js` |
+| External numerical validation | Implemented and tested for the engine | `validation/`; real library output only; CODATA 2022 digits not downloaded |
+| Link Lab computed by the engine | Implemented and tested | `linkMath`; regression cases G01/G02; v34 equivalence unchanged |
+| Link Lab propagation interpretation (1.010 MHz / 800 km) | Implemented and tested | note on screen; e2e check; the number itself unchanged |
+| Passive attenuator at physical temperature; NF-subtraction caveat | Implemented and tested | engine, slider, notes; 20 K and 77 K cases |
+| Shannon sweep modes (fixed power vs fixed SNR) and capacity limits | Partially implemented | engine has the modes and limits (tested); the chart shows only the fixed-power curve and says so; no UI to choose the other mode |
+| Model information panels with class badges | Partially implemented | 3 panels (Link Lab); 10 registry entries; no panels yet on other modules |
+| Verification Center with categories | Partially implemented | module 16 panel with 8 categories: 5 have cases; internal, statistical, review shown as NOT IMPLEMENTED; skipped never counted as passed. Not a full "center" for the whole app |
+| Other production code using the engine (Smith chart, `rxMath`, `berTheory`, scope/spectrum, Digital Lab) | Not started | each keeps its own copy; item P1-2 |
+| Statistical engine (Monte Carlo, confidence intervals) | Not started | |
+| Data preservation / backward-compatible migration | Implemented but unverified | no storage-handling code changed (diff shows none); no test with real 35.1.0 data (P0-3) |
+| Phase 2: design system, navigation/homepage, 10-width responsive audit | Not started | |
+| Phase 3: oscilloscope and spectrum analyser | Not started | the calibrated engine functions exist (`dsp.js`) but nothing uses them |
+| Phase 4: labs and reports (workbook, export with assumptions) | Not started | |
+| Phase 5: RF/microwave (S-parameters, matching, stubs, filters) | Not started | reflection/line functions exist in the engine; no S-parameter code |
+| Phase 6: end-to-end communications simulation | Not started | |
+| Phase 7: interoperability, performance, remaining guides | Not started | |
+| Deployment / publishing | Deferred by the brief | requires explicit authorisation; the live site could not be reached from the sandbox |
+
+## What uses the engine today
+
+* `src/core/bench-model.js` `linkMath`: kTB, Friis cascade (feeder as passive stage), SNR, free-space loss, capacity inputs.
+* `src/core/units.js`: `C_LIGHT`, `KB`, `T0`, `ETA0` come from `src/engine/constants.js`.
+* Module 16 panel and the Link Lab notes and model panels.
+
+Everything else computes with its own code (and its own tests). Duplicate implementations to remove under P1-2: `SM.vswr/rl/ml` (`src/tools/smith-chart.js`), `rxMath` and `berTheory` (`src/core/bench-model.js`), `erfc` (`src/core/units.js`), `DG.berTheory` (`src/digital/digital-lab.js`), spectrum code in module 3.
+
+## How to continue
+
+1. `cd` into the repo, `git checkout upgrade/phase-1-foundation`, `npm ci`, `npm run build`.
+2. Check the baseline: `npx vitest run` (104), `npm run test:e2e` (27), `npm run test:equiv` (about 3 minutes).
+3. References: needs Python with numpy, scipy, mpmath, scikit-rf: `python3 -I validation/scripts/generate_reference_cases.py`, then `node validation/scripts/export_reference_js.mjs`, then `node validation/scripts/run_engine_validation.mjs`.
+4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P0-3. Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
+5. Do not push, open a PR or deploy without the owner's go-ahead.
+
+## Decisions on record
+Es/N0 shortcut: disclosure only, behaviour unchanged (decision 5). Accounts and sync: Claude artifact host only. Hosting: Vercel (not deployed by this work).
