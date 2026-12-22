@@ -2,6 +2,21 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (Phase 2): layout, keyboard and contrast, measured
+
+### Fixed
+* **Modules 9 and 10 widened the whole page on phones** by 107 to 201 px (at 414 down to 320 px wide): a visually hidden "Open" table-header label (added in 35.1.0 for screen readers) sat outside the table's scroller. Its cell is now its containing block.
+* **Module 14 widened the page by 1 px at 320 px**: the file input and paste box now shrink with their column.
+* **Buttons, fields and selects had a boundary of 1.3:1** against the background (WCAG 1.4.11 asks 3:1); empty fields had no other visible edge. New token `--line-strong` (#636e7a: 3.57:1 on the page, 3.06:1 on the lightest surface) is used for their borders. Fields with an inline border are covered by one interim attribute rule.
+* The Phase 1 "Model class" badge set its size inline at 11 px (the readability layer only raises class-based sizes); now 12 px.
+
+### Added
+* `tests/layout/` (`audit.mjs`, `focus-audit.mjs`, `contrast-audit.mjs`) and five e2e checks: no page overflow and no target under 24 px at 320, 375, 768, 1024 and 1440 px on all 20 routes; every Tab stop has a visible focus indicator; control contrast; text at least 12 px; (the axe check is unchanged). Before the fixes the same audit found the overflow above and 294 controls under 3:1 on module 7.
+* `docs/DESIGN_SYSTEM.md`: tokens with computed contrast, rules, keyboard map, what is not done.
+
+### Not changed
+Navigation, home page and visual identity. No measured defect called for a restructure.
+
 ## Unreleased (35.2.0 in progress): calculation engine, Link Lab noise and path clarity, engine regression suite
 
 Phase 0 and 1 of the upgrade brief. Nothing existing was removed or renamed; everything added is marked `data-added` and the v34

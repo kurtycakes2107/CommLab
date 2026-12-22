@@ -63,7 +63,7 @@ export function EnginePanel() {
           React.createElement('thead', null, React.createElement('tr', null, ['Id', 'Category', 'Case', 'Values', 'Max abs', 'Max rel', 'Result'].map(function (h) { return React.createElement('th', { key: h, scope: 'col', className: 'text-left pr-2' }, h); }))),
           React.createElement('tbody', null, res.results.map(function (r) {
             return React.createElement('tr', { key: r.id }, React.createElement('th', { scope: 'row', className: 'text-left pr-2' }, r.id), React.createElement('td', { className: 'pr-2' }, r.category),
-              React.createElement('td', { className: 'pr-2 font-sans', style: { minWidth: 260 } }, r.title, React.createElement('div', { className: 'd text-[11px]' }, 'Reference: ' + r.reference + (r.message ? ' · ' + r.message : ''))),
+              React.createElement('td', { className: 'pr-2 font-sans', style: { minWidth: 260 } }, r.title, React.createElement('div', { className: 'd text-[12px]' }, 'Reference: ' + r.reference + (r.message ? ' · ' + r.message : ''))),
               React.createElement('td', { className: 'pr-2' }, r.points), React.createElement('td', { className: 'pr-2' }, sci(r.maxAbsErr)), React.createElement('td', { className: 'pr-2' }, sci(r.maxRelErr)),
               React.createElement('td', { className: r.status === 'pass' ? 'g' : 'r' }, r.status === 'pass' ? '✓ pass' : '✗ ' + r.status.toUpperCase()));
           }))))

@@ -28,7 +28,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | P1-3 | P1 | Engine `Quantity` used by the calculators' unit selectors | calculator unit tests |
 | P1-4 | P1 | Model panels for every simulator; registry entries for the bench receiver, scope, spectrum, Smith chart, labs | registry test complete for each |
 | P1-5 | P1 | Statistical (Monte Carlo) engine with seeded generator and confidence intervals; internal-consistency category | categories leave "NOT IMPLEMENTED" only when cases run |
-| P2 | P2 | Design tokens and one design system file, navigation and home restructure, 10-width responsive audit, keyboard map, focus order review | axe plus layout tests at 320, 375, 768, 1024, 1440 px |
+| P2 | P2 | **Done in part** (branch `upgrade/phase-2-ux`): layout, keyboard, contrast and text-size audits with fixes and e2e checks, `DESIGN_SYSTEM.md`. **Open:** navigation and home restructure (owner decision), `prefers-contrast`, RTL and print audits, sweeping open tabs and dialogs, screen-reader testing | axe plus layout tests at 320, 375, 768, 1024, 1440 px (met for default route states) |
 | P3 | P3 | Oscilloscope and spectrum analyser rewrite on `dsp.js`: calibrated dBm, RBW/ENBW, windows, markers, averaging, trigger modes | validation against numpy tone and noise cases |
 | P4 | P4 | Lab workbook and report exports with assumptions, model ids, engine version and checksum | export round-trip test |
 | P5 | P5 | RF: S-parameters, Smith-chart matching, stubs, filters, microwave link planning | scikit-rf comparisons |

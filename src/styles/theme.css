@@ -1,7 +1,7 @@
 /* Layout: sticky status bar, module rail of four stacked bench sections sharing one live state */
 :root{
   --bg:#111418; --panel:#181c21; --panel2:#1e2329; --line:#2b323a;
-  --ink:#d9dfe5; --dim:#9aa5b1; --green:#3ddc84; --amber:#ffb020; --cyan:#38d0e8; --red:#ff5d5d;
+  --line-strong:#636e7a; --ink:#d9dfe5; --dim:#9aa5b1; --green:#3ddc84; --amber:#ffb020; --cyan:#38d0e8; --red:#ff5d5d;
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
   --sans:'IBM Plex Sans','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
   color-scheme:dark;
@@ -105,3 +105,18 @@ h1,h2,h3{letter-spacing:.02em!important}
 .skip-link{position:absolute;left:8px;top:-60px;z-index:100;padding:8px 14px;background:var(--panel2);color:var(--ink);border:1px solid var(--cyan);border-radius:8px;text-decoration:none;font-weight:500}
 .skip-link:focus{top:8px}
 #main:focus{outline:none}
+
+/* Phase 2 layout fixes (measured by tests/layout/audit.mjs) */
+/* A visually hidden label inside a table cell is absolutely positioned; with no positioned ancestor it sat at the table's far edge, outside its
+   scroller, and widened the whole page by up to 200 px on phones (modules 9 and 10). The cell is now its containing block. */
+th:has(>.sr-only),td:has(>.sr-only){position:relative}
+/* The file input and the paste box have a minimum width of their own; cap them at the width of their container (module 14 at 320 px). */
+#sy-file,#sy-paste{max-width:100%;box-sizing:border-box}
+.grid:has(>#sy-file){grid-template-columns:minmax(0,1fr)}
+
+/* Non-text contrast (WCAG 1.4.11): the boundary of a button or field must reach 3:1 against what is behind it. --line (#2b323a) is 1.3:1 and stays
+   for panels and dividers; --line-strong (#636e7a) is 3.06:1 on the lightest surface it sits on (--panel2) and 3.6:1 on the page background. */
+.btn,.nvcrumb,select,textarea,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]){border-color:var(--line-strong)}
+/* Interim: fields whose border is set inline (style="border:1px solid var(--line)") cannot be reached by a normal rule. Matched by that inline value, and
+   only on form fields; panels and cards that use the same inline border keep it. Replace the inline styles with a class and delete this rule (TODO.md). */
+input[style*="var(--line)"],select[style*="var(--line)"],textarea[style*="var(--line)"]{border-color:var(--line-strong)!important}
