@@ -78,11 +78,23 @@ export function mismatch(G) {
     phaseDeg: phaseDefined ? (carg(G) * 180) / Math.PI : null,   // null = undefined (matched: any angle satisfies Gamma = 0)
     phaseDefined,
     vswr: m >= 1 ? Infinity : (1 + m) / (1 - m),
-    returnLossDb: m === 0 ? Infinity : -20 * Math.log10(m) + 0,                 // + 0 turns -0 into 0 (a matched or total-reflection limit must not print "-0 dB")
-    mismatchLossDb: m >= 1 ? Infinity : m === 0 ? 0 : -10 * Math.log10(1 - m * m) + 0,
+    returnLossDb: returnLossDb(m),
+    mismatchLossDb: mismatchLossDb(m),
     reflectedPowerFraction: m * m,
     deliveredPowerFraction: 1 - m * m,
   };
+}
+/** Return loss RL = -20 log10 |Gamma| in dB. A matched load (|Gamma| = 0) is +Infinity; total reflection (|Gamma| = 1) is 0 dB. */
+export function returnLossDb(m) {
+  requireNonNegative(m, '|Gamma|'); if (m > 1 + 1e-12) throw new EngineeringError('gamma-exceeds-one', `|Gamma| = ${m} exceeds 1: the load is not passive`, { quantity: '|Gamma|', value: m });
+  const x = Math.min(m, 1);
+  return x === 0 ? Infinity : -20 * Math.log10(x) + 0;   // + 0 turns -0 into 0 (a total-reflection limit must not print "-0 dB")
+}
+/** Mismatch loss ML = -10 log10(1 - |Gamma|^2) in dB: the power not delivered because of the reflection. 0 dB when matched, +Infinity at total reflection. */
+export function mismatchLossDb(m) {
+  requireNonNegative(m, '|Gamma|'); if (m > 1 + 1e-12) throw new EngineeringError('gamma-exceeds-one', `|Gamma| = ${m} exceeds 1: the load is not passive`, { quantity: '|Gamma|', value: m });
+  const x = Math.min(m, 1);
+  return x >= 1 ? Infinity : x === 0 ? 0 : -10 * Math.log10(1 - x * x) + 0;
 }
 /** VSWR from |Gamma|. |Gamma| = 1 is +Infinity. */
 export function vswrFromMag(m) { requireNonNegative(m, '|Gamma|'); if (m > 1) throw new EngineeringError('gamma-exceeds-one', '|Gamma| cannot exceed 1 for a passive load'); return m === 1 ? Infinity : (1 + m) / (1 - m); }
@@ -100,10 +112,16 @@ export function guidedWavelength(fHz, vf, c) { requirePositive(fHz, 'frequency',
 export function lineInput(ZL, Z0, lengthWavelengths, { attenuationNpPerWavelength = 0, allowActive = false } = {}) {
   requireFinite(lengthWavelengths, 'line length', 'wavelengths'); requireNonNegative(attenuationNpPerWavelength, 'attenuation', 'Np/wavelength');
   const G = gammaFromZ(ZL, Z0, { allowActive });
-  // Gamma(d) = Gamma_L e^{-2 gamma d} with gamma = alpha + j beta, beta = 2 pi / lambda:  magnitude e^{-2 alpha d}, phase -2 beta d
-  const rot = cpolar(Math.exp(-2 * attenuationNpPerWavelength * lengthWavelengths), -2 * (2 * Math.PI) * lengthWavelengths);
-  const Gline = cmul(G, rot);
+  const Gline = gammaAlongLine(G, lengthWavelengths, attenuationNpPerWavelength);
   return { Zin: zFromGamma(Gline, Z0), gammaIn: Gline };
+}
+/**
+ * Reflection coefficient seen `lengthWavelengths` toward the generator: Gamma(d) = Gamma_L e^{-2 gamma d}, gamma = alpha + j beta, beta = 2 pi / lambda_g,
+ * so the magnitude falls as e^{-2 alpha d} and the phase decreases by 4 pi d (clockwise on the Smith chart). Lossless when the attenuation is 0.
+ */
+export function gammaAlongLine(G, lengthWavelengths, attenuationNpPerWavelength = 0) {
+  requireFinite(lengthWavelengths, 'line length', 'wavelengths'); requireNonNegative(attenuationNpPerWavelength, 'attenuation', 'Np/wavelength');
+  return cmul(G, cpolar(Math.exp(-2 * attenuationNpPerWavelength * lengthWavelengths), -2 * (2 * Math.PI) * lengthWavelengths));
 }
 
 /** Quarter-wave transformer between two real impedances: Z_T = sqrt(Z_source Z_load). */

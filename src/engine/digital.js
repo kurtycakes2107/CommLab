@@ -8,6 +8,14 @@
 //
 // BPSK and QPSK with Gray mapping, coherent detection, AWGN, perfect synchronisation:  BER = Q( sqrt(2 Eb/N0) )  (exact).
 //   Q(x) = 0.5 erfc(x/sqrt 2).  Reference: J. G. Proakis, Digital Communications (McGraw-Hill).
+// Other schemes (berAwgn), all in AWGN, ideal synchronisation, equiprobable bits; gamma = Eb/N0 as a linear ratio:
+//   bfsk-coherent     Q( sqrt(gamma) )                 exact, orthogonal binary FSK with coherent detection
+//   dpsk              (1/2) exp(-gamma)                exact, binary differentially coherent PSK
+//   bfsk-noncoherent  (1/2) exp(-gamma/2)              exact, orthogonal binary FSK with envelope detection
+//   mpsk  (M >= 4)    (2/k) Q( sqrt(2 k gamma) sin(pi/M) )                       APPROXIMATION, k = log2 M, Gray mapping
+//   mqam  (M = 4^n)   (4/k)(1 - 1/sqrt M) Q( sqrt( 3 k gamma / (M - 1) ) )        APPROXIMATION, k = log2 M, Gray mapping, square grid
+// The M-ary rows keep only the nearest-neighbour term (the symbol error rate divided by k). That is accurate when the error probability
+// is small and overestimates it at low SNR, where it can even exceed 1/2; berAwgn returns it as computed and the caller decides how to show it.
 // A zero observed error count does NOT mean BER = 0: use berUpperBound for a one-sided upper confidence limit.
 
 import { requireFinite, requireNonNegative, requirePositive, EngineeringError } from './quantity.js';
@@ -29,8 +37,48 @@ export function erfc(x) {
 }
 export const qfunc = (x) => 0.5 * erfc(x / Math.SQRT2);
 
+/**
+ * Inverse of the Gaussian tail: the x for which Q(x) = p, 0 < p < 1 (Q(0) = 1/2; p > 1/2 gives a negative x).
+ * Bisection on Q, so it is as accurate as qfunc. Outside (0, 1) there is no such x and an EngineeringError is thrown.
+ */
+export function qinv(p) {
+  if (typeof p !== 'number' || !(p > 0 && p < 1)) throw new EngineeringError('probability-out-of-range', `the tail probability must be strictly between 0 and 1, got ${p}`, { quantity: 'p', value: p });
+  if (p > 0.5) return -qinv(1 - p);
+  let lo = 0, hi = 40;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (qfunc(m) > p) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+export const BER_SCHEMES = Object.freeze(['bpsk', 'qpsk', 'bfsk-coherent', 'dpsk', 'bfsk-noncoherent', 'mpsk', 'mqam']);
+const isPowerOfTwo = (n) => Number.isInteger(n) && n >= 2 && Number.isInteger(Math.log2(n));
+/**
+ * Bit error probability in AWGN for the given scheme, from Eb/N0 as a LINEAR ratio (gamma >= 0; +Infinity gives 0, a limit and not an error).
+ * `M` is needed for 'mpsk' (power of two, M >= 4) and 'mqam' (square, M = 4, 16, 64, ...). 'mpsk' and 'mqam' are high-SNR approximations (see the
+ * header); the other schemes are exact. Nothing is clamped: the M-ary approximations can exceed 1/2 at very low SNR.
+ */
+export function berAwgn(scheme, gamma, { M } = {}) {
+  if (typeof gamma !== 'number' || Number.isNaN(gamma) || gamma < 0) throw new EngineeringError('invalid-ebn0', `Eb/N0 must be a number of at least 0 (linear), got ${gamma}`, { quantity: 'Eb/N0', value: gamma });
+  switch (scheme) {
+    case 'bpsk': case 'qpsk': return qfunc(Math.sqrt(2 * gamma));
+    case 'bfsk-coherent': return qfunc(Math.sqrt(gamma));
+    case 'dpsk': return 0.5 * Math.exp(-gamma);
+    case 'bfsk-noncoherent': return 0.5 * Math.exp(-gamma / 2);
+    case 'mpsk': {
+      if (!isPowerOfTwo(M) || M < 4) throw new EngineeringError('invalid-constellation-size', `M-PSK needs M a power of two of at least 4, got ${M}`, { quantity: 'M', value: M, suggestion: 'use scheme "bpsk" for M = 2' });
+      const k = Math.log2(M);
+      return (2 / k) * qfunc(Math.sqrt(2 * k * gamma) * Math.sin(Math.PI / M));
+    }
+    case 'mqam': {
+      if (!isPowerOfTwo(M) || M < 4 || !Number.isInteger(Math.sqrt(M))) throw new EngineeringError('invalid-constellation-size', `square M-QAM needs M = 4, 16, 64, 256, ..., got ${M}`, { quantity: 'M', value: M });
+      const k = Math.log2(M);
+      return (4 / k) * (1 - 1 / Math.sqrt(M)) * qfunc(Math.sqrt(3 * k / (M - 1) * gamma));
+    }
+    default: throw new EngineeringError('unknown-ber-scheme', `unknown scheme "${scheme}"; use one of ${BER_SCHEMES.join(', ')}`, { quantity: 'scheme', value: scheme });
+  }
+}
+
 /** Coherent BPSK in AWGN, exact. Eb/N0 in dB. */
-export function berBpsk(ebn0Db) { requireFinite(ebn0Db, 'Eb/N0', 'dB'); return qfunc(Math.sqrt(2 * Math.pow(10, ebn0Db / 10))); }
+export function berBpsk(ebn0Db) { requireFinite(ebn0Db, 'Eb/N0', 'dB'); return berAwgn('bpsk', Math.pow(10, ebn0Db / 10)); }
 /** Coherent QPSK with Gray mapping, exact per-bit error probability (same as BPSK at equal Eb/N0). */
 export const berQpskGray = berBpsk;
 /** Symbol error probability of coherent QPSK: 2Q(sqrt(2Eb/N0)) - Q(sqrt(2Eb/N0))^2, exact. */

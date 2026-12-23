@@ -1,8 +1,10 @@
 // Live-bench models: bands, superheterodyne, AM, FM, digital constellations, BER theory, link budget
 // Recovered from CommsLab v34 (main script lines 114-338).
-import { FSPL_MHZ_KM, KB, Q, R50, T0, besselJ, fromDB, toDB } from './units.js';
+import { FSPL_MHZ_KM, KB, R50, T0, besselJ, fromDB, toDB } from './units.js';
 import { _toConsumableArray } from './helpers.js';
 import { cascade } from '../engine/noise.js';
+import { butterworthAttenuationDb, ifFrequency, imageFrequency, imageRejection } from '../engine/analog.js';
+import { berAwgn } from '../engine/digital.js';
 import { freeSpace } from '../engine/propagation.js';
 import { EngineeringError } from '../engine/quantity.js';
 
@@ -39,27 +41,36 @@ export var loRange = function loRange(b) {
   var B = BANDS[b];
   return [Math.max(0.05, B.min - 2 * B.IF), B.max + 2 * B.IF];
 };
+// The arithmetic is src/engine/analog.js (IF, image frequency, single-circuit image rejection, 3rd-order Butterworth IF response); this function maps it to
+// the Bench's fields. The IF filter response is a model (maximally flat, order 3), not a measured crystal filter. An input the engine rejects (a frequency
+// that is not above zero, NaN) gives NaN fields and an `error`, as linkMath does, rather than numbers that look plausible and are wrong.
 export function rxMath(s) {
   var B = BANDS[s.band];
-  var fIF = Math.abs(s.fLO - s.fc);
-  var fImg = 2 * s.fLO - s.fc;
-  var rho = fImg > 0 ? fImg / s.fc - s.fc / fImg : 0;
-  var irr = Math.sqrt(1 + s.Q * s.Q * rho * rho);
-  var dIF = fIF - B.IF;
-  var ifAtt = 10 * Math.log10(1 + Math.pow(2 * dIF / B.ifBw, 6));
   var high = s.fLO > s.fc;
-  return {
-    fIF: fIF,
-    fImg: fImg,
-    rho: rho,
-    irr: irr,
-    irrDb: 20 * Math.log10(irr),
-    dIF: dIF,
-    ifAtt: ifAtt,
-    high: high,
-    B: B,
-    ifOk: ifAtt < 3
-  };
+  try {
+    var fIF = ifFrequency(s.fc, s.fLO);
+    var fImg = imageFrequency(s.fc, s.fLO);
+    // an image at or below 0 Hz does not exist: nothing to reject (rho = 0, ratio 1, 0 dB), the same as before
+    var ir = fImg > 0 ? imageRejection(s.fc, fImg, s.Q) : { rho: 0, ratio: 1, db: 0 };
+    var dIF = fIF - B.IF;
+    var ifAtt = butterworthAttenuationDb(dIF, B.ifBw, 3);
+    return {
+      fIF: fIF,
+      fImg: fImg,
+      rho: ir.rho,
+      irr: ir.ratio,
+      irrDb: ir.db,
+      dIF: dIF,
+      ifAtt: ifAtt,
+      high: high,
+      B: B,
+      ifOk: ifAtt < 3
+    };
+  } catch (e) {
+    if (!(e instanceof EngineeringError)) throw e;
+    var nan = NaN;
+    return { error: { code: e.code, message: e.message }, fIF: nan, fImg: nan, rho: nan, irr: nan, irrDb: nan, dIF: nan, ifAtt: nan, high: high, B: B, ifOk: false };
+  }
 }
 export function amModel(Vc, Vm) {
   var N = 512,
@@ -170,12 +181,19 @@ export function qam(L) {
     return [q[0] / Math.sqrt(e), q[1] / Math.sqrt(e)];
   });
 }
+// Bit error probability from Es/N0 in dB. The formulas are src/engine/digital.js (berAwgn): BPSK and QPSK exact, 8-PSK and 16/64-QAM the high-SNR
+// nearest-neighbour approximations with Gray mapping, which overestimate at low SNR and are not clamped here (as before). NaN in, NaN out.
+var BER_KIND = { BPSK: ['bpsk'], QPSK: ['qpsk'], '8PSK': ['mpsk', 8], '16QAM': ['mqam', 16], '64QAM': ['mqam', 64] };
 export function berTheory(sch, esn0Db) {
   var d = DIG[sch],
-    eb = fromDB(esn0Db) / d.k;
-  if (sch === 'BPSK' || sch === 'QPSK') return Q(Math.sqrt(2 * eb));
-  if (sch === '8PSK') return 2 / d.k * Q(Math.sqrt(2 * d.k * eb) * Math.sin(Math.PI / d.M));
-  return 4 / d.k * (1 - 1 / Math.sqrt(d.M)) * Q(Math.sqrt(3 * d.k / (d.M - 1) * eb));
+    eb = fromDB(esn0Db) / d.k,
+    kind = BER_KIND[sch];
+  try {
+    return berAwgn(kind[0], eb, { M: kind[1] });
+  } catch (e) {
+    if (!(e instanceof EngineeringError)) throw e;
+    return NaN;
+  }
 }
 export function randn() {
   var u = 0,

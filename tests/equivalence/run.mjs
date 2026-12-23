@@ -47,7 +47,10 @@ const INTENDED = [
   { route: 'm10', re: /299792458/g, with: '3e8', why: 'satellite dish gain uses the exact speed of light (step text)' },
 ];
 // Routes where numbers may differ by a small absolute amount (the structure and all words must still match exactly).
-const TOLERANT = { m10: { abs: 0.011, why: 'satellite dish gain uses c = 299 792 458 m/s instead of 3e8 (<= 0.006 dB)' } };
+const TOLERANT = {
+  m10: { abs: 0.011, why: 'satellite dish gain uses c = 299 792 458 m/s instead of 3e8 (<= 0.006 dB)' },
+  m17: { abs: 1e-10, why: 'the Digital Lab now uses the engine erfc. v34 computed 1 - erf(x) for x < 3 and lost up to 2.1e-12 relative there (measured against 50-digit mpmath; the engine is 2.7e-16), which moves a plotted BER point by up to 8.5e-12 decades, about 3e-12 px. Anything above 1.1e-9 still fails.' },
+};
 // Changes to the v34 SOURCE made before it is run, for intended model corrections whose effect reaches many numbers (a
 // 0.008 dB shift flips the last digit of some value on almost every route, so masking each place it shows would hide more than
 // it explains). Here: the physical constants replaced by their definitions (see CHANGELOG, "One set of constants"). Each `from` must occur exactly once in the original,

@@ -2,6 +2,22 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P1-2): one implementation of each formula (engine 1.1.0)
+
+### Changed
+* **The Smith chart, the Bench receiver and BER, and the Digital Lab call the engine** instead of their own copies: `SM.zToG/gToZ/vswr/gammaFromSwr/rl/ml/alongG/zin/qw/firstMin` (`src/tools/smith-chart.js`), `rxMath` and `berTheory` (`src/core/bench-model.js`), `erfc` and `Q` (`src/core/units.js`), `DG.erfc/Q/Qinv/berTheory` (`src/digital/digital-lab.js`). Three `erfc` implementations (one with a 1.2×10⁻⁷ error) and four BER copies are now one. The wrappers catch the engine's `EngineeringError` and return NaN, so a screen never throws while drawing; the Smith chart keeps its own limit policy (open circuit, |Γ| = 1).
+* **Bench BER and `Q` changed by up to 1.1×10⁻⁷ relative** (the old fit against the exact value). **The Digital Lab's `erfc` between 2 and 3 is now accurate**: the old `1 − erf(x)` lost up to 2×10⁻¹² there; the engine is 2.7×10⁻¹⁶ against 50-digit mpmath. One plotted point on module 17 moves by about 3×10⁻¹² px; the equivalence run has one tolerance for that (`m17`, with the reason).
+* **Invalid input now gives NaN instead of a plausible number** in four places that the screens cannot reach today: return loss for |Γ| > 1, |Γ| from VSWR < 1, the Bench receiver with LO ≤ 0 Hz (it also returns an `error`), Digital Lab BER for negative Eb/N0.
+
+### Added
+* Engine 1.1.0: `berAwgn` (BPSK, QPSK, coherent and non-coherent FSK, DPSK exact; M-PSK and square M-QAM nearest-neighbour approximations), `qinv`, `returnLossDb`, `mismatchLossDb`, `gammaAlongLine`, `imageFrequency`, `imageRejection`, `butterworthAttenuationDb`. Registry entries `rf-reflection`, `superhet` and `digital-ber` updated, with the measured error of the M-ary approximations (16-QAM 16 % high at 0 dB Eb/N0, 1 % at 8 dB; 64-QAM 35 % at 0 dB, 1.5 % at 12 dB).
+* 234 new independent reference values (mpmath, scipy, numpy) and 34 new tests: `tests/engine/consolidation.test.js` compares the app with 3,927 outputs of its old code (`tests/fixtures/legacy-formulas.json`, captured before the change by `tests/engine/legacy-capture.mjs`) and fails if one of the consolidated formulas is written out again outside `src/engine/`; it also counts the copies that are kept on purpose. Three deliberate faults were each caught.
+
+### Found (not changed)
+* The documentation said the M-ary approximations are accurate above Es/N0 = 10 dB. For 64-QAM that is not so (8.5 % high at Eb/N0 = 8 dB). `docs/KNOWN_LIMITATIONS.md` now carries the measured values.
+* `Q` is 5 to 10 times slower per call than the old copies (fixed 300-term continued fraction); the heaviest screen use went from 0.22 ms to 1.2 ms. Left as is; in TODO.
+* Copies of VSWR, return/mismatch loss and image rejection remain in the Formula Library, Answer Checker, worked solutions, lab and practice text. They are counted, not yet checked against the engine (plan item P1-2b).
+
 ## Unreleased (P0-3): data-preservation tests
 
 ### Added

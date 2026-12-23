@@ -152,8 +152,10 @@ Framework-independent pure functions: no React, no DOM, no module state, no glob
 | `ui/model-info.js` | the collapsed "Model information" panel rendered from a registry entry |
 | `tools/engine-regression-panel.js` | the engine suite's panel in module 16 |
 
-What uses the engine today: `linkMath` (the Link Lab chain: noise, free-space loss, constants) and `src/core/units.js` (constants). Everything
-else still has its own copy of its formulas; `docs/IMPLEMENTATION_STATUS.md` lists them.
+What uses the engine today: `linkMath` (the Link Lab chain), `src/core/units.js` (constants, erfc, Q), the Smith chart's reflection arithmetic, the Bench
+receiver (`rxMath`, `berTheory`) and the Digital Lab's Q and BER. App-facing wrappers catch the engine's `EngineeringError` and return NaN, so a render never throws.
+`tests/engine/consolidation.test.js` fails if one of those formulas is written out again outside `src/engine/`. Copies that are kept on purpose, and what is still
+local, are in `docs/IMPLEMENTATION_STATUS.md`.
 
 **Additions are marked `data-added="..."`.** The v34 equivalence test removes those elements on the new side and compares everything else
 exactly, so a change to something v34 already had cannot hide behind a new feature. The additions have their own e2e checks.

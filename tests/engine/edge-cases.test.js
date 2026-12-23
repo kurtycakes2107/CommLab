@@ -4,12 +4,12 @@ import { near } from './helpers.js';
 import { convert, DimensionError, EngineeringError, powerRatioToDb, nfToFactor, factorToNf, wattsToDbm, dbiToDbd, dbmToDbv, peakToRms, bitRate, symbolRate } from '../../src/engine/quantity.js';
 import { PRECISE, TEXTBOOK, constants, EXACT } from '../../src/engine/constants.js';
 import { thermalNoiseW, cascade, normaliseStage, compareOrders } from '../../src/engine/noise.js';
-import { gammaFromZ, zFromGamma, mismatch, lineInput, quarterWave, cx, magFromVswr, vswrFromMag, firstVoltageMaxWavelengths } from '../../src/engine/rf.js';
+import { gammaFromZ, zFromGamma, mismatch, lineInput, quarterWave, cx, magFromVswr, vswrFromMag, firstVoltageMaxWavelengths, returnLossDb, mismatchLossDb, gammaAlongLine } from '../../src/engine/rf.js';
 import { freeSpace, twoRay, logDistance, withExtras, lineOfSightClear } from '../../src/engine/propagation.js';
-import { amPower, superhet, aliasFrequencyHz, sqnrSineDb } from '../../src/engine/analog.js';
+import { amPower, superhet, aliasFrequencyHz, sqnrSineDb, imageFrequency, imageRejection, imageRejectionDb, butterworthAttenuationDb } from '../../src/engine/analog.js';
 import { capacity, requiredSnr, ebN0AtCapacity, SHANNON_LIMIT_EBN0, sweepBandwidth } from '../../src/engine/capacity.js';
 import { fft, makeWindow } from '../../src/engine/dsp.js';
-import { erfc, berUpperBound } from '../../src/engine/digital.js';
+import { erfc, qfunc, qinv, berAwgn, berBpsk, BER_SCHEMES, berUpperBound } from '../../src/engine/digital.js';
 
 const code = (f) => { try { f(); } catch (e) { return e instanceof EngineeringError ? e.code : 'other:' + e.message; } return 'no error'; };
 
@@ -136,5 +136,51 @@ describe('analog, capacity, DSP limits', () => {
     expect(erfc(Infinity)).toBe(0); expect(erfc(-Infinity)).toBe(2); near(erfc(0), 1, { abs: 0 }); expect(erfc(30)).toBe(0); expect(code(() => erfc(NaN))).toBe('non-finite-input');
     near(berUpperBound(0, 1e6), 3 / 1e6, { rel: 0.02 }); expect(berUpperBound(0, 1e6)).toBeGreaterThan(0);                  // zero errors never proves BER = 0
     expect(berUpperBound(1e6, 1e6)).toBe(1); expect(code(() => berUpperBound(5, 3))).toBe('errors-exceed-bits'); expect(code(() => berUpperBound(1.5, 100))).toBe('non-integer-count');
+  });
+});
+
+describe('P1-2 additions: limits come back as limits, invalid input raises a named error', () => {
+  it('return and mismatch loss: matched, total reflection, and a non-passive |Gamma| are all handled', () => {
+    expect(returnLossDb(0)).toBe(Infinity); expect(Object.is(returnLossDb(1), 0)).toBe(true); expect(mismatchLossDb(0)).toBe(0); expect(mismatchLossDb(1)).toBe(Infinity);
+    near(returnLossDb(0.1), 20, { abs: 1e-12 }); near(mismatchLossDb(0.5), -10 * Math.log10(0.75), { abs: 1e-12 });
+    expect(code(() => returnLossDb(1.5))).toBe('gamma-exceeds-one'); expect(code(() => mismatchLossDb(-0.1))).toBe('negative-input'); expect(code(() => returnLossDb(NaN))).toBe('non-finite-input');
+    near(mismatch(cx(0.25, 0)).returnLossDb, returnLossDb(0.25), { abs: 0 }); near(mismatch(cx(0.25, 0)).mismatchLossDb, mismatchLossDb(0.25), { abs: 0 });   // one definition, used by both
+  });
+  it('rotation along a line: a half wavelength returns the same Gamma, a quarter wavelength reverses it, loss shrinks it', () => {
+    const G = cx(0.5, 0.2); const h = gammaAlongLine(G, 0.5), q = gammaAlongLine(G, 0.25), l = gammaAlongLine(G, 0.1, 0.5);
+    near(h.re, 0.5, { abs: 1e-12 }); near(h.im, 0.2, { abs: 1e-12 }); near(q.re, -0.5, { abs: 1e-12 }); near(q.im, -0.2, { abs: 1e-12 });
+    near(Math.hypot(l.re, l.im), Math.hypot(0.5, 0.2) * Math.exp(-2 * 0.5 * 0.1), { rel: 1e-12 }); expect(code(() => gammaAlongLine(G, NaN))).toBe('non-finite-input'); expect(code(() => gammaAlongLine(G, 0.1, -1))).toBe('negative-input');
+  });
+  it('berAwgn: exact schemes agree with their closed forms, M-PSK and M-QAM reduce to QPSK at M = 4, infinite SNR is 0, zero SNR is the textbook limit', () => {
+    const g = 7.3;
+    near(berAwgn('bpsk', g), qfunc(Math.sqrt(2 * g)), { abs: 0 }); near(berAwgn('qpsk', g), berBpsk(10 * Math.log10(g)), { rel: 1e-14 });
+    near(berAwgn('dpsk', g), 0.5 * Math.exp(-g), { abs: 0 }); near(berAwgn('bfsk-noncoherent', g), 0.5 * Math.exp(-g / 2), { abs: 0 }); near(berAwgn('bfsk-coherent', g), qfunc(Math.sqrt(g)), { abs: 0 });
+    near(berAwgn('mpsk', g, { M: 4 }), berAwgn('qpsk', g), { rel: 1e-14 }); near(berAwgn('mqam', g, { M: 4 }), berAwgn('qpsk', g), { rel: 1e-14 });
+    for (const sc of BER_SCHEMES) { expect(berAwgn(sc, Infinity, { M: 16 }), sc).toBe(0); }
+    expect(berAwgn('bpsk', 0)).toBe(0.5); expect(berAwgn('dpsk', 0)).toBe(0.5); expect(berAwgn('bfsk-noncoherent', 0)).toBe(0.5);
+    expect(berAwgn('mpsk', 0, { M: 8 })).toBeGreaterThan(0.3);           // nearest-neighbour term at zero SNR: 2/3 x 1/2; not clamped, and documented as an overestimate there
+    expect(berAwgn('bpsk', 8)).toBeLessThan(berAwgn('bpsk', 4)); expect(berAwgn('mqam', 20, { M: 64 })).toBeGreaterThan(berAwgn('mqam', 20, { M: 16 }));   // monotone in SNR and in constellation size
+  });
+  it('berAwgn rejects what it cannot answer with a named error', () => {
+    expect(code(() => berAwgn('bpsk', NaN))).toBe('invalid-ebn0'); expect(code(() => berAwgn('bpsk', -1))).toBe('invalid-ebn0'); expect(code(() => berAwgn('qam', 1))).toBe('unknown-ber-scheme');
+    expect(code(() => berAwgn('mpsk', 1, { M: 2 }))).toBe('invalid-constellation-size'); expect(code(() => berAwgn('mpsk', 1, { M: 6 }))).toBe('invalid-constellation-size'); expect(code(() => berAwgn('mpsk', 1))).toBe('invalid-constellation-size');
+    expect(code(() => berAwgn('mqam', 1, { M: 8 }))).toBe('invalid-constellation-size'); expect(code(() => berAwgn('mqam', 1, { M: 32 }))).toBe('invalid-constellation-size'); expect(code(() => berAwgn('mqam', 1, { M: 256 }))).toBe('no error');
+  });
+  it('qinv inverts Q, is odd about 1/2, and rejects probabilities outside (0, 1)', () => {
+    for (const p of [1e-12, 1e-6, 0.01, 0.2, 0.5, 0.8, 0.99]) near(qfunc(qinv(p)), p, { rel: 1e-12 }, `Q(Qinv(${p}))`);
+    near(qinv(0.5), 0, { abs: 1e-12 }); near(qinv(0.9), -qinv(0.1), { abs: 1e-12 });
+    for (const p of [0, 1, -0.1, 1.1, NaN]) expect(code(() => qinv(p)), String(p)).toBe('probability-out-of-range');
+  });
+  it('image frequency and the IF filter model: exact relations and refusals', () => {
+    expect(imageFrequency(1010, 1465)).toBe(1920); expect(imageFrequency(1000, 400)).toBe(-200); expect(code(() => imageFrequency(0, 400))).toBe('non-positive-input'); expect(code(() => imageFrequency(1000, NaN))).toBe('non-finite-input');
+    for (const n of [1, 2, 3, 5]) near(butterworthAttenuationDb(5, 10, n), 10 * Math.log10(2), { abs: 1e-12 }, `3 dB point of order ${n}`);   // |H|^2 = 1/2 at half the 3 dB bandwidth, by definition
+    near(butterworthAttenuationDb(0, 10), 0, { abs: 0 }); near(butterworthAttenuationDb(-7, 10), butterworthAttenuationDb(7, 10), { abs: 0 });   // symmetric about the centre
+    near(butterworthAttenuationDb(10, 10, 3), 10 * Math.log10(65), { abs: 1e-12 });                                                               // (2 x 10/10)^6 = 64
+    expect(code(() => butterworthAttenuationDb(1, 0))).toBe('non-positive-input'); expect(code(() => butterworthAttenuationDb(1, 10, 2.5))).toBe('invalid-filter-order'); expect(code(() => butterworthAttenuationDb(1, 10, 0))).toBe('invalid-filter-order');
+  });
+  it('image rejection: a signal at the image frequency is not rejected, a far image is, and the three outputs agree', () => {
+    const same = imageRejection(1000, 1000, 80); near(same.rho, 0, { abs: 0 }); near(same.ratio, 1, { abs: 0 }); near(same.db, 0, { abs: 0 });
+    const x = imageRejection(1010, 1920, 50); near(x.db, 20 * Math.log10(x.ratio), { abs: 0 }); near(imageRejectionDb(1010, 1920, 50), x.db, { abs: 0 }); expect(x.db).toBeGreaterThan(30);
+    expect(code(() => imageRejection(1010, -5, 50))).toBe('non-positive-input'); expect(code(() => imageRejection(1010, 1920, 0))).toBe('non-positive-input');
   });
 });

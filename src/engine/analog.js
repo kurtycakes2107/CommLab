@@ -37,15 +37,36 @@ export function superhet({ fRF, fIF, injection = 'high' }) {
   if (injection !== 'high' && injection !== 'low') throw new EngineeringError('unknown-injection', `injection must be "high" or "low", got "${injection}"`);
   const fLO = injection === 'high' ? fRF + fIF : fRF - fIF;
   if (!(fLO > 0)) throw new EngineeringError('lo-not-positive', `low-side injection needs f_RF > f_IF (here ${fRF} - ${fIF} <= 0): there is no physical local-oscillator frequency`, { suggestion: 'use high-side injection or a lower IF' });
-  const fImage = 2 * fLO - fRF;                                              // the other root of |f - f_LO| = f_IF
+  const fImage = imageFrequency(fRF, fLO);                                   // the other root of |f - f_LO| = f_IF
   return { injection, fRF, fIF, fLO, fImage, imageExists: fImage > 0, solutions: [fLO - fIF, fLO + fIF].filter((f) => f > 0), sum: fRF + fLO, difference: Math.abs(fLO - fRF) };
 }
 /** f_IF produced by a given RF and LO. */
 export const ifFrequency = (fRF, fLO) => { requirePositive(fRF, 'RF frequency'); requirePositive(fLO, 'LO frequency'); return Math.abs(fLO - fRF); };
-export function imageRejectionDb(fs, fim, Q) {
+/** The frequency that mixes to the same IF as the wanted one: f_image = 2 f_LO - f_RF. It is only physical when it is above 0 (the caller checks). */
+export function imageFrequency(fRF, fLO) {
+  requirePositive(fRF, 'RF frequency'); requirePositive(fLO, 'LO frequency');
+  return 2 * fLO - fRF;
+}
+/**
+ * Attenuation of the unwanted image by one tuned preselector circuit of loaded Q: rho = f_im/f_s - f_s/f_im, ratio = sqrt(1 + Q^2 rho^2), db = 20 log10(ratio).
+ * Returns all three so a display can show the ratio and the decibels from one calculation.
+ */
+export function imageRejection(fs, fim, Q) {
   requirePositive(fs, 'signal frequency'); requirePositive(fim, 'image frequency'); requirePositive(Q, 'loaded Q');
   const rho = fim / fs - fs / fim;
-  return 20 * Math.log10(Math.sqrt(1 + Q * Q * rho * rho));
+  const ratio = Math.sqrt(1 + Q * Q * rho * rho);
+  return { rho, ratio, db: 20 * Math.log10(ratio) };
+}
+export function imageRejectionDb(fs, fim, Q) { return imageRejection(fs, fim, Q).db; }
+/**
+ * Attenuation, in dB relative to the pass-band centre, of an idealised maximally flat (Butterworth) band-pass response of the given order at a
+ * frequency `offsetHz` away from its centre: |H|^2 = 1 / (1 + (2 offset / bw3dB)^(2 order)), bw3dB the full width between the -3 dB points.
+ * This is a MODEL of an IF filter, not a measured one: crystal and ceramic filters have a different shape (ripple, steeper skirts).
+ */
+export function butterworthAttenuationDb(offsetHz, bw3dBHz, order = 3) {
+  requireFinite(offsetHz, 'offset from the centre', 'Hz'); requirePositive(bw3dBHz, '3 dB bandwidth', 'Hz');
+  if (!Number.isInteger(order) || order < 1) throw new EngineeringError('invalid-filter-order', `filter order must be a whole number of at least 1, got ${order}`, { quantity: 'order', value: order });
+  return 10 * Math.log10(1 + Math.pow(2 * offsetHz / bw3dBHz, 2 * order));
 }
 
 export function pcmBitRate({ fsHz, bitsPerSample, channels = 1 }) { requirePositive(fsHz, 'sampling frequency', 'Hz'); requirePositive(bitsPerSample, 'bits per sample'); requirePositive(channels, 'channels'); return fsHz * bitsPerSample * channels; }

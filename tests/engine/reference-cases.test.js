@@ -4,14 +4,14 @@
 // ohms (condition number of the transformation near a singularity is the limiting factor, not rounding in the formula).
 import { describe, it, expect } from 'vitest';
 import { near, REF } from './helpers.js';
-import { erfc, qfunc, berBpsk, serQpsk, berUpperBound } from '../../src/engine/digital.js';
+import { erfc, qfunc, qinv, berAwgn, berBpsk, serQpsk, berUpperBound } from '../../src/engine/digital.js';
 import { thermalNoiseDbm } from '../../src/engine/noise.js';
 import { cascade } from '../../src/engine/noise.js';
 import { fsplDb, twoRay, logDistance } from '../../src/engine/propagation.js';
 import { capacity, widebandLimit, SHANNON_LIMIT_EBN0 } from '../../src/engine/capacity.js';
 import { gammaFromZ, mismatch, lineInput, cx } from '../../src/engine/rf.js';
 import { makeWindow, windowMetrics, fft } from '../../src/engine/dsp.js';
-import { superhet } from '../../src/engine/analog.js';
+import { superhet, imageRejection, butterworthAttenuationDb } from '../../src/engine/analog.js';
 
 describe('engine vs independent references', () => {
   it('erfc matches mpmath (50 digits) over x = -1.5 .. 26 to 1e-12 relative', () => { for (const r of REF.erfc) near(erfc(r.x), r.erfc, { rel: 1e-12 }, `erfc(${r.x})`); });
@@ -66,5 +66,32 @@ describe('engine vs independent references', () => {
       const s = superhet({ fRF: r.frf, fIF: r.fif, injection: r.inj });
       near(s.fLO, r.flo, { abs: 1e-9 }); near(s.fImage, r.image, { abs: 1e-9 }); expect(s.imageExists).toBe(r.image_positive);
     }
+  });
+
+  // ---- P1-2 additions ---------------------------------------------------------------------------------------------------------------------------
+  it('bit error probability of 13 scheme and size combinations at 12 Eb/N0 values matches mpmath (50 digits) to 1e-12 relative; below 1e-300 both are zero', () => {
+    for (const r of REF.ber_awgn) near(berAwgn(r.scheme, r.gamma, { M: r.M ?? undefined }), r.ber, { rel: 1e-12, abs: 1e-300 }, `${r.scheme}${r.M ?? ''} gamma=${r.gamma}`);
+  });
+  it('Q inverse matches a 50-digit bisection on mpmath erfc for 12 probabilities from 0.999 to 1e-20', () => {
+    for (const r of REF.qinv) near(qinv(r.p), r.x, { abs: 1e-12, rel: 1e-12 }, `Qinv(${r.p})`);
+  });
+  it('the M-ary approximations are what they say: PSK within 0.3 % and QAM never below the exact symbol error rate over k, within 2 % once that rate is 1e-2 or less', () => {
+    // Reference: exact M-PSK symbol error rate by Craig\'s integral and exact square M-QAM symbol error rate, both at 50 digits and divided by k. That quotient is itself the usual
+    // approximation of BER with Gray mapping, so this bounds the nearest-neighbour term against it, not against a bit-level simulation.
+    for (const r of REF.mary_approx_vs_exact_ser) {
+      const g = Math.pow(10, r.ebn0_db / 10), got = berAwgn(r.scheme, g, { M: r.M });
+      near(got, r.approx, { rel: 1e-12 }, `${r.scheme}${r.M} ${r.ebn0_db} dB`);
+      expect(r.ratio, `${r.scheme}${r.M} ${r.ebn0_db} dB: approximation below the exact rate over k`).toBeGreaterThanOrEqual(1 - 1e-9);
+      if (r.scheme === 'mpsk') expect(r.ratio, `${r.scheme}${r.M} ${r.ebn0_db} dB`).toBeLessThan(1.003);
+      if (r.scheme === 'mqam' && r.ser_over_k <= 1e-2) expect(r.ratio, `${r.scheme}${r.M} ${r.ebn0_db} dB`).toBeLessThan(1.02);
+    }
+    // and the statement in the registry that 16- and 64-QAM overestimate at low SNR is measured, not assumed:
+    expect(REF.mary_approx_vs_exact_ser.find((r) => r.scheme === 'mqam' && r.M === 64 && r.ebn0_db === 0).ratio).toBeGreaterThan(1.3);
+  });
+  it('IF filter response: maximally flat, orders 1, 2, 3 and 5, matches scipy.signal.butter (analog) at 7 frequencies each', () => {
+    for (const r of REF.butterworth_ifilter) near(butterworthAttenuationDb(r.omega * 10 / 2, 10, r.order), r.attenuation_db, { abs: 1e-9, rel: 1e-9 }, `order ${r.order} omega ${r.omega}`);
+  });
+  it('image rejection of one tuned circuit matches a parallel RLC circuit solved with complex impedances (numpy) for 6 cases', () => {
+    for (const r of REF.image_rejection_rlc) { const x = imageRejection(r.fs, r.fim, r.Q); near(x.ratio, r.ratio, { rel: 1e-10 }, `Q ${r.Q} ${r.fs}/${r.fim}`); near(x.db, r.db, { rel: 1e-10 }, `dB Q ${r.Q}`); }
   });
 });

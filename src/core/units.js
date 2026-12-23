@@ -1,8 +1,9 @@
-// Physical constants, dB helpers, erfc/Q, Bessel J, number and unit formatting
+// Physical constants, dB helpers, erfc/Q (from the engine), Bessel J, number and unit formatting
 // Recovered from CommsLab v34 (main script lines 44-113).
 // The physical constants now come from src/engine/constants.js (one definition, with its source and derivation); ETA0 is the
 // CODATA 2022 free-space impedance derived there (376.730313411 ohm), 0.7 ppb below the CODATA 2018 value this file used before.
 import { PRECISE } from '../engine/constants.js';
+import { erfc as engineErfc, qfunc } from '../engine/digital.js';
 
 /** Speed of light in vacuum, m/s (exact by definition of the metre). The one value every model uses. */
 export var C_LIGHT = PRECISE.c;
@@ -22,14 +23,15 @@ export var toDB = function toDB(x) {
 export var clamp = function clamp(x, a, b) {
   return Math.min(b, Math.max(a, x));
 };
+/**
+ * erfc and the Gaussian tail Q for the app's displays. Both are the engine's (src/engine/digital.js, accurate to about 1e-15 relative); this file
+ * used to carry a 1.2e-7 relative-error fit. The only difference here is that the engine throws on NaN and the display code must not: NaN in, NaN out.
+ */
 export function erfc(x) {
-  var z = Math.abs(x),
-    t = 1 / (1 + 0.5 * z);
-  var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
-  return x >= 0 ? r : 2 - r;
+  return Number.isNaN(x) ? NaN : engineErfc(x);
 }
 export var Q = function Q(x) {
-  return 0.5 * erfc(x / Math.SQRT2);
+  return Number.isNaN(x) ? NaN : qfunc(x);
 };
 export function besselJ(n, x) {
   var N = Math.max(360, Math.ceil(8 * (Math.abs(x) + n)));
