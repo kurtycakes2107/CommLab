@@ -1,0 +1,11 @@
+{
+ "meta": {
+  "synthetic": [
+   "comms-lms-v1: the pre-v2 learning store, lesson ids A1..C4 as migrated by loadStore"
+  ],
+  "note": "SYNTHETIC"
+ },
+ "storage": {
+  "comms-lms-v1": "{\"name\":\"Old Learner\",\"xp\":220,\"best\":{\"A1\":90,\"A2\":80,\"B1\":85,\"C3\":70},\"bee\":{\"matches\":2,\"wins\":1,\"high\":60,\"correct\":12,\"total\":20}}"
+ }
+}

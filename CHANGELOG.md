@@ -2,6 +2,17 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P0-3): data-preservation tests
+
+### Added
+* `npm run test:data` (`tests/data/run.mjs`, also in CI): loads user data written by the 35.1.0 build into the current build and checks 7 things (9 with `OLD_DIST` pointing at a 35.1.0 `dist/`): all 20 routes open with no uncaught error and no stored value changed; the data is shown (learner, XP, sign-offs, report runs, profile); a new action adds to the stored data without touching the rest; the old `comms-lms-v1` key still migrates; the progress file round trip into an empty browser gives equal stores, keeps the replaced data in `comms-sync-backup-v1`, and "Restore the earlier copy" puts it back; damaged values (six kinds, in all 16 keys at once) never raise an uncaught error; and, against 35.1.0 itself, the same scripted session ends with identical stored data and data written by this build is read the same way by both.
+* Fixtures `tests/fixtures/userdata-*.json` and their generators `tests/data/make-fixture.mjs` and `make-dense.mjs`. The data is **written by the 35.1.0 build under a script, plus synthetic fills**; it is not a real person's. `docs/DATA_MIGRATION.md` lists what is real, what is synthetic and what is not covered.
+* A negative control: the suite failed five checks on a copy of the build that resets XP at start-up.
+
+### Found (not changed)
+* A damaged value in a progress store is overwritten the next time that store is saved, with no copy kept, and the review schedule is replaced at start-up. Same on 35.1.0 and on this build. Logged in `docs/KNOWN_LIMITATIONS.md` and `TODO.md`; no storage code was changed.
+* The first differential run was not repeatable: random numbers drawn by canvas animations depend on frame timing. The check now runs with reduced motion and refuses to compare unless this build reproduces its own result.
+
 ## Unreleased (Phase 2): layout, keyboard and contrast, measured
 
 ### Fixed

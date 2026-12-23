@@ -81,7 +81,7 @@ No Critical finding was identified among the areas audited. That is a statement 
 
 * The upgrade changes `src/core/bench-model.js` (`linkMath` result gains fields; none removed or renamed), `src/core/bench-defaults.js` (`feedT: 290` added), `src/core/units.js` (constants imported), `src/bench/link-lab.js`, `src/tools/answer-checker.js` (one panel added) and `src/all.js`, plus new files. `git diff main --stat -- src` shows no change to `src/review/review-store.js`, `src/learn/course-*.js`, `src/report/lab-report.js`, `src/sync/offline-sync.js`, `src/account/account.js`, `src/nav/model.js` or `src/practice/practice-ui.js`: the code that reads and writes the keys above.
 * A saved bench state without `feedT` behaves as 290 K (`linkMath` default), which is the old behaviour.
-* **Not done:** an automated test that loads real v35.1.0 user data into the upgraded build. Because no persistence code changed, the risk is low, but the brief asks for the test, so it stays open (see `docs/IMPLEMENTATION_PLAN.md`, item P0-3).
+* **Done (P0-3):** `npm run test:data` loads data written by the 35.1.0 build into the current build and checks display, preservation, the progress-file round trip with backup and restore, legacy migration, damaged values, and (with `OLD_DIST`) a differential and a downgrade run against 35.1.0 itself. The data is script-driven plus synthetic fills, **not a real person's**; see `docs/DATA_MIGRATION.md` for what is and is not covered, including two pre-existing behaviours that lose unreadable data.
 
 ## 6. Performance note (measured)
 

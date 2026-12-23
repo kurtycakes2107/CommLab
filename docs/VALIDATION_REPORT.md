@@ -56,5 +56,5 @@ What the references cover: erfc and Q (mpmath, 50 digits), BPSK/QPSK error proba
 * **No measurements.** Every "reference" is another piece of software or a hand derivation. No instrument, no field strength, no BER from hardware.
 * **CODATA 2022 digits were not downloaded.** They were recalled and cross-checked by deriving μ₀, ε₀ and Z₀ from α⁻¹ and the exact SI constants; see `docs/KNOWN_LIMITATIONS.md`.
 * **Coverage is partial:** the engine and the Link Lab chain are validated here. The oscilloscope/spectrum (module 3), Digital Communications Lab, Engineering and Specialty simulators and the Smith Chart Lab's own arithmetic are not part of this report; see `docs/VALIDATION_MATRIX.md`.
-* **No data-migration test** with real 35.1.0 user data was run (plan item P0-3).
+* **Data migration** is tested with script-driven and synthetic 35.1.0 data, not a real person's (`docs/DATA_MIGRATION.md`).
 * **Performance** was not measured.

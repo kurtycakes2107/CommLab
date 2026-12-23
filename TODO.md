@@ -23,7 +23,7 @@ draw still frames under reduced motion, the log no longer re-renders the app eve
 6. **Unload modules you have not used for a while** if memory on small phones turns out to matter (their state would have to be saved first).
 
 ## Upgrade programme (phases 2-7 of the brief)
-Order and exit criteria: `docs/IMPLEMENTATION_PLAN.md`. State: `docs/IMPLEMENTATION_STATUS.md`. Next three: **P0-3** load real 35.1.0 user data into the new build and test it; **P1-2** make the Smith chart, `rxMath` and `berTheory` call the engine and delete their copies; **P1-5** a seeded Monte Carlo engine with confidence intervals (the in-app suite lists statistical simulation as NOT IMPLEMENTED until it exists).
+Order and exit criteria: `docs/IMPLEMENTATION_PLAN.md`. State: `docs/IMPLEMENTATION_STATUS.md`. Next three: **P1-2** make the Smith chart, `rxMath` and `berTheory` call the engine and delete their copies; **P1-5** a seeded Monte Carlo engine with confidence intervals (the in-app suite lists statistical simulation as NOT IMPLEMENTED until it exists); and keep a copy of any unreadable stored value under a separate key before the app replaces it (`docs/DATA_MIGRATION.md`, observed behaviour 1 and 2), then re-run `npm run test:data`.
 
 ## Design system follow-ups
 * Move the 63 inline `border: 1px solid var(--line)` styles in 17 files to a class, then delete the interim `input[style*="var(--line)"]` rule in `theme.css`.
