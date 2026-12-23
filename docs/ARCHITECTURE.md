@@ -146,6 +146,7 @@ Framework-independent pure functions: no React, no DOM, no module state, no glob
 | `engine/propagation.js` | free space, log-distance, two-ray, extras, radio horizon, each returning applicability warnings |
 | `engine/capacity.js` | Shannon capacity, fixed-power and fixed-SNR sweeps, limits, Eb/N0 and Es/N0 |
 | `engine/analog.js`, `engine/digital.js` | AM power, Carson, superheterodyne plan, PCM; erfc, Q, BPSK/QPSK BER, Clopper–Pearson bound |
+| `engine/special.js`, `engine/statistics.js` | log-gamma, log-beta, incomplete beta and its inverse; seeded generator, Gaussian draw, Monte Carlo BPSK, Clopper–Pearson, Wilson and Student t intervals (nothing in them calls `Math.random`) |
 | `engine/dsp.js` | radix-2 FFT, periodic windows, coherent gain, ENBW, calibrated one-sided spectrum |
 | `engine/rf.js` | Γ, VSWR, return and mismatch loss, line input impedance, quarter-wave transformer |
 | `engine/registry.js` | the model registry (`docs/MODEL_REGISTRY.md`): class, equations, assumptions, limits, references, tests; the 10 engine models |

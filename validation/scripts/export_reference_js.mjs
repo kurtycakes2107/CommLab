@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ref = JSON.parse(fs.readFileSync(path.join(root, 'validation/reference_cases/engine-reference.json'), 'utf8'));
-export const KEYS = ['erfc', 'qfunc', 'ber_bpsk', 'ser_qpsk', 'thermal_noise_dbm', 'fspl_db', 'shannon', 'two_ray_db', 'log_distance_db', 'cascade', 'line_input', 'ber_upper_bound', 'superhet', 'bench_defaults', 'wideband_limit_over_n0', 'shannon_limit_ebn0_db'];
+export const KEYS = ['erfc', 'qfunc', 'ber_bpsk', 'ser_qpsk', 'thermal_noise_dbm', 'fspl_db', 'shannon', 'two_ray_db', 'log_distance_db', 'cascade', 'line_input', 'ber_upper_bound', 'binom_interval', 'wilson_interval', 'student_t', 'beta_inc', 'binomial_quantile', 'superhet', 'bench_defaults', 'wideband_limit_over_n0', 'shannon_limit_ebn0_db'];
 export function build() {
   const out = { provenance: ref.provenance };
   for (const k of KEYS) out[k] = ref[k];

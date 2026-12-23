@@ -143,6 +143,44 @@ out["fft"] = {"x": [float(v) for v in y[:64]], "re": [float(v) for v in np.fft.f
 out["ber_upper_bound"] = [{"errors": k, "bits": n_, "confidence": 0.95, "bound": float(stats.beta.ppf(0.95, k + 1, n_ - k)) if k > 0 else float(1 - 0.05 ** (1 / n_))}
                           for k, n_ in ((0, 10 ** 6), (1, 10 ** 6), (10, 10 ** 5), (100, 10 ** 4), (1000, 10 ** 5), (5, 10 ** 9), (3, 50))]
 
+# --- statistics for the Monte Carlo engine (P1-5): exact and score binomial intervals, Student t, incomplete beta -----------
+# (errors, bits, confidence); the first nine are small and moderate counts, then 0 and all errors, then large n.
+BIN_CASES = ((0, 10, 0.95), (1, 10, 0.95), (5, 100, 0.95), (10, 1000, 0.95), (100, 1000, 0.95), (3, 50, 0.90), (50, 100, 0.99), (999, 1000, 0.95),
+             (1000, 1000, 0.95), (0, 10 ** 6, 0.95), (23, 10 ** 6, 0.95), (5000, 10 ** 7, 0.95), (250000, 10 ** 6, 0.95), (1, 2, 0.95))
+def cp_ref(k, n_, conf):   # Clopper-Pearson from the beta quantile (scipy); 0 and n are the two edge cases of the definition
+    a = 1 - conf
+    return (0.0 if k == 0 else float(stats.beta.ppf(a / 2, k, n_ - k + 1)), 1.0 if k == n_ else float(stats.beta.ppf(1 - a / 2, k + 1, n_ - k)))
+def wilson_ref(k, n_, conf):   # Wilson score at 50 digits; z from the inverse error function, not from a table
+    z = mp.sqrt(2) * mp.erfinv(mp.mpf(conf)); p = mp.mpf(k) / n_; den = 1 + z * z / n_
+    c = (p + z * z / (2 * n_)) / den; h = z * mp.sqrt(p * (1 - p) / n_ + z * z / (4 * mp.mpf(n_) ** 2)) / den
+    return (float(max(mp.mpf(0), c - h)), float(min(mp.mpf(1), c + h)))
+out["binom_interval"] = [{"errors": k, "bits": n_, "confidence": cf, "lower": cp_ref(k, n_, cf)[0], "upper": cp_ref(k, n_, cf)[1]} for k, n_, cf in BIN_CASES]
+out["wilson_interval"] = [{"errors": k, "bits": n_, "confidence": cf, "lower": wilson_ref(k, n_, cf)[0], "upper": wilson_ref(k, n_, cf)[1]} for k, n_, cf in BIN_CASES]
+# Large counts, where a double cannot hold 1 - x precisely: kept apart from binom_interval because the engine is held to a looser bound here.
+# Zero errors uses the exact closed form at 50 digits (1 - 0.025^(1/n) rounds to nothing useful at n = 10^12); the rest is scipy's beta.ppf, which
+# agrees with an explicit 40-digit sum of the binomial terms to 1e-15 (checked while writing this).
+BIG_CASES = ((5, 10 ** 8), (1, 10 ** 9), (5, 10 ** 10), (1, 10 ** 12), (50, 10 ** 12), (0, 10 ** 12))
+def cp_big(k, n_):
+    a = 0.05
+    if k == 0: return 0.0, float(-mp.expm1(mp.log(mp.mpf(a) / 2) / n_))
+    return float(stats.beta.ppf(a / 2, k, n_ - k + 1)), float(stats.beta.ppf(1 - a / 2, k + 1, n_ - k))
+out["binom_interval_large"] = [{"errors": k, "bits": n_, "confidence": 0.95, "lower": cp_big(k, n_)[0], "upper": cp_big(k, n_)[1]} for k, n_ in BIG_CASES]
+# ln B(a, b) at 50 digits from ln Gamma (mpmath); the large cases are where subtracting three ln Gamma values in double precision loses digits.
+out["lbeta"] = [{"a": a_, "b": b_, "value": float(mp.loggamma(mp.mpf(a_)) + mp.loggamma(mp.mpf(b_)) - mp.loggamma(mp.mpf(a_) + mp.mpf(b_)))}
+                for a_, b_ in ((0.5, 0.5), (1, 1), (2.5, 7), (9.5, 9.5), (10, 10), (10.5, 40), (10, 10 ** 6), (3, 10 ** 9), (50, 10 ** 12), (10 ** 6, 10 ** 6), (10 ** 9, 10 ** 12), (5 * 10 ** 8, 5 * 10 ** 8))]
+out["student_t"] = [{"dof": d, "p": p_, "t": float(stats.t.ppf(p_, d))} for d in (1, 2, 3, 5, 9, 29, 99, 999) for p_ in (0.9, 0.975, 0.995)] + \
+                   [{"dof": 9, "p": 0.025, "t": float(stats.t.ppf(0.025, 9))}, {"dof": 4.5, "p": 0.975, "t": float(stats.t.ppf(0.975, 4.5))}]
+# Incomplete beta: 50-digit mpmath where the parameters are small; scipy.special.betainc where mpmath would take minutes (a + b above 500).
+def betainc_ref(x_, a_, b_):
+    if a_ + b_ <= 500: return float(mp.betainc(a_, b_, 0, x_, regularized=True)), "mpmath"
+    from scipy import special
+    return float(special.betainc(a_, b_, x_)), "scipy"
+out["beta_inc"] = [{"x": x_, "a": a_, "b": b_, "value": betainc_ref(x_, a_, b_)[0], "source": betainc_ref(x_, a_, b_)[1]}
+                   for x_, a_, b_ in ((0.5, 1, 1), (0.1, 2, 5), (0.3, 0.5, 0.5), (0.02, 5, 96), (0.95, 50, 3), (0.0501, 5000, 95000), (0.0049, 500, 99500), (0.25, 20, 60), (0.5, 3000, 3000), (1e-9, 1, 4))]
+# Quantiles of the binomial distribution used to set the pass limits of the in-app coverage experiments: with 1000 repeated
+# experiments each missing with probability 0.05, more than this many misses has probability below 0.001 if the interval is as good as claimed.
+out["binomial_quantile"] = [{"n": n_, "p": p_, "q": 0.999, "k": int(stats.binom.ppf(0.999, n_, p_))} for n_, p_ in ((1000, 0.05),)]
+
 # --- superheterodyne roots (plain arithmetic, solved numerically as roots of |f - flo| = fif) ----------------------------
 sup = []
 for frf, fif, inj in ((1010, 455, "high"), (1010, 455, "low"), (98.1, 10.7, "high"), (98.1, 10.7, "low"), (9500, 455, "high"), (300, 455, "low"), (300, 455, "high")):

@@ -11,23 +11,17 @@ import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _createForOfIteratorHelper, _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
 import { erfc as engineErfc, qfunc, qinv, berAwgn } from '../engine/digital.js';
 import { EngineeringError } from '../engine/quantity.js';
+import { makeRng, gaussian, simulateBpskBer, bitsForErrors } from '../engine/statistics.js';
 
 export var DG = {};
 DG.TAU = 2 * Math.PI;
+// The seeded generator, the Gaussian draw, the Monte Carlo BER and the bits-for-100-errors rule live in the engine (src/engine/statistics.js);
+// these three keep the Digital Lab's own names and its habit of treating a missing or non-numeric seed as 1.
 DG.rng = function (seed) {
-  var a = seed >>> 0 || 1;
-  return function () {
-    a = a + 0x6D2B79F5 | 0;
-    var t = Math.imul(a ^ a >>> 15, 1 | a);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+  var s = +seed;
+  return makeRng(Number.isFinite(s) ? s : 1);
 };
-DG.gauss = function (R) {
-  var u = 0;
-  while (u === 0) u = R();
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(DG.TAU * R());
-};
+DG.gauss = gaussian;
 DG.bitsRand = function (n, R) {
   var b = [];
   for (var i = 0; i < n; i++) b.push(R() < 0.5 ? 0 : 1);
@@ -595,28 +589,24 @@ DG.cnFromEbn0 = function (ebDb, bwHz, bitRate) {
   return ebDb - 10 * Math.log10(bwHz / bitRate);
 };
 DG.mcBpsk = function (gamma, n, seed) {
-  var R = DG.rng(seed || 1),
-    sig = 1 / Math.sqrt(2 * gamma);
-  var e = 0;
-  for (var i = 0; i < n; i++) {
-    var b = R() < 0.5 ? 1 : -1;
-    if ((b + sig * DG.gauss(R)) * b < 0) e++;
-  }
-  var p = e / n,
-    z = 1.96,
-    den = 1 + z * z / n,
-    c = (p + z * z / (2 * n)) / den,
-    h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den;
+  var r = simulateBpskBer({
+    gamma: gamma,
+    bits: n,
+    seed: seed || 1
+  });
   return {
-    errors: e,
-    n: n,
-    ber: p,
-    lo: Math.max(0, c - h),
-    hi: Math.min(1, c + h)
+    errors: r.errors,
+    n: r.bits,
+    ber: r.ber,
+    lo: r.wilson.lower,
+    hi: r.wilson.upper,
+    exactLo: r.exact.lower,
+    exactHi: r.exact.upper,
+    seed: r.seed
   };
 };
 DG.bitsFor = function (ber) {
-  return Math.ceil(100 / ber);
+  return ber > 0 && ber <= 1 ? bitsForErrors(ber) : Math.ceil(100 / ber);
 };
 export var DGP = {};
 DGP.TYPES = [['ber', 'Bit-error probability'], ['req', 'Eb/N0 needed'], ['link', 'C/N and Eb/N0'], ['nyq', 'Nyquist bandwidth'], ['pcm', 'PCM'], ['line', 'Line codes'], ['ham', 'Hamming code'], ['cmp', 'Compression ratio'], ['bf', 'Brute-force key search'], ['frag', 'IP fragmentation']];
@@ -1866,6 +1856,9 @@ export function DgBer() {
   }, sim.errors.toLocaleString('en-US'), " errors in ", sim.n.toLocaleString('en-US'), " bits \u2192 P_b = ", dgP(sim.ber)), React.createElement("span", {
     className: "mono d text-[12.5px]"
   }, "95 % interval (Wilson): ", dgP(sim.lo), " to ", dgP(sim.hi)), React.createElement("span", {
+    className: "mono d text-[12.5px]",
+    "data-added": "mc-exact-interval"
+  }, "95 % interval (exact, Clopper\u2013Pearson): ", dgP(sim.exactLo), " to ", dgP(sim.exactHi), ". Seed ", sim.seed, ": the same seed and number of bits give the same result."), React.createElement("span", {
     className: sim.th >= sim.lo && sim.th <= sim.hi ? 'g' : 'a'
   }, sim.th >= sim.lo && sim.th <= sim.hi ? 'The formula value (' + dgP(sim.th) + ') lies inside the interval.' : 'The formula value (' + dgP(sim.th) + ') lies outside the interval. A correct formula does that about once in 20 runs; run it again.', sim.gdb !== gdb && React.createElement("span", {
     className: "d"

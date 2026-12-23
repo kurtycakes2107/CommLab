@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, section 7 engine 1.2.0)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -22,12 +22,12 @@ From `validation/results/engine-regression-latest.json` (also what module 16 sho
 | Category | Cases | Values compared | Largest absolute error | Largest relative error (above the tolerance floor) |
 |---|---|---|---|---|
 | Analytical (hand-derived) | 16 | 81 | 1.62 (R03, a 3.46×10⁶ bit/s result; see note) | 2.0×10⁻⁵ (R02) |
-| External (numpy, scipy, mpmath, scikit-rf) | 12 | 222 | 1.2×10⁻⁷ | 2.4×10⁻⁸ |
-| Property (symmetry, monotonicity, round trips) | 2 | 44 | 2.8×10⁻¹⁴ | 2.9×10⁻¹⁵ |
+| External (numpy, scipy, mpmath, scikit-rf) | 16 | 314 | 1.2×10⁻⁷ | 7.0×10⁻⁹ |
+| Property (symmetry, monotonicity, round trips, seed reproducibility) | 3 | 50 | 2.8×10⁻¹⁴ | 2.9×10⁻¹⁵ |
 | Boundary (matched, open, short, zero, ∞) | 6 | 24 | 2.8×10⁻¹⁴ | 2.8×10⁻¹⁶ |
 | Regression (production `linkMath` against the reference) | 2 | 14 | 5.8×10⁻¹¹ | 5.0×10⁻¹⁶ |
-| Internal consistency | 0 | 0 | NOT IMPLEMENTED | |
-| Statistical simulation | 0 | 0 | NOT IMPLEMENTED (no Monte Carlo engine) | |
+| Internal consistency (two routes inside the engine) | 6 | 129 | 2.4×10⁻¹⁰ | 5.7×10⁻⁹ (I02, binomial sums with a log-gamma good to 1e-9) |
+| Statistical simulation (seeded) | 5 | 14 | 3.07, a z-score against a limit of 4 (S02); the two coverage experiments report the excess of missed intervals over the nominal 50 in 1 000 (0 and 1; limit 23) | |
 | Review (instructor) | 0 | 0 | NOT IMPLEMENTED (no review sign-off exists) | |
 
 Note on the analytical row: its largest *absolute* error belongs to R03, Shannon capacity for 1 MHz at 10 dB, whose answer is 3.4594316 Mbit/s and whose expected value was written as 3,459,430 bit/s (six digits); the relative error is 4.7×10⁻⁷ against a tolerance of 10⁻⁶. R01, R02 and R12 are likewise compared with hand-derived values rounded to the digits in their titles (tolerances 5×10⁻⁴ dB, 5×10⁻³ dB, 10⁻⁴ relative), so their recorded errors are mostly rounding. Those tolerances are stated in the case definitions, not chosen after seeing the result.
@@ -139,3 +139,37 @@ Run on the final source of branch `upgrade/p1-4-model-panels`, 2026-12-23.
 * Nine simulators have no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`), and six are checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`). Their panels say so; a panel is a description, not a validation.
 * The Derivation Trainer (module 18) and the 95 calculators have no panel (neither is a simulator with inputs and outputs of its own).
 * No screen-reader test of the panels; Chromium only.
+
+## 9. P1-5: a seeded Monte Carlo engine, exact confidence intervals, the statistical and internal-consistency categories (engine 1.3.0)
+
+Run on the final source of branch `upgrade/p1-5-statistical-engine`, 2026-12-23.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 17 files, **212 tests passed** (176 before: 36 in `tests/engine/statistics.test.js`) |
+| `node validation/scripts/run_engine_validation.mjs` | **54/54 cases, 626 values** (38 and 385 before: X13–X16, S01–S05, P02, I01–I06) |
+| `npm run test:e2e` | **35 of 35** (34 + the Digital Lab Monte Carlo display) |
+| `npm run test:equiv` | passed with no new mask or tolerance: 20 routes × 25 steps identical to v34 (the added line is `data-added`) |
+| `npm run test:data` | 7 of 7 (no stored data is written by this change) |
+
+**What is established.**
+* The Digital Lab's random sequences, Gaussian draws and simulated error counts are bit-for-bit what they were before the change, for 8 seeds and 61 recorded runs (`tests/fixtures/legacy-montecarlo.json`, captured from the commit before the change). The Wilson bounds differ by at most 4e-5 relative, because z is now 1.959964 and not 1.96.
+* Intervals and quantiles against independent software: the exact two-sided interval at 14 points (n up to 10⁷) to 3.5e-12 relative and at 6 large-count points (n up to 10¹²) to 1e-12 for the lower limit and zero errors, 1e-9 at n = 10⁸ and 2e-6 at 10¹⁰ to 10¹² for the upper limit; Wilson at 50 digits to 8e-16; Student t at 26 points to 1.1e-14; the incomplete beta function at 10 points to 2.7e-12; ln B at 12 points, up to 10¹², to rounding. scipy was itself checked against an explicit 40-digit sum of the binomial terms for the large cases (it agreed to 1e-15); that check is not kept in the repository.
+* The generators pass seeded statistical tests: uniform mean, variance and lag-1 correlation, Gaussian mean, variance and tail fractions (S01, S02), and simulated BPSK error counts at 0, 4 and 8 dB agree with Q(√(2Eb/N0)) (S03; largest z 1.2). Over 40 seeds the z-scores of the Gaussian tail fraction and the uniform mean have mean near 0 and spread near 1.
+* The 95 % exact interval missed the formula value 26 times in 1 000 independent 200-bit runs at 3 dB (the binomial limit at 99.9 % for a true 5 % rate is 73), and the 95 % Student t interval 51 times in 1 000 samples of 8 normal values. Both tests can fail: an 80 % interval presented as 95 % misses 145 times (limit 73); a formula 1 dB off is rejected by all three error-count points.
+* The internal-consistency cases hold: one probability reached by 7 routes at 7 values of Eb/N0; the interval limits satisfy their defining binomial equations by direct summation at 9 (k, n) pairs; Shannon capacity and its inverse at 6 spectral efficiencies; reflection power balance and λ/2 periodicity at 6 loads; noise power and noise figure by two routes.
+
+**Found while writing it.**
+* **The first version of the intervals was wrong in the seventh digit at 10⁹ bits and the third at 10¹².** Plain subtraction of log-gamma values cancels; the fix is a log-beta that uses the Stirling series for the difference (`lbeta`, compared at 50 digits). The Bench's `berUpperBound` had the same defect (6e-7 at 10⁹, 4e-4 at 10¹² against scipy) and now shares the corrected code.
+* **A reference I wrote myself was the inaccurate one.** The Python expression for zero errors, 1 − 0.025^(1/n), is off by 1.4e-5 at n = 10¹²; scipy and the engine's closed form (−expm1) agree with 50-digit mpmath. The large-count reference uses mpmath for that case.
+* My own test of the SER identity failed first: 1 − (1 − p)² loses precision at p ≈ 10⁻¹⁰, so the expected value, not the engine, was wrong. The test now uses the expm1 form.
+* **The documents were wrong about the Digital Lab.** They said its Monte Carlo had no confidence interval; it showed a Wilson interval. Corrected.
+* Wilson undercovers at few expected errors (89 misses in 1 000 runs at 6 dB and 200 bits against 13 for the exact interval); it also missed 55 of 1 000 in the 3 dB experiment, which is close to the nominal 50.
+* The S02 tail count at x = 1 has z = −3.07 for seed 202, which was fixed before any run; six other seeds (looked at as a diagnostic, not used to choose) show no bias and the 40-seed test in the unit suite passes. The case was not re-seeded.
+
+**Not established.**
+* Only antipodal signalling in Gaussian noise is simulated; nothing here validates a filter, a timing loop, fading or coding, and the MIMO capacity estimate still has no sampling interval.
+* The upper limit for a few errors beyond 10⁹ bits is good to about 1e-6, not to machine precision.
+* A test of a random procedure can bound the chance of missing a fault, not exclude it; the fixed seeds make each run reproducible, which is not the same as having sampled many seeds in the in-app suite (the unit suite does that for the generators).
+* The internal-consistency cases would not catch a mistake that both routes share.
+* The generator is a 32-bit mulberry32: fine for these experiments, not for anything that needs a long period or independence between streams started from nearby seeds beyond what the tests show.

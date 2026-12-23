@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serve } from '../lib/serve.mjs';
 import { launch, deterministicContext } from '../lib/browser.mjs';
 import { SCREENS } from '../../src/engine/registry-simulators.js';
+import { simulateBpskBer } from '../../src/engine/statistics.js';
 import { MODELS, CLASSES } from '../../src/engine/registry.js';
 import { LAB_SIMS } from '../../src/labs/lab-content.js';
 import { SPEC_SIMS } from '../../src/specialty/content.js';
@@ -294,11 +295,31 @@ try {
     assert(/All \d+ cases passed/.test(t) && !/✗/.test(t), 'a case failed or the summary is missing: ' + (t.match(/(All|\d+ of) \d+ cases[^.]*/) || ['?'])[0]);
     assert(/Skipped\s*\n?\s*0/.test(t), 'skipped count not shown as 0');
     for (const id of ['R01', 'R07', 'R17', 'X08', 'X09', 'G01', 'G02']) assert(t.includes(id), 'case ' + id + ' not listed');
-    assert(/NOT IMPLEMENTED: There is no Monte Carlo engine yet/.test(t) && /NOT IMPLEMENTED: Module 13/.test(t), 'categories without cases are not labelled as not implemented');
+    assert(/NOT IMPLEMENTED: Module 13/.test(t), 'the instructor review category should still be labelled as not implemented');
+    assert(!/no Monte Carlo engine yet|NOT IMPLEMENTED: The Answer Checker/.test(t), 'statistical and internal categories should no longer be labelled as not implemented');
+    for (const id of ['S01', 'S04', 'S05', 'I01', 'I02', 'X13', 'X16']) assert(t.includes(id), 'case ' + id + ' not listed');
+    assert(/fixed random seeds/.test(t) && !/no random seed/.test(t), 'the panel must say that the statistical cases use fixed seeds');
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.getByRole('button', { name: /Save the results \(JSON\)/ }).click()]);
     const file = path.join(os.tmpdir(), 'engine-regression-test-' + process.pid + '.json'); await download.saveAs(file);
     const j = JSON.parse(fs.readFileSync(file, 'utf8')); fs.rmSync(file, { force: true });
     assert(j.failed === 0 && j.skipped === 0 && j.total === j.passed && j.results.length === j.total && j.engineVersion && j.referenceProvenance.scipy, 'saved JSON is not the full result record');
+    assert(!errors.length, errors.join('; '));
+    await ctx.close();
+  });
+  await check('Digital Lab, Bit errors: a simulated run shows the exact interval and its seed, the seed advances per run, and the count is the engine\'s for that seed', async () => {
+    const { ctx, page, errors } = await open(srv.url);
+    await routeTo(page, 'm17');
+    await page.locator('#m17').getByRole('tab', { name: 'Bit errors' }).click(); await page.waitForTimeout(150);
+    for (let run = 1; run <= 2; run++) {
+      await page.getByRole('button', { name: 'Run the simulation' }).click();
+      await page.waitForFunction((n) => new RegExp('Seed ' + n + ':').test(document.getElementById('m17').innerText), run, { timeout: 15000 });
+      const t = await page.evaluate(() => document.getElementById('m17').innerText), gdb = +(await page.locator('#dg-g').inputValue()), nb = +(await page.locator('#dg-nb').inputValue());
+      const m = t.match(/([\d,]+) errors in ([\d,]+) bits/), exact = t.match(/95 % interval \(exact, Clopper.Pearson\): (.+?) to (.+?)\. Seed (\d+):/);
+      assert(m && exact, 'run ' + run + ': errors line or exact interval missing: ' + (t.match(/errors in[^]{0,200}/) || ['(none)'])[0]);
+      assert(/95 % interval \(Wilson\)/.test(t), 'the Wilson line that was there before must remain');
+      const want = simulateBpskBer({ gamma: Math.pow(10, gdb / 10), bits: nb, seed: run });
+      assert(+m[1].replace(/,/g, '') === want.errors && +m[2].replace(/,/g, '') === nb && +exact[3] === run, `run ${run}: page shows ${m[1]} errors / seed ${exact[3]}, the engine gives ${want.errors} for seed ${run} at ${gdb} dB, ${nb} bits`);
+    }
     assert(!errors.length, errors.join('; '));
     await ctx.close();
   });

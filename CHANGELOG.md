@@ -2,6 +2,30 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P1-5): a seeded Monte Carlo engine, exact confidence intervals, and the statistical and internal-consistency checks (engine 1.3.0)
+
+### Added
+* **`src/engine/statistics.js`**: a seeded generator (`makeRng`, the same mulberry32 the Digital Lab used, so a seed gives the same numbers as before) and Gaussian draw; `simulateBpskBer` (antipodal signalling in Gaussian noise, counts decision errors, returns the exact and Wilson intervals, the formula value and whether it falls inside); `clopperPearson` (exact two-sided interval), `wilsonInterval`, `studentTQuantile`, `meanInterval`, `bitsForErrors`. Nothing in it calls `Math.random`.
+* **`src/engine/special.js`**: log-gamma, a log-beta that does not cancel at large arguments, the regularised incomplete beta function and its inverse. The log-beta matters: the plain subtraction of log-gamma values was off by 1e-3 at 10¹² and made the first version of the intervals 3e-7 wrong at 10⁹ bits.
+* **The in-app regression suite grows from 38 to 54 cases and two categories leave "NOT IMPLEMENTED"**: *statistical* (S01 to S05: the uniform and Gaussian generators, simulated BPSK error counts against Q(√(2Eb/N0)), and two coverage experiments of 1 000 repeated runs each for the exact interval and the Student t interval) and *internal consistency* (I01 to I06: the same probability by different routes, the interval limits against direct summation of the binomial, Shannon capacity by its inverse, reflection power balance, noise by two routes). Also four external cases (X13 to X16: intervals, Student t and the incomplete beta against scipy and mpmath) and a seed-reproducibility property (P02). Every seed is fixed and named in the case, so a run gives the same numbers every time. "Instructor review" is the only category still not implemented.
+* **The Digital Lab's simulated bit-error run now also shows the exact (Clopper–Pearson) interval and the seed** (`data-added="mc-exact-interval"`). The Wilson line stays. A second run uses the next seed; the same seed and bit count give the same result.
+* `tests/engine/statistics.test.js` (36 tests): closed forms, refusals, the Digital Lab against 61 recorded runs from before the change, many-seed z-score and coverage experiments, and checks that those experiments can fail (an 80 % interval presented as 95 % and a formula 1 dB wrong are both rejected). `tests/engine/legacy-capture-mc.mjs` and `tests/fixtures/legacy-montecarlo.json` hold what the lab's own functions returned before.
+* Reference data: scipy and mpmath values for two-sided intervals (14 + 6 large-count cases up to 10¹² bits), Wilson (50 digits), Student t (26), the incomplete beta (10) and ln B (12), in `validation/reference_cases/engine-reference.json`. Existing reference values are unchanged.
+* One registry entry (`statistics-monte-carlo`, class Statistical), shown on the Digital Lab's Bit errors page.
+* One e2e check: a simulated run in the page shows both intervals and the seed, and the error count equals what the engine returns for that seed.
+
+### Changed
+* `DG.rng`, `DG.gauss`, `DG.mcBpsk` and `DG.bitsFor` in the Digital Lab call the engine. For every captured seed the random sequences and error counts are identical to before; the Wilson bounds differ by at most 4e-5 relative because z is now 1.959964 and not the rounded 1.96. A missing or non-numeric seed still means seed 1.
+* `berUpperBound` (used by the Bench) now takes the quantile of Beta(k + 1, n − k) through the new module instead of summing log-gamma terms. It agrees with scipy to 1e-7 for all seven reference rows (the old sum was off by up to 6e-7 at 10⁹ bits and 4e-4 at 10¹², measured against scipy). The zero-error case uses `−expm1` and keeps full precision at large n.
+* The Engine regression panel no longer says "It is deterministic (no random seed)": it says that the statistical cases use fixed seeds.
+* Engine 1.3.0; `digital-ber` 1.2.0.
+
+### Found (not changed)
+* **The documents said the Digital Lab's Monte Carlo had no confidence interval; it already showed a Wilson interval.** What was missing was an implementation in the engine, an exact interval and any test of either. Corrected in `ENGINEERING_AUDIT.md` and `VALIDATION_MATRIX.md`.
+* **Wilson undercovers when few errors are expected.** At 6 dB with 200 bits (about 0.5 errors per run) the 95 % Wilson interval missed the formula value 89 times in 1 000 runs and the exact interval 13 (`tests/engine/statistics.test.js`). The Digital Lab shows both and keeps Wilson as the main line.
+* **The upper confidence limit for a few errors in more than about 10⁹ bits is accurate to about 1e-6, not to machine precision** (1 − x in a double). The lower limit and the zero-error limit are exact to 1e-12 at every size tested.
+* The MIMO capacity estimate (120 to 200 draws, fixed seed) and the Rayleigh draws of the other simulators still do not use this module and show no sampling error.
+
 ## Unreleased (P1-4): a Model information panel on every simulator
 
 ### Added

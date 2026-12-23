@@ -1,8 +1,8 @@
 {
- "engineVersion": "1.2.0",
+ "engineVersion": "1.3.0",
  "referenceProvenance": {
   "generated_by": "validation/scripts/generate_reference_cases.py",
-  "generated_utc": "2026-12-23T11:36:59Z",
+  "generated_utc": "2026-12-23T20:22:28Z",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -10,15 +10,15 @@
   "scikit-rf": "2.3.0",
   "note": "Values are produced by the libraries above, not typed in. The JavaScript engine is never imported."
  },
- "ranAt": "2026-12-23T13:57:32.991Z",
- "ms": 40,
- "random": "none: every case is deterministic, no random seed is used",
- "total": 38,
- "passed": 38,
+ "ranAt": "2026-12-23T20:40:36.432Z",
+ "ms": 264,
+ "random": "the statistical cases use fixed seeds (named in each case), so a run gives the same numbers every time; every other case is deterministic",
+ "total": 54,
+ "passed": 54,
  "failed": 0,
  "skipped": 0,
- "points": 385,
- "maxAbsErr": 1.6186372973024845,
+ "points": 626,
+ "maxAbsErr": 3.0687692240440554,
  "maxRelErr": 0.000020070525892052097,
  "maxLogErr": 0.00008716431172469312,
  "categories": [
@@ -35,17 +35,17 @@
    "id": "external",
    "label": "External numerical reference cases",
    "implemented": true,
-   "cases": 12,
-   "points": 222,
+   "cases": 16,
+   "points": 314,
    "maxAbsErr": 1.1920928955078125e-7,
-   "maxRelErr": 2.358858305906151e-8
+   "maxRelErr": 7.009273781290234e-9
   },
   {
    "id": "property",
    "label": "Property-based testing",
    "implemented": true,
-   "cases": 2,
-   "points": 44,
+   "cases": 3,
+   "points": 50,
    "maxAbsErr": 2.842170943040401e-14,
    "maxRelErr": 2.886579864025407e-15
   },
@@ -70,21 +70,19 @@
   {
    "id": "internal",
    "label": "Internal consistency",
-   "implemented": false,
-   "why": "The Answer Checker (above) is the second-route check of the calculators; the engine has none of its own yet.",
-   "cases": 0,
-   "points": 0,
-   "maxAbsErr": 0,
-   "maxRelErr": 0
+   "implemented": true,
+   "cases": 6,
+   "points": 129,
+   "maxAbsErr": 2.4022650535471257e-10,
+   "maxRelErr": 5.746635112213738e-9
   },
   {
    "id": "statistical",
    "label": "Statistical simulation testing",
-   "implemented": false,
-   "why": "There is no Monte Carlo engine yet (planned with the end-to-end communications simulator).",
-   "cases": 0,
-   "points": 0,
-   "maxAbsErr": 0,
+   "implemented": true,
+   "cases": 5,
+   "points": 14,
+   "maxAbsErr": 3.0687692240440554,
    "maxRelErr": 0
   },
   {
@@ -541,12 +539,12 @@
    "title": "Upper 95 % confidence bound on BER at 7 (errors, bits) pairs, incl. 0 errors",
    "reference": "scipy 1.18.1 / numpy 2.5.5 (validation/scripts/generate_reference_cases.py) (beta.ppf; closed form for 0 errors)",
    "tolerance": {
-    "rel": 0.0002
+    "rel": 1e-7
    },
    "points": 7,
-   "maxAbsErr": 8.767292447586783e-15,
-   "maxRelErr": 2.358858305906151e-8,
-   "maxLogErr": 1.0244391591347592e-7,
+   "maxAbsErr": 7.368873966840868e-17,
+   "maxRelErr": 7.009273781290234e-9,
+   "maxLogErr": 3.044088934988709e-8,
    "status": "pass",
    "message": ""
   },
@@ -676,6 +674,263 @@
    "maxAbsErr": 2.842170943040401e-14,
    "maxRelErr": 2.886579864025407e-15,
    "maxLogErr": 1.2536257065192713e-14,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X13",
+   "category": "external",
+   "model": "statistics-monte-carlo",
+   "title": "Clopper–Pearson two-sided interval at 14 (errors, bits, confidence) points, incl. 0 and all errors and n up to 10⁷",
+   "reference": "scipy 1.18.1 / numpy 2.5.5 (validation/scripts/generate_reference_cases.py) (beta.ppf)",
+   "tolerance": {
+    "rel": 1e-9
+   },
+   "points": 28,
+   "maxAbsErr": 8.298917109073045e-15,
+   "maxRelErr": 3.5276294204501198e-12,
+   "maxLogErr": 1.5320270461159094e-11,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X14",
+   "category": "external",
+   "model": "statistics-monte-carlo",
+   "title": "Wilson score interval at the same 14 points",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py); z from the inverse error function",
+   "tolerance": {
+    "abs": 1e-12,
+    "rel": 1e-9
+   },
+   "points": 28,
+   "maxAbsErr": 3.3306690738754696e-16,
+   "maxRelErr": 7.763270517087028e-16,
+   "maxLogErr": 2.8929823996598604e-15,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X15",
+   "category": "external",
+   "model": "statistics-monte-carlo",
+   "title": "Student t quantile at 26 (degrees of freedom, probability) points, 1 to 999 degrees, one lower-tail point and one non-integer",
+   "reference": "scipy 1.18.1 / numpy 2.5.5 (validation/scripts/generate_reference_cases.py) (t.ppf)",
+   "tolerance": {
+    "rel": 1e-10
+   },
+   "points": 26,
+   "maxAbsErr": 1.4210854715202004e-14,
+   "maxRelErr": 1.1081456238157962e-14,
+   "maxLogErr": 4.821637332766462e-14,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "X16",
+   "category": "external",
+   "model": "statistics-monte-carlo",
+   "title": "Regularised incomplete beta function at 10 points, parameters from 0.5 to 95 000",
+   "reference": "mpmath, 50 digits (validation/scripts/generate_reference_cases.py) where a + b ≤ 500, otherwise scipy.special.betainc",
+   "tolerance": {
+    "rel": 1e-9
+   },
+   "points": 10,
+   "maxAbsErr": 1.5256684804398901e-12,
+   "maxRelErr": 2.7275083071327475e-12,
+   "maxLogErr": 1.1845798599124422e-11,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "S01",
+   "category": "statistical",
+   "model": "statistics-monte-carlo",
+   "title": "Uniform generator, seed 101, 400,000 values: mean 1/2, variance 1/12, lag-1 correlation 0 (z-scores, limit 4)",
+   "reference": "sampling distribution of the mean (σ²/N), the variance (fourth central moment 1/80) and the correlation coefficient (1/√N)",
+   "tolerance": {
+    "abs": 4
+   },
+   "points": 3,
+   "maxAbsErr": 0.796575078539995,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "S02",
+   "category": "statistical",
+   "model": "statistics-monte-carlo",
+   "title": "Gaussian generator, seed 202, 400,000 values: mean 0, variance 1, and the fraction above 0.5, 1, 2, 3 against Q(x) (z-scores, limit 4)",
+   "reference": "sampling distributions; Q(x) from the engine, itself checked against mpmath (X02)",
+   "tolerance": {
+    "abs": 4
+   },
+   "points": 6,
+   "maxAbsErr": 3.0687692240440554,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "S03",
+   "category": "statistical",
+   "model": "statistics-monte-carlo",
+   "title": "Simulated BPSK error counts against Q(√(2Eb/N0)): 5 000 bits at 0 dB, 40 000 at 4 dB, 1 000 000 at 8 dB, seeds 303, 304, 305 (z-scores, limit 4)",
+   "reference": "binomial sampling distribution of the error count: mean np, variance np(1 − p), p from the engine",
+   "tolerance": {
+    "abs": 4
+   },
+   "points": 3,
+   "maxAbsErr": 1.171526156982608,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "S04",
+   "category": "statistical",
+   "model": "statistics-monte-carlo",
+   "title": "Clopper–Pearson coverage: 1 000 independent runs of 200 bits at 3 dB (seeds 40000 to 40999); no more than 73 of the 95 % intervals may miss the formula value",
+   "reference": "binomial limit: more than 73 misses in 1 000 has probability below 0.001 if the true miss rate is at most 5 % (scipy binom.ppf); the formula value is the true value in this simulation",
+   "tolerance": {
+    "abs": 23
+   },
+   "points": 1,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "S05",
+   "category": "statistical",
+   "model": "statistics-monte-carlo",
+   "title": "Student t coverage: 1 000 samples of 8 normal values (mean 10, σ 3; seeds 50000 to 50999); no more than 73 of the 95 % intervals may miss the mean",
+   "reference": "same binomial limit as S04; t quantile from the engine, itself checked against scipy (X15)",
+   "tolerance": {
+    "abs": 23
+   },
+   "points": 1,
+   "maxAbsErr": 1,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "P02",
+   "category": "property",
+   "model": "statistics-monte-carlo",
+   "title": "A seed fixes the run: the same seed gives the same sequence and the same simulation, a different seed gives a different one, seed 0 equals seed 1",
+   "reference": "definition of a seeded generator",
+   "tolerance": {
+    "abs": 0
+   },
+   "points": 6,
+   "maxAbsErr": 0,
+   "maxRelErr": 0,
+   "maxLogErr": 0,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I01",
+   "category": "internal",
+   "model": "digital-ber",
+   "title": "The same bit error probability by different routes at 7 values of Eb/N0: berAwgn BPSK = QPSK = Q(√(2γ)) = ½erfc(√γ); coherent FSK at 2γ = BPSK at γ; non-coherent FSK at 2γ = DPSK at γ; QPSK symbol error = 1 − (1 − p)²; Q⁻¹(Q(x)) = x",
+   "reference": "identities between the engine functions; a shared mistake would not show",
+   "tolerance": {
+    "rel": 1e-11
+   },
+   "points": 49,
+   "maxAbsErr": 1.7763568394002505e-15,
+   "maxRelErr": 3.718790721189003e-15,
+   "maxLogErr": 1.5911403198129268e-14,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I02",
+   "category": "internal",
+   "model": "statistics-monte-carlo",
+   "title": "Exact interval limits satisfy their defining equations by direct summation of the binomial distribution (a different algorithm from the incomplete beta function): at the upper limit P(X ≤ k) = 0.025, at the lower limit P(X ≥ k) = 0.025; and the lower end for k errors in n is 1 − the upper end for n − k",
+   "reference": "definition of the Clopper–Pearson limits; the sum uses the Lanczos log-gamma, whose absolute error is about 1e-9 at n = 10^5 (2 × 10⁻¹⁶ of ln Γ(n) ≈ 10⁶), hence the tolerance",
+   "tolerance": {
+    "rel": 5e-8
+   },
+   "points": 25,
+   "maxAbsErr": 1.4366587780534346e-10,
+   "maxRelErr": 5.746635112213738e-9,
+   "maxLogErr": 2.4957319356830568e-8,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I03",
+   "category": "internal",
+   "model": "capacity",
+   "title": "Shannon capacity by two routes: at spectral efficiency η the required Eb/N0 is (2^η − 1)/η, and capacity(B, η·Eb/N0) must then return η·B",
+   "reference": "closed form of the inverse of C = B log₂(1 + S/N)",
+   "tolerance": {
+    "rel": 1e-12
+   },
+   "points": 6,
+   "maxAbsErr": 1.1641532182693481e-10,
+   "maxRelErr": 2.328306436538696e-16,
+   "maxLogErr": 9.643274665532873e-16,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I04",
+   "category": "internal",
+   "model": "capacity",
+   "title": "As the spectral efficiency η → 0 the required Eb/N0, (2^η − 1)/η by expm1, approaches the engine's Shannon limit ln 2 (−1.59 dB); at η = 10⁻⁹ the two differ by η ln 2 / 2 = 3.5 × 10⁻¹⁰",
+   "reference": "series of (2^η − 1)/η = ln 2 (1 + η ln 2 / 2 + …)",
+   "tolerance": {
+    "rel": 1e-9
+   },
+   "points": 1,
+   "maxAbsErr": 2.4022650535471257e-10,
+   "maxRelErr": 3.4657358796532986e-10,
+   "maxLogErr": 1.5051502750320777e-9,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I05",
+   "category": "internal",
+   "model": "rf-reflection",
+   "title": "Reflection of 6 loads: |Γ| from Z equals (VSWR − 1)/(VSWR + 1); reflected plus delivered power is 1 (10^(−RL/10) + 10^(−ML/10)); a lossless line keeps |Γ| at 3 lengths; Z_in repeats every half wavelength",
+   "reference": "energy conservation and the definition of VSWR",
+   "tolerance": {
+    "abs": 1e-12
+   },
+   "points": 42,
+   "maxAbsErr": 7.105427357601002e-14,
+   "maxRelErr": 2.47370785748115e-14,
+   "maxLogErr": 1.0752251252069284e-13,
+   "status": "pass",
+   "message": ""
+  },
+  {
+   "id": "I06",
+   "category": "internal",
+   "model": "noise-cascade",
+   "title": "Receiver noise by two routes: the cascade source noise equals kTB from thermalNoiseDbm; at 290 K SNR_out = SNR_in − NF; a passive stage at 290 K has NF equal to its loss, and two in a row add their losses",
+   "reference": "definitions of noise figure and available noise power",
+   "tolerance": {
+    "abs": 1e-9
+   },
+   "points": 6,
+   "maxAbsErr": 3.552713678800501e-15,
+   "maxRelErr": 1.1593478909942089e-15,
+   "maxLogErr": 4.821637332766433e-15,
    "status": "pass",
    "message": ""
   },

@@ -71,7 +71,7 @@ No Critical finding was identified among the areas audited. That is a statement 
 | Area | Risk | Why |
 |---|---|---|
 | Spectrum analyser, oscilloscope (module 3) | high | not audited; normalisation and resolution claims unchecked |
-| Digital Communications Lab (module 17) | high | 3,351 lines, own FFT and shaping, not audited; BER by Monte Carlo has no confidence intervals |
+| Digital Communications Lab (module 17) | high | 3,351 lines, own FFT and shaping, not audited; BER by Monte Carlo had a Wilson interval (the first version of this line said none) but no exact interval, no test, and no engine implementation (added in P1-5) |
 | Engineering Lab, Specialty simulators | medium | 20 simulators, partial independent checks |
 | Smith chart | medium | existing tests; own complex arithmetic; matching solutions not re-verified |
 | Bench receiver, AM, FM | low to medium | closed forms with tests; clipped-AM and rain fixed in 35.1.0 |
