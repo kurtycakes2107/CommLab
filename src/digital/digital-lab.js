@@ -4,6 +4,7 @@ import * as React from 'react';
 import { NrFm, NrTf } from '../derivation/derivation-lab.js';
 import { rvLog } from '../review/review-store.js';
 import { Assump, Box, LTabs, Seg } from '../labs/lab-ui.js';
+import { ScreenModels } from '../ui/model-info.js';
 import { F_INPUT } from '../reference/formula-data.js';
 import { Readout, Slider } from '../ui/primitives.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
@@ -3353,7 +3354,9 @@ export function DigitalLab() {
     id: "dg-p",
     "aria-labelledby": 'dg-t-' + tab,
     className: "min-w-0"
-  }, tab === 'ber' && React.createElement(DgBer, null), tab === 'nyq' && React.createElement(DgNyq, null), tab === 'line' && React.createElement(DgLine, null), tab === 'pcm' && React.createElement(DgPcm, null), tab === 'cod' && React.createElement(DgCod, null), tab === 'prac' && React.createElement(DgPractice, null)), React.createElement("p", {
+  }, tab === 'ber' && React.createElement(DgBer, null), tab === 'nyq' && React.createElement(DgNyq, null), tab === 'line' && React.createElement(DgLine, null), tab === 'pcm' && React.createElement(DgPcm, null), tab === 'cod' && React.createElement(DgCod, null), tab === 'prac' && React.createElement(DgPractice, null), React.createElement(ScreenModels, {
+    screen: 'm17:' + tab
+  })), React.createElement("p", {
     className: "m-0 d text-[11.5px] max-w-3xl"
   }, "Textbook basis: Tomasi, ", React.createElement("i", null, "Electronic Communications Systems"), " (digital transmission, line codes, PCM); Proakis and Salehi, ", React.createElement("i", null, "Digital Communications"), " (error probability, the raised-cosine pulse). Frame formats and companding: ITU-T G.704 and G.711."));
 }

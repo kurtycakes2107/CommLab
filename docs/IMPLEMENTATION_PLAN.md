@@ -14,7 +14,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | 17 regression tests (TEST 1–17) and edge-case tests | done: `tests/engine/regression.test.js`, `edge-cases.test.js` |
 | External reference generation (numpy, scipy, mpmath, scikit-rf) and generated JS fixture | done: `validation/` |
 | In-app Verification (engine) panel, categories, JSON export, NOT IMPLEMENTED labelling | done in module 16 |
-| Model registry and Model information panels | done for 3 panels in the Link Lab; 10 registry entries |
+| Model registry and Model information panels | done: 39 registry entries (10 engine, 29 simulator screens) and a panel on every simulator screen (P1-4) |
 | Link Lab: path-model note, feeder physical temperature, NF-shortcut note, capacity caption | done |
 | Link Lab computed through the engine | done (`linkMath`) |
 | Other production code computed through the engine | **partly done**: Smith chart arithmetic, Bench receiver relations and BER, Q function and Digital Lab BER (P1-2); the copies that are kept on purpose are counted by a test (P1-2b); scope/spectrum (module 3) is not (P3) |
@@ -27,7 +27,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | P1-2 | P1 | **Done.** `SM.vswr/rl/ml/…`, `rxMath`, `berTheory`, `units.js` erfc/Q and the Digital Lab's Q and BER call the engine; their copies are deleted; the v34 equivalence run is the guard | no duplicate formulas; equivalence and engine suites pass (`tests/engine/consolidation.test.js`, `npm run test:equiv`) |
 | P1-2b | P1 | Check the copies that are kept on purpose (Formula Library, Answer Checker, worked solutions, lab and practice text; counted in `consolidation.test.js`) against the engine in a test, or generate them from it | a test fails when one of them disagrees with the engine |
 | P1-3 | P1 | **Done.** Engine `Quantity` used by the calculators' unit selectors (143 of 229 inputs; outputs are not converted) | calculator unit tests (`tests/calc-units.test.js`, `tests/engine/quantity.test.js`, one e2e check) |
-| P1-4 | P1 | Model panels for every simulator; registry entries for the bench receiver, scope, spectrum, Smith chart, labs | registry test complete for each |
+| P1-4 | P1 | **Done.** Model panels for every simulator: registry entries for the bench receiver, block diagram, scope, spectrum, Smith chart, four more Digital Lab pages and all 20 simulators of modules 9 and 10 | `tests/engine/registry-simulators.test.js` (every simulator has an entry, every entry is shown); two e2e checks (29 screens show their panels; opened at 320 px with no overflow and no axe violation) |
 | P1-5 | P1 | Statistical (Monte Carlo) engine with seeded generator and confidence intervals; internal-consistency category | categories leave "NOT IMPLEMENTED" only when cases run |
 | P2 | P2 | **Done in part** (branch `upgrade/phase-2-ux`): layout, keyboard, contrast and text-size audits with fixes and e2e checks, `DESIGN_SYSTEM.md`. **Open:** navigation and home restructure (owner decision), `prefers-contrast`, RTL and print audits, sweeping open tabs and dialogs, screen-reader testing | axe plus layout tests at 320, 375, 768, 1024, 1440 px (met for default route states) |
 | P3 | P3 | Oscilloscope and spectrum analyser rewrite on `dsp.js`: calibrated dBm, RBW/ENBW, windows, markers, averaging, trigger modes | validation against numpy tone and noise cases |

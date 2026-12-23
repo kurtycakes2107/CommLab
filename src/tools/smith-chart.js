@@ -4,6 +4,7 @@ import * as React from 'react';
 import { NrFm, NrTf } from '../derivation/derivation-lab.js';
 import { rvLog } from '../review/review-store.js';
 import { Assump, Box, Check, Seg } from '../labs/lab-ui.js';
+import { ScreenModels } from '../ui/model-info.js';
 import { F_INPUT } from '../reference/formula-data.js';
 import { Readout, Slider } from '../ui/primitives.js';
 import { clamp } from '../core/units.js';
@@ -1090,6 +1091,8 @@ export function SmithLab() {
   }))))), React.createElement(Assump, {
     items: ['A lossless line of one characteristic impedance Z₀, so |Γ| stays constant along it and moving along the line only turns Γ.', 'Distances are in wavelengths (λ) on the line, so no frequency or velocity factor is needed. A full turn of the chart is half a wavelength.', 'The load is passive (R_L ≥ 0). The stub is a shunt stub of the same Z₀, short- or open-circuited, joined at a point.', 'Chart readings: values are computed exactly. On paper, expect about ±0.02 in z and ±0.005 λ from reading the scales.'],
     limits: ['Line loss, dispersion and frequency dependence of the load.', 'Junction effects at a stub (fringing, the stub’s own discontinuity) and the open-end fringe capacitance of a real open stub.', 'Double-stub or three-stub tuners, lumped L-section matching, and the noise or stability circles used in amplifier design.', 'Its figures are not a measurement. They come from closed-form formulas, checked against an independent scan of the line in the test suite.']
+  }), React.createElement(ScreenModels, {
+    screen: "m15"
   }));
 }
 export var SM_R = [0.2, 0.5, 1, 2, 3, 5],

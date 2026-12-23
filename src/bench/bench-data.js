@@ -147,7 +147,7 @@ BD.sec.m3 = {
   }, {
     t: 'Scope and spectrum displays',
     a: 'The scope shows a few carrier cycles with the time axis compressed so that the envelope or phase pattern is visible. The spectrum draws the line components from the same models.',
-    l: 'The carrier would be too fast to see at true scale, so the cycle counts on screen are not the real ones. Spectrum labels give offsets from f_{c}. Neither display includes the analyzer\'s own resolution bandwidth or noise floor.',
+    l: 'The carrier would be too fast to see at true scale, so the cycle counts on screen are not the real ones. Spectrum labels give offsets from f_{c}. The spectrum trace has a fixed display resolution of one 160th of the span and a fixed noise floor of \u221284 dBm that jitters at random on every redraw. Both are drawn for legibility and follow no analyzer setting (the RF Spectrum Analyzer in module 9 models those). The constellation dots are random draws that change on every update.',
     m: 'Reading the number of carrier cycles on the scope as f_{c}/f_{m}.'
   }]
 };

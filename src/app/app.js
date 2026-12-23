@@ -36,6 +36,7 @@ import { ModPanel } from '../bench/modulation-panel.js';
 import { Receiver, useSpeaker } from '../bench/receiver.js';
 import { BlockDiagram } from '../bench/block-diagram.js';
 import { Icon, SecHead } from '../ui/primitives.js';
+import { ScreenModels } from '../ui/model-info.js';
 import { DIG, amModel, fmModel, linkMath, rxMath } from '../core/bench-model.js';
 import { clamp, dec, fmtBps, fmtF, fmtHz, toDB } from '../core/units.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
@@ -2009,6 +2010,8 @@ export function App() {
     st: st,
     setSt: setSt,
     openFormula: openFormula
+  }), React.createElement(ScreenModels, {
+    screen: "m1"
   })), React.createElement(Section, {
     id: "m2",
     icon: "Gauge",
@@ -2031,6 +2034,8 @@ export function App() {
     st: st,
     setSt: setSt,
     openFormula: openFormula
+  }), React.createElement(ScreenModels, {
+    screen: "m2"
   })), React.createElement(Section, {
     id: "m3",
     icon: "Activity",
@@ -2051,6 +2056,8 @@ export function App() {
     st: st,
     setSt: setSt,
     openFormula: openFormula
+  }), React.createElement(ScreenModels, {
+    screen: "m3"
   })), React.createElement(Section, {
     id: "m4",
     icon: "Calculator",

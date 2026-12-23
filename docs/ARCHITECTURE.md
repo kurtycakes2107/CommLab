@@ -148,9 +148,10 @@ Framework-independent pure functions: no React, no DOM, no module state, no glob
 | `engine/analog.js`, `engine/digital.js` | AM power, Carson, superheterodyne plan, PCM; erfc, Q, BPSK/QPSK BER, Clopper–Pearson bound |
 | `engine/dsp.js` | radix-2 FFT, periodic windows, coherent gain, ENBW, calibrated one-sided spectrum |
 | `engine/rf.js` | Γ, VSWR, return and mismatch loss, line input impedance, quarter-wave transformer |
-| `engine/registry.js` | the model registry (`docs/MODEL_REGISTRY.md`): class, equations, assumptions, limits, references, tests |
+| `engine/registry.js` | the model registry (`docs/MODEL_REGISTRY.md`): class, equations, assumptions, limits, references, tests; the 10 engine models |
+| `engine/registry-simulators.js` | the 29 simulator entries and `SCREENS`, the list of which entries each screen shows (`simScreen(id)` for modules 9 and 10) |
 | `engine/selftest.js`, `engine/reference-data.js` | the regression suite shown in module 16, and the generated reference values (`validation/`) |
-| `ui/model-info.js` | the collapsed "Model information" panel rendered from a registry entry |
+| `ui/model-info.js` | the collapsed "Model information" panel rendered from a registry entry, and `ScreenModels`, which renders the panels `SCREENS` lists for one screen (marked `data-added`) |
 | `tools/engine-regression-panel.js` | the engine suite's panel in module 16 |
 
 What uses the engine today: `linkMath` (the Link Lab chain), `src/core/units.js` (constants, erfc, Q), the Smith chart's reflection arithmetic, the Bench

@@ -2,6 +2,25 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P1-4): a Model information panel on every simulator
+
+### Added
+* **29 registry entries for the simulator screens** (`src/engine/registry-simulators.js`, concatenated onto the 10 engine entries): the Block diagram engine, Superheterodyne control deck, Oscilloscope and constellation, Spectrum display, Smith chart lab, four Digital Lab pages (pulse shaping and eye, line codes, PCM and TDM, error coding), the 9 Communications Engineering Lab simulators and the 11 Specialty Fields simulators. Each has class, equations, variables, assumptions, validity, approximations, limits, references (author and title only) and a validation record that says whether any independent check exists.
+* **The panels appear on 29 screens**: below the bench tabs of modules 1 to 3, under the assumptions box of module 15, under each Digital Lab page, and on the "Simulator" tab of each of the 20 simulators (`SimShell`). They are collapsed `<details>` marked `data-added`, so the v34 equivalence run ignores them. Module 3 also shows the existing AM/FM/PCM and digital BER entries.
+* `tests/engine/registry-simulators.test.js`: every simulator in `LAB_SIMS` and `SPEC_SIMS` has exactly one entry of its own, every screen lists registered ids, every entry is shown somewhere, and the nine entries with no independent check are pinned by name.
+* Two e2e checks: all 29 screens show their panels (collapsed, right ids, registry text when opened, "not independent" wording where it applies), and with every panel open at 320 px nothing overflows, each summary is at least 24 px tall and axe finds no violation.
+* `tests/smith-chart.test.js` (5): the single-stub solver for 36 loads, both stub types, the slotted-line construction and the quarter-wave positions, each against an independent scan of the line. `tests/digital-lab.test.js` (13): raised cosine and the Nyquist criterion, eye opening, 6.02n + 1.76 dB, μ-law inverse, T1 frame, a round trip of every line code, AMI, HDB3, B8ZS and Manchester rules, all 112 single errors of the Hamming (7,4) code.
+
+### Changed
+* **Model information panels** no longer let a long equation stretch the panel past a 320 px screen (the grid column is now `minmax(0, 1fr)`); the equations and the variables table scroll inside the panel and can be reached with the keyboard (`tabindex`, labelled groups). This also applies to the three panels of the Link Lab.
+* **The module 3 Limits tab was wrong and is corrected.** It said "Neither display includes the analyzer's own resolution bandwidth or noise floor." The code draws a display resolution of span/160 and a noise floor of −84 dBm with a random factor, and the constellation and the digital scope trace use unseeded random noise. The tab now says so (the only changed existing sentence; it is inside a closed tab).
+* `docs/VERIFICATION.md`: the BER statement "accurate above about Es/N0 = 10 dB" replaced by the measured ratios; stale test counts corrected.
+
+### Found (not changed)
+* **Nine simulators have no independent check** (IBS-DAS, drive test, telecom network architecture, backhaul, data centre, RF spectrum analyzer, Wi-Fi and IoT, OSPF, crypto). Their panels say so. Closing the gap needs a reference for each and is not done here.
+* The MIMO capacity estimate (120 to 200 draws, fixed seed) shows no sampling error.
+* Measured SQNR of a full-scale sine is about 1 dB below 6.02n + 1.76 at 2 bits, 0.5 dB at 4 bits and under 0.1 dB from 10 bits; the lab's text quotes the formula without saying so (not changed).
+
 ## Unreleased (P1-3): unit selectors on the formula calculators (engine 1.2.0)
 
 ### Added

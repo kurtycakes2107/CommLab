@@ -18,7 +18,8 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Link Lab propagation interpretation (1.010 MHz / 800 km) | Implemented and tested | note on screen; e2e check; the number itself unchanged |
 | Passive attenuator at physical temperature; NF-subtraction caveat | Implemented and tested | engine, slider, notes; 20 K and 77 K cases |
 | Shannon sweep modes (fixed power vs fixed SNR) and capacity limits | Partially implemented | engine has the modes and limits (tested); the chart shows only the fixed-power curve and says so; no UI to choose the other mode |
-| Model information panels with class badges | Partially implemented | 3 panels (Link Lab); 10 registry entries; no panels yet on other modules |
+| Model information panels with class badges | Implemented and tested | P1-4. 39 registry entries (10 engine, 29 simulator screens); 29 screens show their panels (modules 1–3, 9, 10, 15, Digital Lab pages, plus the 3 in the Link Lab); `tests/engine/registry-simulators.test.js` and two e2e checks (opened at 320 px: no overflow, no axe violation). Not covered: the Derivation Trainer (not a simulator), the 95 calculators |
+| Independent validation of the simulators behind those panels | Partially implemented | 9 of the 29 simulator entries have no independent check at all and say so in their panel (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`); 6 more are checked only in part. New in P1-4: `tests/smith-chart.test.js` and `tests/digital-lab.test.js` (independent). Table: `docs/MODEL_REGISTRY.md` |
 | Verification Center with categories | Partially implemented | module 16 panel with 8 categories: 5 have cases; internal, statistical, review shown as NOT IMPLEMENTED; skipped never counted as passed. Not a full "center" for the whole app |
 | Smith chart arithmetic, Bench receiver (`rxMath`) and BER, `units.js` erfc/Q, Digital Lab Q and BER computed by the engine | Implemented and tested | P1-2. 3,927 outputs of the old copies were captured before the change (`tests/fixtures/legacy-formulas.json`); the new code matches them to the last bit except where listed in `tests/engine/consolidation.test.js` (erfc accuracy, invalid inputs); `npm run test:equiv` unchanged apart from one reasoned tolerance on module 17. The Smith chart's single-stub solver, load-from-minimum construction and chart geometry stay local (no engine function or reference yet) |
 | Scope/spectrum (module 3) computed by the engine | Not started | phase P3 |
@@ -49,14 +50,14 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 * `src/digital/digital-lab.js` `DG.erfc/Q/Qinv/berTheory` (and so `gammaFor`, the BER curves, the ISI and coding screens that call them).
 * Module 16 panel and the Link Lab notes and model panels.
 
-Everything else computes with its own code (and its own tests): the copies that are kept on purpose (see the table above), the Smith chart's single-stub solver, load-from-minimum construction and chart geometry (`SM.c`, `yOf`, `stub`, `stubY`, `loadFromMin`, `rCircle`, `xCircle`), and spectrum code in module 3.
+Everything else computes with its own code (and its own tests): the copies that are kept on purpose (see the table above), the Smith chart's single-stub solver, load-from-minimum construction and chart geometry (`SM.c`, `yOf`, `stub`, `stubY`, `loadFromMin`, `rCircle`, `xCircle`; since P1-4 checked against an independent scan of the line in `tests/smith-chart.test.js`), the Digital Lab's pulse, line-code, PCM and Hamming code (checked in `tests/digital-lab.test.js`), and spectrum code in module 3.
 
 ## How to continue
 
 1. `cd` into the repo, `git checkout upgrade/phase-1-foundation`, `npm ci`, `npm run build`.
-2. Check the baseline: `npx vitest run` (154), `npm run test:e2e` (32), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
+2. Check the baseline: `npx vitest run` (176), `npm run test:e2e` (34), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
 3. References: needs Python with numpy, scipy, mpmath, scikit-rf: `python3 -I validation/scripts/generate_reference_cases.py`, then `node validation/scripts/export_reference_js.mjs`, then `node validation/scripts/run_engine_validation.mjs`.
-4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-4 (P0-3, P1-2 and P1-3 are done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
+4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-5 (P0-3, P1-2, P1-3 and P1-4 are done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
 5. Do not push, open a PR or deploy without the owner's go-ahead.
 
 ## Decisions on record

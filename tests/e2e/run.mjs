@@ -8,6 +8,10 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serve } from '../lib/serve.mjs';
 import { launch, deterministicContext } from '../lib/browser.mjs';
+import { SCREENS } from '../../src/engine/registry-simulators.js';
+import { MODELS, CLASSES } from '../../src/engine/registry.js';
+import { LAB_SIMS } from '../../src/labs/lab-content.js';
+import { SPEC_SIMS } from '../../src/specialty/content.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ROUTES = ['home', ...Array.from({ length: 19 }, (_, i) => 'm' + (i + 1))];
@@ -220,6 +224,65 @@ try {
     await panels.first().locator('summary').click();
     const t = await panels.first().innerText();
     for (const need of [/Model class: Analytical/, /Governing equations/, /T_e = T₀\(F − 1\)/, /Assumptions/, /Validity range/, /Known limitations/, /Reference sources/, /Friis/, /Validation/, /do not come from this code/, /last verified \d{4}-\d{2}-\d{2}/]) assert(need.test(t), 'model panel lacks ' + need);
+    await ctx.close();
+  });
+  // Visits every screen that carries Model Information panels: modules 1 to 3 and 15, the five Digital Lab pages, the 9 + 11 simulators of modules 9 and 10.
+  const visitScreens = async (page, visit) => {
+    for (const route of ['m1', 'm2', 'm3', 'm15']) { await routeTo(page, route); await visit('#' + route, route); }
+    await routeTo(page, 'm17');
+    for (const [label, tab] of [['Bit errors', 'ber'], ['Pulse shaping & eye', 'nyq'], ['Line codes', 'line'], ['PCM & TDM', 'pcm'], ['Error coding', 'cod']]) {
+      await page.locator('#m17').getByRole('tab', { name: label }).click(); await page.waitForTimeout(150); await visit('#m17', 'm17:' + tab);
+    }
+    for (const [route, kind, sims] of [['m9', 'lab', LAB_SIMS], ['m10', 'spec', SPEC_SIMS]]) {
+      await routeTo(page, route);
+      for (let i = 0; i < sims.length; i++) {
+        await page.locator('#' + route).getByRole('button', { name: 'Open simulator' }).nth(i).click(); await page.waitForTimeout(250);
+        await visit('#' + route, kind + ':' + sims[i].id);
+        await page.locator('#' + route).getByRole('button', { name: 'Lab home' }).click(); await page.waitForTimeout(100);
+      }
+    }
+  };
+  await check('Model information: every simulator screen (modules 1 to 3, 9, 10, 15 and the Digital Lab pages) shows its panels, collapsed, with the registry class and a validation statement', async () => {
+    const { ctx, page, errors } = await open(srv.url);
+    const seen = new Set();
+    await visitScreens(page, async (scope, key) => {
+      const want = SCREENS[key]; assert(want && want.length, 'no registry entry listed for ' + key);
+      const got = await page.locator(scope + ' [data-added="model-panels"][data-screen="' + key + '"] details[data-model]').evaluateAll((els) => els.map((d) => ({ id: d.dataset.model, open: d.open, visible: !!d.offsetParent })));
+      assert(JSON.stringify(got.map((g) => g.id)) === JSON.stringify(want), key + ': panels shown ' + JSON.stringify(got.map((g) => g.id)) + ', expected ' + JSON.stringify(want));
+      for (const g of got) { assert(!g.open && g.visible, key + ': ' + g.id + ' should be visible and collapsed'); seen.add(g.id); }
+    });
+    // each registered simulator entry was reached from a screen, and one opened panel shows what the registry says
+    for (const m of MODELS) if (/^(bench|smith|digital|lab|spec)-/.test(m.id)) assert(seen.has(m.id), m.id + ' is registered but was not shown by any screen');
+    await routeTo(page, 'm3');
+    const p = page.locator('#m3 details[data-model="bench-spectrum"]'); await p.locator('summary').click();
+    const t = await p.innerText(); const m = MODELS.find((x) => x.id === 'bench-spectrum');
+    assert(t.includes(CLASSES[m.cls]) && /Governing equations/.test(t) && /Known limitations/.test(t) && /display resolution/.test(t) && /Checked against expected values that do not come from this code/.test(t), 'the opened panel does not show the registry text');
+    await routeTo(page, 'm9');
+    await page.locator('#m9').getByRole('button', { name: 'Open simulator' }).nth(0).click(); await page.waitForTimeout(250);
+    const dp = page.locator('#m9 details[data-model="lab-das"]'); await dp.locator('summary').click();
+    assert(/Internal consistency checks only \(not independent\)/.test(await dp.innerText()) && /No test compares this model/.test(await dp.innerText()), 'a model with no independent check must say so when opened');
+    assert(errors.length === 0, 'page errors: ' + errors.join(' | '));
+    await ctx.close();
+  });
+  await check('Model information: with every panel open at 320 px nothing overflows sideways, each summary is at least 24 px tall, and axe finds no violation (29 screens)', async () => {
+    const { ctx, page } = await open(srv.url);
+    await page.setViewportSize({ width: 320, height: 800 }); await page.addScriptTag({ content: axeSource });
+    const bad = []; let screens = 0, panels = 0;
+    await visitScreens(page, async (scope, key) => {
+      screens++;
+      const r = await page.evaluate(async ({ scope, key }) => {
+        const sec = document.querySelector(scope), ds = [...sec.querySelectorAll('[data-screen="' + key + '"] details[data-model]')];
+        ds.forEach((d) => { d.open = true; });
+        await new Promise((res) => requestAnimationFrame(() => res()));
+        const small = ds.filter((d) => d.querySelector('summary').getBoundingClientRect().height < 24).length;
+        const wide = ds.filter((d) => d.scrollWidth > d.clientWidth + 1 && getComputedStyle(d).overflowX === 'visible').length;
+        const v = (await axe.run(sec.querySelector('[data-screen="' + key + '"]'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] })).violations.map((x) => x.id + ' (' + x.nodes.length + ')');
+        return { n: ds.length, small, wide, page: document.documentElement.scrollWidth - window.innerWidth, v };
+      }, { scope, key });
+      panels += r.n;
+      if (!r.n || r.small || r.wide > 0 || r.page > 0 || r.v.length) bad.push(key + ': ' + JSON.stringify(r));
+    });
+    assert(!bad.length, bad.join('; ')); assert(screens === 29, 'expected 29 screens, visited ' + screens); assert(panels >= 33, 'expected at least 33 panels, opened ' + panels);
     await ctx.close();
   });
   await check('Engine regression suite (module 16): runs in the page, every case passes, none skipped, unimplemented categories are labelled, results download as JSON', async () => {
