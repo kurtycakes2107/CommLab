@@ -3,6 +3,7 @@
 // native <details>, so it works from the keyboard and with a screen reader without any script.
 import * as React from 'react';
 import { CLASSES, ENGINE_VERSION, LAST_VERIFIED, byId } from '../engine/registry.js';
+import { SCREENS } from '../engine/registry-simulators.js';
 
 var CLS_COLOR = { analytical: 'var(--cyan)', numerical: 'var(--cyan)', statistical: 'var(--amber)', empirical: 'var(--amber)', illustrative: 'var(--amber)', timeScaled: 'var(--amber)', simplified: 'var(--amber)', imported: 'var(--amber)' };
 
@@ -27,12 +28,12 @@ export function ModelInfo(props) {
     React.createElement('summary', { className: 'px-3 py-2 cursor-pointer flex flex-wrap items-center gap-2' },
       React.createElement('span', { className: 'text-[12px] font-semibold tracking-[.14em] uppercase' }, 'Model information: ' + m.name),
       React.createElement(ModelBadge, { cls: m.cls })),
-    React.createElement('div', { className: 'p-3 grid gap-3 min-w-0 text-[12.5px] leading-snug' },
+    React.createElement('div', { className: 'p-3 grid grid-cols-[minmax(0,1fr)] gap-3 min-w-0 text-[12.5px] leading-snug' },
       React.createElement('p', { className: 'm-0' }, m.summary),
       React.createElement('div', null,
         React.createElement('div', { className: 'lab mb-1' }, 'Governing equations'),
-        React.createElement('div', { className: 'inset p-2 mono text-[12px] grid gap-1 overflow-auto' }, m.equations.map(function (q, i) { return React.createElement('div', { key: i }, q); }))),
-      React.createElement('div', { className: 'overflow-auto' },
+        React.createElement('div', { className: 'inset p-2 mono text-[12px] grid gap-1 overflow-auto', tabIndex: 0, role: 'group', 'aria-label': 'Governing equations of ' + m.name }, m.equations.map(function (q, i) { return React.createElement('div', { key: i }, q); }))),
+      React.createElement('div', { className: 'overflow-auto', tabIndex: 0, role: 'group', 'aria-label': 'Variables of ' + m.name },
         React.createElement('table', { className: 'mono text-[12px]' },
           React.createElement('caption', { className: 'lab text-left mb-1' }, 'Variables'),
           React.createElement('thead', null, React.createElement('tr', null, ['Symbol', 'Unit', 'Meaning'].map(function (h) { return React.createElement('th', { key: h, scope: 'col', className: 'text-left pr-2' }, h); }))),
@@ -50,4 +51,12 @@ export function ModelInfo(props) {
         React.createElement('ul', { className: 'm-0 pl-4 grid gap-1' }, m.validation.tests.map(function (t, i) { return React.createElement('li', { key: i }, t); })),
         m.validation.note ? React.createElement('div', { className: 'd mt-1' }, m.validation.note) : null),
       React.createElement('div', { className: 'mono d' }, 'Model version ' + m.version + ' · engine ' + ENGINE_VERSION + ' · last verified ' + LAST_VERIFIED + ' · ' + m.module)));
+}
+
+/** <ScreenModels screen="m3" /> — the Model Information panels of one screen, as listed in SCREENS (src/engine/registry-simulators.js). Nothing for an unlisted key. */
+export function ScreenModels(props) {
+  var ids = SCREENS[props.screen] || [];
+  if (!ids.length) return null;
+  return React.createElement('div', { 'data-added': 'model-panels', 'data-screen': props.screen, className: 'grid gap-2 mt-3 min-w-0' },
+    ids.map(function (id) { return React.createElement(ModelInfo, { key: id, id: id }); }));
 }

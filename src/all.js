@@ -25,6 +25,7 @@ import './engine/analog.js';
 import './engine/digital.js';
 import './engine/dsp.js';
 import './engine/registry.js';
+import './engine/registry-simulators.js';
 import './engine/selftest.js';
 import './engine/reference-data.js';
 import './tools/smith-chart.js';

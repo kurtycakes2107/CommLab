@@ -111,3 +111,31 @@ Run on the final source of branch `upgrade/p1-3-quantity-calculators`, 2026-12-2
 
 **Not established.** That the unit printed beside each input is the one its formula uses (trusted; supported by the Answer Checker's second route). The v34 equivalence run was not checked to open a calculator on its scripted steps, so the default-state evidence for the calculators is the old-logic comparison above and the e2e check, not that run. Layout was checked in Chromium only, with the calculators' default values. Output units cannot be changed.
 
+
+## 8. P1-4: a Model information panel on every simulator (engine 1.2.0, unchanged)
+
+Run on the final source of branch `upgrade/p1-4-model-panels`, 2026-12-23.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 16 files, **176 tests passed** (154 before: 5 in `tests/smith-chart.test.js`, 13 in `tests/digital-lab.test.js`, 4 in `tests/engine/registry-simulators.test.js`) |
+| `node validation/scripts/run_engine_validation.mjs` | 38/38 cases, 385 values (unchanged) |
+| `npm run test:e2e` | **34 of 34** (32 + two Model information checks over 29 screens) |
+| `npm run test:equiv` | passed with no new mask or tolerance: 20 routes × 25 steps identical to v34 (the panels are `data-added`) |
+| `npm run test:data` | 7 of 7 (no stored data is written by this change) |
+
+**What is established.**
+* Every simulator in the two catalogues (9 + 11), the three bench modules, the Smith chart lab and the five Digital Lab pages has a registry entry, and each screen shows the entries `SCREENS` lists for it (collapsed, right ids, registry text when opened; e2e and `registry-simulators.test.js`). An entry that no screen shows fails the unit test.
+* With every panel open at 320 px: no sideways overflow, summaries at least 24 px tall, no axe violation (WCAG 2 A/AA and best practice) inside the panels, on all 29 screens. Opening the panels first showed two real defects, both fixed: a long equation stretched the panel past the screen (grid column `auto`), and the scrolling equation box and variables table were not keyboard-reachable.
+* The new independent tests: the Smith chart single-stub solver agrees with a scan of the line at 36 loads (both stub positions to 1×10⁻⁹ wavelength; each stub, short or open, gives y = 1 and Γ = 0 when checked by rotating Γ), the slotted-line construction and the maximum/minimum positions and impedances agree with a scan (24 + 12 cases); the raised cosine is 1 at 0 and 0 at every other whole symbol time, the eye is fully open on time, the measured SQNR approaches 6.02n + 1.76 dB from below (−1.0 dB at 2 bits, −0.5 at 4, −0.06 at 10, −0.02 at 12), a T1 frame is 193 bits and 1.544 Mbit/s, nine line codes decode to what was sent (five bit strings each, with long zero runs), HDB3 and B8ZS bound the zero run, and the Hamming (7,4) code corrects all 112 single errors.
+* The entries' equations were compared with the model functions they describe; several were corrected before commit (for example the spectrum display's resolution and noise floor, the scope's AM and digital trace formulas, the microwave lab's multipath constant, the DAS source-power term, the drive-test shadowing description and the satellite rain-height wording).
+
+**Found while writing the entries.**
+* The module 3 Limits tab said the spectrum display has no resolution bandwidth or noise floor. The code draws one: span/160 and −84 dBm with a random factor of 0.7 to 1.3 per point and redraw (and the constellation and digital scope trace use unseeded random noise). The sentence was corrected in `src/bench/bench-data.js`. The equivalence run did not flag the change, so its scripted session does not open that tab (an inference from the run passing, not something the harness reports); the corrected sentence has not been compared with v34 and no test checks its wording.
+* Three citations in the first draft of the entries named tests that check the engine's function rather than the simulator's own copy (VHF path loss, microwave free-space loss through the engine, the satellite/radar dish-gain consistency check); they were removed or narrowed to what the test covers.
+
+**Not established.**
+* The text of the 20 simulator entries is a condensation of what each simulator already printed on its screen plus the equations read from its code. It was not reviewed by an instructor, and the references are author and title only, not checked against the books.
+* Nine simulators have no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`), and six are checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`). Their panels say so; a panel is a description, not a validation.
+* The Derivation Trainer (module 18) and the 95 calculators have no panel (neither is a simulator with inputs and outputs of its own).
+* No screen-reader test of the panels; Chromium only.

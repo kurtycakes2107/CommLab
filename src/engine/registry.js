@@ -10,6 +10,8 @@
 //   * `lastVerified` is the date the listed tests last passed in the session that edited the entry.
 //   * Nothing here claims standards compliance, accreditation or review by an instructor.
 
+import { MODELS_SIMULATORS } from './registry-simulators.js';
+
 export const ENGINE_VERSION = '1.2.0';
 export const LAST_VERIFIED = '2026-12-23';
 
@@ -26,7 +28,8 @@ export const CLASSES = Object.freeze({
 
 const E = (m) => Object.freeze(m);
 
-export const MODELS = [
+// Engine models (functions of numbers) first, then the simulator screens (src/engine/registry-simulators.js).
+const ENGINE_MODELS = [
   E({
     id: 'noise-cascade', name: 'Thermal noise and receiver cascade', version: '1.0.0', cls: 'analytical', module: 'src/engine/noise.js',
     summary: 'Available thermal noise, noise factor, equivalent noise temperature, Friis cascade, input and output SNR at any source temperature.',
@@ -142,5 +145,7 @@ export const MODELS = [
     validation: { independent: true, tests: ['tests/engine/edge-cases.test.js: constants, conversions, decibels', 'tests/engine/regression.test.js: TEST 16', 'tests/engine/quantity.test.js: every unit against SI definitions written out again, aliases, round trips, temperature, refusals', 'tests/calc-units.test.js: the calculators\' unit selectors, 560 input and unit combinations against hand conversion'], note: '' },
   }),
 ];
+
+export const MODELS = [...ENGINE_MODELS, ...MODELS_SIMULATORS];
 
 export const byId = (id) => MODELS.find((m) => m.id === id) || null;

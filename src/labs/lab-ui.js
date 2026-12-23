@@ -6,6 +6,8 @@ import { MorePractice } from '../specialty/more-practice.js';
 import { usePack } from './lab-content.js';
 import { LAB } from './lab-models.js';
 import { Icon, M } from '../ui/primitives.js';
+import { ScreenModels } from '../ui/model-info.js';
+import { simScreen } from '../engine/registry-simulators.js';
 import { clamp } from '../core/units.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray } from '../core/helpers.js';
@@ -765,7 +767,9 @@ export function SimShell(_ref149) {
     role: "tabpanel",
     "aria-labelledby": 'lt-' + sim.id + '-t-' + tab,
     className: "mt-3 min-w-0"
-  }, tab === 'sim' && children, tab === 'how' && React.createElement(LearnPane, {
+  }, tab === 'sim' && children, tab === 'sim' && React.createElement(ScreenModels, {
+    screen: simScreen(sim.id)
+  }), tab === 'how' && React.createElement(LearnPane, {
     kind: "how",
     simId: sim.id
   }), tab === 'princ' && React.createElement(LearnPane, {
