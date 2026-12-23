@@ -72,10 +72,26 @@ add('capacitance', 'F', [['F', 1], ['mF', 1e-3], ['uF', 1e-6], ['µF', 1e-6], ['
 add('length', 'm', [['m', 1], ['km', 1e3], ['cm', 1e-2], ['mm', 1e-3], ['um', 1e-6], ['µm', 1e-6], ['mi', 1609.344], ['ft', 0.3048]]);
 add('angle', 'rad', [['rad', 1], ['deg', Math.PI / 180], ['°', Math.PI / 180]]);
 add('temperature', 'K', [['K', 1], ['C', 1, 273.15], ['°C', 1, 273.15]]);   // kelvin = celsius + 273.15  (offset applied after the factor)
-add('bitrate', 'bit/s', [['bit/s', 1], ['bps', 1], ['kbit/s', 1e3], ['kbps', 1e3], ['Mbit/s', 1e6], ['Mbps', 1e6], ['Gbit/s', 1e9], ['Gbps', 1e9]]);
+add('conductance', 'S', [['S', 1], ['mS', 1e-3], ['uS', 1e-6], ['µS', 1e-6]]);        // siemens: conductance, susceptance and admittance magnitude
+add('bitrate', 'bit/s', [['bit/s', 1], ['b/s', 1], ['bps', 1], ['kbit/s', 1e3], ['kb/s', 1e3], ['kbps', 1e3], ['Mbit/s', 1e6], ['Mb/s', 1e6], ['Mbps', 1e6], ['Gbit/s', 1e9], ['Gb/s', 1e9], ['Gbps', 1e9]]);
 add('symbolrate', 'baud', [['baud', 1], ['Bd', 1], ['kBd', 1e3], ['MBd', 1e6], ['GBd', 1e9]]);
 
 export const UNITS = Object.freeze(Object.fromEntries(Object.entries(U).map(([k, v]) => [k, Object.freeze(v)])));
+
+// Several spellings of the same unit are accepted by convert (ASCII 'u' for micro, 'ohm' for the omega sign, 'bps' for b/s, 'C' for degrees Celsius).
+// A selector should list each unit once, in the spelling the course uses; every name below is an alias of the one it points to and is left out of the list.
+const ALIAS_OF = Object.freeze({
+  ohm: 'Ω', kohm: 'kΩ', Mohm: 'MΩ', mohm: 'mΩ', us: 'µs', uW: 'µW', uV: 'µV', uA: 'µA', uH: 'µH', uF: 'µF', um: 'µm', uS: 'µS', C: '°C', deg: '°',
+  'bit/s': 'b/s', 'kbit/s': 'kb/s', 'Mbit/s': 'Mb/s', 'Gbit/s': 'Gb/s', bps: 'b/s', kbps: 'kb/s', Mbps: 'Mb/s', Gbps: 'Gb/s', Bd: 'baud',
+});
+for (const [a, c] of Object.entries(ALIAS_OF)) if (!U[a] || !U[c] || U[a].dim !== U[c].dim || U[a].factor !== U[c].factor || U[a].offset !== U[c].offset) throw new Error(`unit alias table is wrong for ${a} -> ${c}`);
+/** The units of the same dimension as `unit`, each once (aliases left out), in table order. Throws for an unknown unit. */
+export function compatibleUnits(unit) {
+  const dim = dimensionOf(unit);
+  return Object.keys(U).filter((k) => U[k].dim === dim && !(k in ALIAS_OF));
+}
+/** The listed spelling of a unit (itself unless it is an alias). */
+export const canonicalUnit = (unit) => { dimensionOf(unit); return ALIAS_OF[unit] || unit; };
 export function dimensionOf(unit) {
   const u = U[unit];
   if (!u) throw new EngineeringError('unknown-unit', `unknown unit "${unit}"`, { suggestion: 'supported: ' + Object.keys(U).join(', ') });
@@ -95,6 +111,26 @@ export function convert(value, from, to) {
   const si = value * a.factor + a.offset;
   if (a.dim === 'temperature' && si < 0) throw new EngineeringError('below-absolute-zero', `${value} ${from} is below absolute zero`, { quantity: 'temperature', value, unit: from });
   return (si - b.offset) / b.factor;
+}
+
+/**
+ * A number with a unit. Immutable. `to(unit)` converts through the unit table and throws DimensionError for a unit of another dimension (a length
+ * cannot become a frequency). Temperatures are absolute temperatures: 17 °C is 290.15 K, and a value below absolute zero is refused.
+ * A temperature DIFFERENCE is not a temperature: do not convert it here (the offset would be applied to it).
+ */
+export class Quantity {
+  constructor(value, unit) {
+    requireFinite(value, 'value', unit);
+    this.dimension = dimensionOf(unit);
+    this.value = value; this.unit = unit;
+    if (this.dimension === 'temperature') convert(value, unit, 'K');   // refuses a value below absolute zero
+    Object.freeze(this);
+  }
+  /** The same quantity expressed in `unit`. */
+  to(unit) { return new Quantity(convert(this.value, this.unit, unit), unit); }
+  /** The number of this quantity in `unit`. */
+  valueIn(unit) { return convert(this.value, this.unit, unit); }
+  toString() { return `${this.value} ${this.unit}`; }
 }
 
 // ---- decibels -----------------------------------------------------------------------------------------------------------

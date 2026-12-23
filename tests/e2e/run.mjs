@@ -105,6 +105,57 @@ try {
     assert(!bad.length, bad.join('; '));
     await ctx.close();
   });
+  await check('formula calculators: a unit selector converts into the formula\'s unit, the default state is unchanged, and it works at 320 px', async () => {
+    const { ctx, page, errors } = await open(srv.url + '#m7');
+    await page.setViewportSize({ width: 320, height: 800 });
+    const openCalc = async (query) => {
+      await page.getByPlaceholder(/Friis, Carson/).fill(query); await page.waitForTimeout(300);
+      await page.getByRole('button', { name: /Try it/ }).first().click(); await page.waitForTimeout(300);
+      return page.locator('#m7 .inset', { has: page.locator('select[data-added="unit-select"]') }).first();
+    };
+    const text = async (card) => (await card.innerText()).replace(/\s+/g, ' ');
+    let card = await openCalc('AM bandwidth');
+    assert(!(await card.locator('[data-added="unit-note"]').count()), 'a note about a conversion is shown although no unit was changed');
+    assert(/B AM\s*10 kHz|BAM\s*10 kHz/.test(await text(card)) && /107/.test(await text(card)), 'default result of the AM bandwidth calculator changed: ' + (await text(card)).slice(0, 200));
+    const sel = card.locator('select').first(), box = await sel.boundingBox();
+    assert(box.height >= 24, 'the unit selector is only ' + box.height + ' px tall');
+    assert(/Unit of .*kHz/.test(await sel.getAttribute('aria-label')), 'the unit selector has no accessible name that says which input and unit it belongs to');
+    await sel.selectOption('MHz'); await card.locator('input[type=number]').first().fill('0.005'); await page.waitForTimeout(200);
+    let t = await text(card);
+    assert(/0\.005 MHz = 5 kHz/.test(t) && /10 kHz/.test(t) && /107/.test(t), '0.005 MHz should be used as 5 kHz (10 kHz bandwidth, 107 channels): ' + t.slice(0, 260));
+    await sel.selectOption('Hz'); await card.locator('input[type=number]').first().fill('5000'); await page.waitForTimeout(200);
+    t = await text(card);
+    assert(/5000 Hz = 5 kHz/.test(t) && /10 kHz/.test(t), '5000 Hz should be used as 5 kHz: ' + t.slice(0, 260));
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert(overflow <= 0, 'the page is ' + overflow + ' px wider than a 320 px screen with the selector shown');
+    await page.addScriptTag({ content: axeSource });
+    const axeViol = await page.evaluate(async () => { const el = document.querySelector('select[data-added="unit-select"]').closest('.inset'); return (await axe.run(el, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] })).violations.map((x) => x.id); });
+    assert(!axeViol.length, 'axe on the open calculator: ' + axeViol.join(', '));
+    await card.getByRole('button', { name: /Reset values/ }).click(); await page.waitForTimeout(200);
+    assert((await sel.inputValue()) === 'kHz' && !(await card.locator('[data-added="unit-note"]').count()), 'Reset values did not put the unit back');
+    // a temperature in degrees Celsius is converted as an absolute temperature, and below absolute zero is refused instead of computed
+    await card.getByRole('button', { name: /Hide calculator/ }).click().catch(() => {});
+    card = await openCalc('Thermal noise power');
+    const tsel = card.locator('select').first(); await tsel.selectOption('°C'); const tin = card.locator('input[type=number]').first();
+    await tin.fill('16.85'); await page.waitForTimeout(200);
+    t = await text(card);
+    assert(/16\.85 °C = 290 K/.test(t), '16.85 °C should be 290 K: ' + t.slice(0, 300));
+    await tin.fill('-300'); await page.waitForTimeout(200);
+    t = await text(card);
+    assert(/below absolute zero/.test(t) && /Enter a number in every field/.test(t), 'a temperature below absolute zero must be refused, not computed: ' + t.slice(0, 300));
+    // every calculator open at once, 320 px wide: 143 selectors, each at least 24 px tall and named, and no page overflow
+    await page.getByPlaceholder(/Friis, Carson/).fill(''); await page.waitForTimeout(400);
+    const opened = await page.evaluate(() => { const b = [...document.querySelectorAll('#m7 button')].filter((x) => /^Try it$/.test(x.innerText.trim())); b.forEach((x) => x.click()); return b.length; });
+    await page.waitForTimeout(800);
+    const all = await page.evaluate(() => { const sels = [...document.querySelectorAll('#m7 select[data-added="unit-select"]')]; return { n: sels.length, short: sels.filter((x) => x.getBoundingClientRect().height < 24).length, unnamed: sels.filter((x) => !x.getAttribute('aria-label')).length, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    const nowOpen = await page.evaluate(() => [...document.querySelectorAll('#m7 button')].filter((x) => /^Hide calculator$/.test(x.innerText.trim())).length);
+    assert(nowOpen === 95 && opened >= 94, `expected all 95 calculators open, found ${nowOpen} open after opening ${opened}`);
+    assert(all.n === 143 && all.short === 0 && all.unnamed === 0 && all.overflow <= 0, 'with every calculator open at 320 px: ' + JSON.stringify(all));
+    const axeAll = await page.evaluate(async () => (await axe.run(document.getElementById('m7'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] })).violations.map((x) => x.id + ' x' + x.nodes.length));
+    assert(!axeAll.length, 'axe with every calculator open: ' + axeAll.join(', '));
+    assert(!errors.length, 'uncaught errors: ' + errors.join(' | '));
+    await ctx.close();
+  });
   await check('keyboard: a "Skip to content" link is the first tab stop, and it focuses the main area without changing the route', async () => {
     const { ctx, page } = await open(srv.url + '#m4');
     await page.evaluate(() => document.activeElement && document.activeElement.blur());

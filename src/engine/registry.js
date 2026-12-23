@@ -10,7 +10,7 @@
 //   * `lastVerified` is the date the listed tests last passed in the session that edited the entry.
 //   * Nothing here claims standards compliance, accreditation or review by an instructor.
 
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 export const LAST_VERIFIED = '2026-12-23';
 
 export const CLASSES = Object.freeze({
@@ -134,12 +134,12 @@ export const MODELS = [
     validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 14 (6 windows)', 'tests/engine/reference-cases.test.js: windows vs scipy.signal.windows, FFT vs numpy.fft'], note: '' },
   }),
   E({
-    id: 'constants-units', name: 'Constants and unit conversion', version: '1.0.0', cls: 'analytical', module: 'src/engine/constants.js, src/engine/quantity.js',
-    summary: '2019-SI exact constants, CODATA 2022 derived vacuum constants, a textbook set (c = 3×10⁸ m/s), dimension-checked conversion and decibel helpers.',
+    id: 'constants-units', name: 'Constants and unit conversion', version: '1.1.0', cls: 'analytical', module: 'src/engine/constants.js, src/engine/quantity.js',
+    summary: '2019-SI exact constants, CODATA 2022 derived vacuum constants, a textbook set (c = 3×10⁸ m/s), dimension-checked conversion (`convert`, and `Quantity` for a value with its unit) and decibel helpers.',
     equations: ['μ₀ = 2hα/(e²c),   ε₀ = 1/(μ₀c²),   Z₀ = μ₀c'], variables: [['α⁻¹', '–', '137.035999177 (CODATA 2022 recommended value)']], units: 'SI', assumptions: ['Constants set is chosen explicitly (precise or textbook); there is no global switch'],
-    validity: 'Unit table: frequency, time, power, voltage, current, resistance, inductance, capacitance, length, angle, temperature, bit rate, symbol rate. Cross-dimension conversion throws.', numerics: 'Multipliers in double precision, no rounding.', approximations: [],
-    limitations: ['The CODATA 2022 digits were recalled and cross-checked by derivation, not downloaded from NIST in this session (see src/engine/constants.js); the Bench and the practice problems still choose their own constants (the course sets use c = 3×10⁸ on purpose)'], references: ['BIPM, The International System of Units (SI Brochure), the edition in force after the 2019 redefinition', 'NIST / CODATA recommended values of the fundamental physical constants'],
-    validation: { independent: true, tests: ['tests/engine/edge-cases.test.js: constants, conversions, decibels', 'tests/engine/regression.test.js: TEST 16'], note: '' },
+    validity: 'Unit table: frequency, time, power, voltage, current, resistance, inductance, capacitance, length, angle, temperature, conductance, bit rate (b/s, kb/s, Mb/s, Gb/s and the longer spellings), symbol rate. Cross-dimension conversion throws. Temperatures are absolute (°C ↔ K with the 273.15 offset); a value below absolute zero is refused.', numerics: 'Multipliers in double precision, no rounding.', approximations: [],
+    limitations: ['Only linear units are converted: decibel quantities (dB, dBm, dBi) are not in the table (use the dB helpers); a temperature DIFFERENCE must not be converted with the Celsius unit', 'The formula calculators (module 7) use `Quantity` for their unit selectors on inputs whose unit is in this table (143 of 229 inputs); their outputs are not converted, and a field left in its own unit is not validated', 'The CODATA 2022 digits were recalled and cross-checked by derivation, not downloaded from NIST in this session (see src/engine/constants.js); the Bench and the practice problems still choose their own constants (the course sets use c = 3×10⁸ on purpose)'], references: ['BIPM, The International System of Units (SI Brochure), the edition in force after the 2019 redefinition', 'NIST / CODATA recommended values of the fundamental physical constants'],
+    validation: { independent: true, tests: ['tests/engine/edge-cases.test.js: constants, conversions, decibels', 'tests/engine/regression.test.js: TEST 16', 'tests/engine/quantity.test.js: every unit against SI definitions written out again, aliases, round trips, temperature, refusals', 'tests/calc-units.test.js: the calculators\' unit selectors, 560 input and unit combinations against hand conversion'], note: '' },
   }),
 ];
 

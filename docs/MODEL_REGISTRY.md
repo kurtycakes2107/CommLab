@@ -5,7 +5,7 @@ fails if an entry is incomplete, uses an unknown class, or names a test or file 
 models that are **not yet** in the registry.
 
 Classes used: Analytical · Numerical · Statistical · Empirical · Illustrative · Time-scaled visualization · Simplified educational approximation · Imported measurement data.
-Engine version 1.1.0; every entry below was last verified 2026-12-23 (the date its tests last passed in the session that edited it).
+Engine version 1.2.0; every entry below was last verified 2026-12-23 (the date its tests last passed in the session that edited it).
 
 ## Registered (in `src/engine/`, tested against independent references)
 
@@ -20,7 +20,7 @@ Engine version 1.1.0; every entry below was last verified 2026-12-23 (the date i
 | `analog-am-fm-pcm` | AM power split (m ≤ 1), FM index and Carson, PCM rate and SQNR, aliasing | Analytical | engine only |
 | `digital-ber` | erfc (10⁻¹⁵), Q and its inverse, BPSK/QPSK/coherent FSK/DPSK/non-coherent FSK error probability (exact), M-PSK and square M-QAM (nearest-neighbour approximation, measured against the exact symbol error rate), Clopper–Pearson upper bound on BER | Analytical (binary schemes), Approximation (M-ary) | Bench `berTheory`, Digital Lab Q and BER (module 17), `units.js` erfc/Q; the regression suite |
 | `dsp-spectrum` | Radix-2 FFT, six windows, coherent gain, ENBW, calibrated one-sided amplitude spectrum | Numerical | engine only; module 3 does not use it yet |
-| `constants-units` | 2019-SI exact constants, CODATA 2022 vacuum constants, textbook set, dimension-checked conversion, dB helpers | Analytical | `src/core/units.js` takes its constants from here |
+| `constants-units` | 2019-SI exact constants, CODATA 2022 vacuum constants, textbook set, dimension-checked conversion (`convert`, `Quantity`), dB helpers | Analytical | `src/core/units.js` takes its constants from here; the formula calculators' unit selectors (module 7) convert with `Quantity` |
 
 "Engine only" means the function is tested and available but no screen calls it yet. Where a row names a screen, that screen calls the engine for the quantities listed; copies of the same formula in worked solutions, the Formula Library, the Answer Checker and lab text are kept on purpose and counted by `tests/engine/consolidation.test.js` (plan item P1-2b will check them against the engine).
 

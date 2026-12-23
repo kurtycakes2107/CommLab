@@ -110,7 +110,8 @@ Every module is a plain ES module; every top-level declaration is exported (prod
 | `practice/practice-ui.js` | 1213 | Practice and design-problem UI, misconception and confusable-term widgets |
 | `practice/problem-data.js` | 3549 | Practice-problem generators, worked solutions and design problems |
 | `reference/formula-data.js` | 1204 | Formula library data: the 120 formula cards, tables and calculator input specs |
-| `reference/formulas.js` | 622 | Module 7: formula library UI (cards, calculators, tables) |
+| `reference/formulas.js` | 652 | Module 7: formula library UI (cards, calculators, tables) |
+| `reference/calc-units.js` | 47 | the calculators' unit selectors: which units an input offers, and typed text and unit → the number the formula takes (uses `Quantity`) |
 | `report/lab-report.js` | 1718 | Module 19: lab report |
 | `review/audit-data-sections.js` | 993 | Content-review register: sections 15-18 |
 | `review/audit-data.js` | 3184 | Content-review register: glossary, competency, lesson and formula items |
@@ -140,7 +141,7 @@ Framework-independent pure functions: no React, no DOM, no module state, no glob
 | Module | What it holds |
 |---|---|
 | `engine/constants.js` | 2019-SI exact constants, CODATA 2022 vacuum constants derived from α, the textbook set |
-| `engine/quantity.js` | dimension-checked unit conversion (`DimensionError`), dB helpers, `EngineeringError` |
+| `engine/quantity.js` | dimension-checked unit conversion (`convert`, `Quantity`, `compatibleUnits`; `DimensionError`), dB helpers, `EngineeringError` |
 | `engine/noise.js` | kTB, noise factor/temperature, Friis cascade with passive stages at their physical temperature, SNR at any source temperature, the NF-subtraction error |
 | `engine/propagation.js` | free space, log-distance, two-ray, extras, radio horizon, each returning applicability warnings |
 | `engine/capacity.js` | Shannon capacity, fixed-power and fixed-SNR sweeps, limits, Eb/N0 and Es/N0 |
@@ -153,7 +154,7 @@ Framework-independent pure functions: no React, no DOM, no module state, no glob
 | `tools/engine-regression-panel.js` | the engine suite's panel in module 16 |
 
 What uses the engine today: `linkMath` (the Link Lab chain), `src/core/units.js` (constants, erfc, Q), the Smith chart's reflection arithmetic, the Bench
-receiver (`rxMath`, `berTheory`) and the Digital Lab's Q and BER. App-facing wrappers catch the engine's `EngineeringError` and return NaN, so a render never throws.
+receiver (`rxMath`, `berTheory`), the Digital Lab's Q and BER, and the formula calculators' unit selectors (`Quantity`). App-facing wrappers catch the engine's `EngineeringError` and return NaN, so a render never throws.
 `tests/engine/consolidation.test.js` fails if one of those formulas is written out again outside `src/engine/`. Copies that are kept on purpose, and what is still
 local, are in `docs/IMPLEMENTATION_STATUS.md`.
 

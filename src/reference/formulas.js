@@ -5,6 +5,7 @@ import { simTake } from '../practice/figures.js';
 import { DesignHub, PracticeBox, TopicLimits } from '../practice/practice-ui.js';
 import { DEP, DS } from '../practice/problem-data.js';
 import { CONSTS, FORMS, FTABLES, F_INPUT, F_SUBS, fNorm, fnum } from './formula-data.js';
+import { readInputs, unitChoices } from './calc-units.js';
 import { GL } from '../learn/glossary-data.js';
 import { TRACKS } from '../learn/course-content.js';
 import { Mx } from '../ui/math-layout.js';
@@ -38,15 +39,13 @@ export function FCalc(_ref76) {
     _useState80 = _slicedToArray(_useState79, 2),
     raw = _useState80[0],
     setRaw = _useState80[1];
-  var val = {};
-  var ok = true;
-  c.i.forEach(function (a) {
-    if (a[4] === 'text') val[a[0]] = raw[a[0]];else {
-      var n = parseFloat(raw[a[0]]);
-      val[a[0]] = n;
-      if (!isFinite(n)) ok = false;
-    }
-  });
+  var _useUnits = useState({}),
+    units = _useUnits[0],
+    setUnits = _useUnits[1];
+  var _inp = readInputs(c, raw, units),
+    val = _inp.val,
+    ok = _inp.ok,
+    notes = _inp.notes;
   var out = null;
   if (ok) {
     try {
@@ -95,7 +94,37 @@ export function FCalc(_ref76) {
           return _objectSpread(_objectSpread({}, r), {}, _defineProperty({}, a[0], x));
         });
       }
-    }));
+    }), a[4] !== 'text' && unitChoices(a[2]) && React.createElement("select", {
+      "data-added": "unit-select",
+      id: e.id + '-' + a[0] + '-unit',
+      "aria-label": 'Unit of ' + String(a[1]).replace(/[_^]\{([^}]*)\}/g, '$1') + ' (the formula uses ' + a[2] + ')',
+      className: "mono",
+      value: units[a[0]] || a[2],
+      style: _objectSpread(_objectSpread({}, F_INPUT), {}, {
+        width: 'auto',
+        justifySelf: 'start',
+        fontSize: 12,
+        padding: '3px 6px',
+        minHeight: 28
+      }),
+      onChange: function onChange(ev) {
+        var u = ev.target.value;
+        setUnits(function (r) {
+          return _objectSpread(_objectSpread({}, r), {}, _defineProperty({}, a[0], u));
+        });
+      }
+    }, unitChoices(a[2]).map(function (u) {
+      return React.createElement("option", {
+        key: u,
+        value: u
+      }, u);
+    })), notes[a[0]] && React.createElement("div", {
+      "data-added": "unit-note",
+      className: "d",
+      style: {
+        fontSize: 11.5
+      }
+    }, notes[a[0]]));
   })), React.createElement("div", {
     className: "grid gap-2 grid-cols-2 sm:grid-cols-3",
     role: "status",
@@ -133,6 +162,7 @@ export function FCalc(_ref76) {
   }, "Enter a number in every field to see the result.")), React.createElement("button", {
     className: "btn justify-self-start",
     onClick: function onClick() {
+      setUnits({});
       return setRaw(init());
     }
   }, "Reset values"));

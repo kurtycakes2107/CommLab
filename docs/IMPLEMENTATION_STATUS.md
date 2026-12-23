@@ -23,6 +23,7 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Smith chart arithmetic, Bench receiver (`rxMath`) and BER, `units.js` erfc/Q, Digital Lab Q and BER computed by the engine | Implemented and tested | P1-2. 3,927 outputs of the old copies were captured before the change (`tests/fixtures/legacy-formulas.json`); the new code matches them to the last bit except where listed in `tests/engine/consolidation.test.js` (erfc accuracy, invalid inputs); `npm run test:equiv` unchanged apart from one reasoned tolerance on module 17. The Smith chart's single-stub solver, load-from-minimum construction and chart geometry stay local (no engine function or reference yet) |
 | Scope/spectrum (module 3) computed by the engine | Not started | phase P3 |
 | Copies of the same formulas kept on purpose (Formula Library, Answer Checker, worked solutions, lab and practice text) | Partially implemented | Text matches of the formulas for VSWR (3), return loss (4), mismatch loss (4) and image rejection (5) outside the engine are counted per file in `consolidation.test.js`, so a new one fails the test; none is checked against the engine yet (P1-2b). The Answer Checker is meant to be an independent second route |
+| Unit selectors on the formula calculators | Implemented and tested | P1-3. 143 of 229 inputs (those whose unit the engine knows) get a selector; the value is converted into the formula's own unit with `Quantity`. Outputs are not converted. 560 input/unit combinations checked against hand-written SI factors; all 95 calculators open at 320 px checked for size, name and overflow. Selector choices are not stored |
 | Statistical engine (Monte Carlo, confidence intervals) | Not started | |
 | Data preservation / backward-compatible migration | Implemented and tested | no storage-handling code changed; `npm run test:data` (9 checks; 7 without a 35.1.0 build): data written by 35.1.0 opens, displays, is not altered, round-trips through the progress file with backup and restore, legacy `comms-lms-v1` migrates, damaged values do not crash, and 35.1.0 reads this build's data identically. Fixtures are **script-driven plus synthetic**, not a real person's; sync with the server, other browsers, two tabs and real users' data are not covered (`docs/DATA_MIGRATION.md`) |
 | Unreadable stored data is overwritten without a copy | Not started | pre-existing in 35.1.0 and this build; the review schedule is replaced at start-up. Fix: keep the raw text under a separate key first (TODO) |
@@ -44,6 +45,7 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 * `src/core/units.js`: `C_LIGHT`, `KB`, `T0`, `ETA0` come from `src/engine/constants.js`; `erfc` and `Q` are the engine's (the 1.2×10⁻⁷ fit is gone).
 * `src/tools/smith-chart.js` `SM.zToG/gToZ/vswr/gammaFromSwr/rl/ml/alongG/zin/qw/firstMin`: reflection, VSWR, losses, rotation along a line, quarter-wave transformer, first voltage maximum.
 * `src/core/bench-model.js` `rxMath` (IF, image frequency, image rejection, IF filter response) and `berTheory` (BPSK, QPSK, 8-PSK, 16-QAM, 64-QAM).
+* `src/reference/formulas.js` `FCalc` through `src/reference/calc-units.js`: the unit selectors convert with `Quantity`.
 * `src/digital/digital-lab.js` `DG.erfc/Q/Qinv/berTheory` (and so `gammaFor`, the BER curves, the ISI and coding screens that call them).
 * Module 16 panel and the Link Lab notes and model panels.
 
@@ -52,9 +54,9 @@ Everything else computes with its own code (and its own tests): the copies that 
 ## How to continue
 
 1. `cd` into the repo, `git checkout upgrade/phase-1-foundation`, `npm ci`, `npm run build`.
-2. Check the baseline: `npx vitest run` (138), `npm run test:e2e` (31), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
+2. Check the baseline: `npx vitest run` (154), `npm run test:e2e` (32), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
 3. References: needs Python with numpy, scipy, mpmath, scikit-rf: `python3 -I validation/scripts/generate_reference_cases.py`, then `node validation/scripts/export_reference_js.mjs`, then `node validation/scripts/run_engine_validation.mjs`.
-4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-3 (P0-3 and P1-2 are done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
+4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-4 (P0-3, P1-2 and P1-3 are done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
 5. Do not push, open a PR or deploy without the owner's go-ahead.
 
 ## Decisions on record
