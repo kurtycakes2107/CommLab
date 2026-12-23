@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, section 7 engine 1.2.0)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -94,3 +94,20 @@ Run on the final source of branch `upgrade/p1-2-engine-consolidation`, 2026-12-2
 **Speed.** `Q` is 5 to 10 times slower per call (fixed 300-term continued fraction). Heaviest screen use: one ISI error-rate point (1,024 calls) 0.22 ms → 1.2 ms. Measured in Node on this machine; not measured on a phone.
 
 **Not established.** The M-ary BER formulas are compared with the symbol error rate over k, not with a bit-level simulation. The copies kept on purpose are counted, not checked against the engine (P1-2b). `tests/layout/` audits were not re-run (no markup changed; the equivalence run compares the DOM). The Smith chart's stub solver, load-from-minimum and chart geometry are unchanged and unverified.
+
+## 7. P1-3: unit selectors on the formula calculators (engine 1.2.0)
+
+Run on the final source of branch `upgrade/p1-3-quantity-calculators`, 2026-12-23.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 13 files, **154 tests passed** (138 before; 8 in `tests/calc-units.test.js`, 8 in `tests/engine/quantity.test.js`) |
+| `node validation/scripts/run_engine_validation.mjs` | 38/38 cases, 385 values (unchanged) |
+| `npm run test:e2e` | **32 of 32** (31 + the unit-selector check) |
+| `npm run test:equiv` | passed with no new mask or tolerance: 20 routes × 25 steps identical to v34 (additions are `data-added`) |
+| `npm run test:data` | 7 of 7 (no stored data is written by this change) |
+
+**What is established.** With no unit changed, the calculators read their inputs exactly as before (compared with the old logic written out in the test, on all 95 calculators, including outputs). For every input and every alternative unit (560 combinations) the converted value equals the hand conversion with SI factors written out again in the test, and so do the calculator outputs. The six temperature selectors are on absolute temperatures only. In the page: 0.005 MHz → "= 5 kHz", B = 10 kHz, 107 channels; 16.85 °C → 290 K; −300 °C refused with "below absolute zero". With all 95 calculators open at 320 px: 143 selectors, each at least 24 px tall and named, no page overflow, no axe violation.
+
+**Not established.** That the unit printed beside each input is the one its formula uses (trusted; supported by the Answer Checker's second route). The v34 equivalence run was not checked to open a calculator on its scripted steps, so the default-state evidence for the calculators is the old-logic comparison above and the e2e check, not that run. Layout was checked in Chromium only, with the calculators' default values. Output units cannot be changed.
+

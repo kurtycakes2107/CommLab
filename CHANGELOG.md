@@ -2,6 +2,17 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P1-3): unit selectors on the formula calculators (engine 1.2.0)
+
+### Added
+* **A unit selector beside 143 of the 229 calculator inputs** in the Formula Library (module 7): the ones whose unit the engine knows (kHz, GHz, Ω, mm, km, V, W, K, °, b/s ...). Type the number in another unit of the same dimension and the calculator converts it into the unit its formula uses; a line under the field shows the conversion ("0.005 MHz = 5 kHz"). The default is the unit written beside the input, and a field left in it is used exactly as before. Outputs are in the units printed beside them, as before. "Reset values" puts the units back. The choice is not stored. New elements are marked `data-added`.
+* Engine 1.2.0: `Quantity` (a value with its unit; `to`, `valueIn`; refuses another dimension, unknown units, NaN and temperatures below absolute zero), `compatibleUnits`, `canonicalUnit`; a conductance dimension (S, mS, µS) and the course spellings of bit rate (b/s, kb/s, Mb/s, Gb/s) in the unit table.
+* Tests: `tests/engine/quantity.test.js` (every unit against SI definitions written out again, all in-dimension pairs, temperature), `tests/calc-units.test.js` (default state identical to the old logic on all 95 calculators; 560 input and unit combinations against hand conversion; the six temperature inputs pinned; which inputs get no selector pinned), and an e2e check (conversion in the page, then all 95 calculators open at 320 px: 143 selectors, each at least 24 px tall and named, no overflow, axe clean). Three deliberate faults (a wrong MHz factor, a selector that is ignored, the dimension check removed) were each caught.
+
+### Found (not changed)
+* A field left in its own unit is not validated, so a negative temperature in kelvin or a negative length is still accepted and computed (v34 behaviour).
+* Whether the unit written beside each input is the unit its formula really uses is trusted. The selector tests check the conversion, not that label; the Answer Checker's second route is the evidence for it.
+
 ## Unreleased (P1-2): one implementation of each formula (engine 1.1.0)
 
 ### Changed

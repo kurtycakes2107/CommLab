@@ -70,7 +70,7 @@ accounts need the Claude artifact host and are unavailable elsewhere; the app fa
 | Path | What |
 |---|---|
 | `src/` | The application: ES modules grouped by feature (map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)); `src/engine/` is the framework-free calculation engine |
-| `tests/` | `physics.test.js`, `content.test.js`, `modules.test.js`, `undefined-names.test.js`, `engine/` (Vitest) · `e2e/` and `equivalence/` (Playwright) · `fixtures/` (reference values) |
+| `tests/` | `physics.test.js`, `content.test.js`, `modules.test.js`, `undefined-names.test.js`, `calc-units.test.js`, `engine/` (Vitest) · `e2e/` and `equivalence/` (Playwright) · `fixtures/` (reference values) |
 | `legacy/commslab-v34.html` | The untouched original, kept as provenance and as the golden master. Do not edit |
 | `tools/site-base.mjs` | The `<base>` tag fix used when the build is served as a folder of the site |
 | `tools/migrate/` | The one-off tool that recovered `src/` from the v34 file (kept as a record; it will not overwrite `src/`) |

@@ -58,6 +58,7 @@ import './practice/practice-ui.js';
 import './practice/problem-data.js';
 import './reference/formulas.js';
 import './reference/formula-data.js';
+import './reference/calc-units.js';
 import './learn/competencies.js';
 import './learn/glossary.js';
 import './learn/glossary-data.js';
