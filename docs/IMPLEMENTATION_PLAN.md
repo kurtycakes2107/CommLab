@@ -23,7 +23,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 
 | Id | Priority | Task | Done when |
 |---|---|---|---|
-| P0-3 | P0 | Test that loads real 35.1.0 `localStorage` data (every key in `ENGINEERING_AUDIT.md` §1) into the new build and checks it round-trips, plus a downgrade/backup check for `comms-sync-backup-v1` | e2e check with a fixture captured from the 35.1.0 build |
+| P0-3 | P0 | **Done.** Test that loads 35.1.0 `localStorage` data into the new build and checks it round-trips, plus a backup/restore check for `comms-sync-backup-v1` | `tests/data/run.mjs`, fixtures from the 35.1.0 build (script-driven, plus synthetic fills); `docs/DATA_MIGRATION.md` |
 | P1-2 | P1 | Make `SM.vswr/rl/ml/…`, `rxMath` and `berTheory` call the engine; delete their copies; the v34 equivalence run is the guard | no duplicate formulas; equivalence and engine suites pass |
 | P1-3 | P1 | Engine `Quantity` used by the calculators' unit selectors | calculator unit tests |
 | P1-4 | P1 | Model panels for every simulator; registry entries for the bench receiver, scope, spectrum, Smith chart, labs | registry test complete for each |
@@ -35,7 +35,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | P6 | P6 | End-to-end digital chain (source, coding, mapping, shaping, channel, receiver, BER with confidence) | BER curves against theory with error bars |
 | P7 | P7 | Interoperability (CSV/JSON/Touchstone), performance budgets with the engine, developer/instructor/user guides, migration notes | docs complete and linked |
 
-Dependencies: P1-2 before P3/P5 (one implementation of each formula); P1-5 before P6; P0-3 before any change to stored data.
+Dependencies: P1-2 before P3/P5 (one implementation of each formula); P1-5 before P6; P0-3 (done) before any change to stored data.
 
 ## Rules that stay in force
 No deployment or publishing without explicit authorisation; no fabricated measurements, citations or approvals; no hard-coded outputs; no control that does nothing; additions are marked `data-added` so the v34 equivalence test keeps proving that nothing existing moved.

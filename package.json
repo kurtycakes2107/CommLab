@@ -16,9 +16,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node tests/e2e/run.mjs",
+    "test:data": "node tests/data/run.mjs",
     "test:equiv": "node tests/equivalence/run.mjs",
     "perf": "node tests/perf/measure.mjs",
-    "verify": "npm run build && npm test && npm run test:e2e"
+    "verify": "npm run build && npm test && npm run test:e2e && npm run test:data"
   },
   "dependencies": {
     "lucide": "0.294.0",

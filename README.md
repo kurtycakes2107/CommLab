@@ -48,6 +48,7 @@ Then open the address Vite prints (normally http://localhost:5173).
 | `npm run preview` | Serves `dist/` locally |
 | `npm test` | Unit tests: engineering checks against independent references, the engine regression suite, content inventory, the in-app answer checker, module isolation |
 | `npm run test:e2e` | Browser tests (needs `npm run build` first and Chromium: `npx playwright install chromium`): 20 routes, offline-copy round trip, accessibility (axe), keyboard, modules built on first visit and frozen while hidden, idle and canvas-animation behaviour, reduced motion, and the app served at `/commslab/` with the site's headers and Content-Security-Policy |
+| `npm run test:data` | Loads user data written by the 35.1.0 build into the current build (needs `npm run build` first): shown, not altered, progress-file round trip with backup and restore, legacy key, damaged values. `OLD_DIST=/path/to/35.1.0/dist` adds a differential and a downgrade check. The data is script-driven plus synthetic, not a real person's: `docs/DATA_MIGRATION.md`. |
 | `npm run test:equiv` | Runs the same scripted session on the untouched v34 file and on both new builds and fails on any unexplained difference (about 3 minutes) |
 | `npm run perf` | Measures a build (default `dist/`) on a phone-sized viewport: elements, buttons, canvases, animation frames and React commits at idle, time to a usable UI at 1×/4×/6× CPU throttle, and time to open each heavy module (about 10 minutes) |
 

@@ -23,6 +23,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:e2e
+      - run: npm run test:data
 
   equivalence:
     name: same behaviour as the original v34 file

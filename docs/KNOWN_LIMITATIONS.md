@@ -23,7 +23,8 @@ Grouped by where they matter. Each is also stated where it applies, in the Model
 * The in-app regression suite covers the engine and the Link Lab link budget, 38 cases. It does not cover the other simulators.
 * Not implemented: internal-consistency checks of the engine, statistical simulation tests (no Monte Carlo engine), instructor review sign-off (module 13 has none).
 * The Answer Checker's two routes were written by the same author; a formula wrong in both would pass.
-* No test has loaded real v35.1.0 user data into this build (see `docs/ENGINEERING_AUDIT.md`, section 5).
+* The data-preservation tests use data written by 35.1.0 under a script plus synthetic fills, not a real person's history; sync with the server, other browsers and two tabs writing at once are not tested (`docs/DATA_MIGRATION.md`).
+* **Unreadable stored data is overwritten with no copy kept.** A damaged value in a progress store is replaced the next time that store is saved; the review schedule is replaced at start-up. Measured on 35.1.0 and on this build alike.
 
 ## Platform
 

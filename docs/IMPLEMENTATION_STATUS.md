@@ -22,7 +22,8 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Verification Center with categories | Partially implemented | module 16 panel with 8 categories: 5 have cases; internal, statistical, review shown as NOT IMPLEMENTED; skipped never counted as passed. Not a full "center" for the whole app |
 | Other production code using the engine (Smith chart, `rxMath`, `berTheory`, scope/spectrum, Digital Lab) | Not started | each keeps its own copy; item P1-2 |
 | Statistical engine (Monte Carlo, confidence intervals) | Not started | |
-| Data preservation / backward-compatible migration | Implemented but unverified | no storage-handling code changed (diff shows none); no test with real 35.1.0 data (P0-3) |
+| Data preservation / backward-compatible migration | Implemented and tested | no storage-handling code changed; `npm run test:data` (9 checks; 7 without a 35.1.0 build): data written by 35.1.0 opens, displays, is not altered, round-trips through the progress file with backup and restore, legacy `comms-lms-v1` migrates, damaged values do not crash, and 35.1.0 reads this build's data identically. Fixtures are **script-driven plus synthetic**, not a real person's; sync with the server, other browsers, two tabs and real users' data are not covered (`docs/DATA_MIGRATION.md`) |
+| Unreadable stored data is overwritten without a copy | Not started | pre-existing in 35.1.0 and this build; the review schedule is replaced at start-up. Fix: keep the raw text under a separate key first (TODO) |
 | Phase 2: responsive layout audit at 10 widths | Implemented and tested | `tests/layout/audit.mjs`; found and fixed page overflow on modules 9, 10 (up to 201 px) and 14 (1 px); e2e asserts 5 widths × 20 routes. Chromium only, default state of each route (open tabs and dialogs not swept) |
 | Phase 2: keyboard and focus | Implemented and tested | every Tab stop has a visible indicator on 20 routes (report preview frame excepted); keyboard map in `DESIGN_SYSTEM.md`. No screen-reader test; focus order judged from DOM order only |
 | Phase 2: contrast and text size | Implemented and tested | `--line-strong` for control borders (was 1.3:1, now above 3:1); 12 px text check |
@@ -46,9 +47,9 @@ Everything else computes with its own code (and its own tests). Duplicate implem
 ## How to continue
 
 1. `cd` into the repo, `git checkout upgrade/phase-1-foundation`, `npm ci`, `npm run build`.
-2. Check the baseline: `npx vitest run` (104), `npm run test:e2e` (27), `npm run test:equiv` (about 3 minutes).
+2. Check the baseline: `npx vitest run` (104), `npm run test:e2e` (31), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
 3. References: needs Python with numpy, scipy, mpmath, scikit-rf: `python3 -I validation/scripts/generate_reference_cases.py`, then `node validation/scripts/export_reference_js.mjs`, then `node validation/scripts/run_engine_validation.mjs`.
-4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P0-3. Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
+4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-2 (P0-3 is done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
 5. Do not push, open a PR or deploy without the owner's go-ahead.
 
 ## Decisions on record
