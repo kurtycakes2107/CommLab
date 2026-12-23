@@ -10,8 +10,8 @@
 //   * `lastVerified` is the date the listed tests last passed in the session that edited the entry.
 //   * Nothing here claims standards compliance, accreditation or review by an instructor.
 
-export const ENGINE_VERSION = '1.0.0';
-export const LAST_VERIFIED = '2026-12-22';
+export const ENGINE_VERSION = '1.1.0';
+export const LAST_VERIFIED = '2026-12-23';
 
 export const CLASSES = Object.freeze({
   analytical: 'Analytical',
@@ -81,7 +81,7 @@ export const MODELS = [
     validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 3', 'tests/engine/reference-cases.test.js: 4 cases vs mpmath incl. the −10 dB case', 'tests/engine/edge-cases.test.js: wideband limit and sweep monotonicity'], note: '' },
   }),
   E({
-    id: 'rf-reflection', name: 'Reflection coefficient, VSWR and transmission-line input impedance', version: '1.0.0', cls: 'analytical', module: 'src/engine/rf.js',
+    id: 'rf-reflection', name: 'Reflection coefficient, VSWR and transmission-line input impedance', version: '1.1.0', cls: 'analytical', module: 'src/engine/rf.js',
     summary: 'Γ, VSWR, return loss, mismatch loss, line input impedance (lossless or with attenuation), quarter-wave transformer, with open, short and matched limits returned as limits.',
     equations: ['Γ = (Z_L − Z₀)/(Z_L + Z₀)', 'VSWR = (1 + |Γ|)/(1 − |Γ|),  RL = −20·log₁₀|Γ|,  ML = −10·log₁₀(1 − |Γ|²)', 'Γ(d) = Γ_L·e^(−2γd),  γ = α + jβ,  Z_in = Z₀(1 + Γ(d))/(1 − Γ(d))', 'Z_T = √(Z₀·R_L)'],
     variables: [['Z_L', 'Ω', 'load impedance, Re ≥ 0; open circuit = {re: Infinity}'], ['Z₀', 'Ω', 'real, positive characteristic impedance'], ['d', 'λ', 'distance from the load toward the generator, in guided wavelengths'], ['α', 'Np/λ', 'attenuation per wavelength']],
@@ -89,20 +89,20 @@ export const MODELS = [
     assumptions: ['e^(+jωt) convention; moving toward the generator turns Γ clockwise', 'Uniform line, constant Z₀ and γ', 'Real Z₀ only; passive load unless allowActive is set'],
     validity: 'Z₀ > 0, Re(Z_L) ≥ 0. Open/short/reactive loads give |Γ| = 1: VSWR = ∞, ML = ∞, RL = 0 dB. A matched load gives RL = ∞, ML = 0 dB and no defined phase. 1 − Γ below 10⁻¹² is reported as an open circuit.',
     numerics: 'Reflection-coefficient form throughout, so tan(βl) = ∞ at a quarter wave needs no special case. Complex arithmetic on {re, im}.',
-    approximations: [], limitations: ['No frequency dependence of the line parameters in this module', 'No complex Z₀ (lossy-line characteristic impedance is taken as real)', 'The Smith Chart Lab (module 15) has its own arithmetic that is tested separately; it does not yet call this module'],
+    approximations: [], limitations: ['No frequency dependence of the line parameters in this module', 'No complex Z₀ (lossy-line characteristic impedance is taken as real)', 'The Smith Chart Lab (module 15) calls this module for Γ, Z, VSWR, return and mismatch loss, rotation along a line, the quarter-wave transformer and the first voltage maximum, and keeps only its limit policy (open circuit within 1e-12, infinite VSWR within 1e-12 of |Γ| = 1). Its single-stub solver, load-from-minimum construction and chart geometry are not in the engine and have no independent reference yet'],
     references: ['D. M. Pozar, Microwave Engineering (Wiley)'],
-    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 7, 8, 9, 15', 'tests/engine/reference-cases.test.js: 9 line cases vs scikit-rf (lossless, lossy, open to reactive loads, 50 and 75 Ω)', 'tests/engine/edge-cases.test.js: open, short, reactive, λ/4 and λ/2 behaviour'], note: '' },
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 7, 8, 9, 15', 'tests/engine/reference-cases.test.js: 9 line cases vs scikit-rf (lossless, lossy, open to reactive loads, 50 and 75 Ω)', 'tests/engine/edge-cases.test.js: open, short, reactive, λ/4 and λ/2 behaviour; scalar return and mismatch loss; rotation along a line', 'tests/engine/consolidation.test.js: the Smith chart returns what its own copy returned before it called this module'], note: '' },
   }),
   E({
-    id: 'superhet', name: 'Superheterodyne frequency plan', version: '1.0.0', cls: 'analytical', module: 'src/engine/analog.js',
-    summary: 'Local-oscillator frequency, image frequency and image rejection for high-side or low-side injection.',
-    equations: ['f_IF = |f_LO − f_RF|', 'high side: f_LO = f_RF + f_IF, f_image = f_RF + 2f_IF;   low side: f_LO = f_RF − f_IF, f_image = f_RF − 2f_IF', 'IRR = 20·log₁₀√(1 + Q²ρ²),   ρ = f_im/f_s − f_s/f_im'],
-    variables: [['f_RF, f_IF, f_LO', 'any one unit', 'frequencies'], ['Q', '–', 'loaded Q of one preselector tuned circuit']],
-    units: 'any one consistent frequency unit', assumptions: ['Single-resonator preselector response (assumed, not measured)', 'Ideal mixer: only the difference product is used'],
-    validity: 'Low-side injection needs f_RF > f_IF; an image at or below 0 Hz does not exist and is reported as such.', numerics: 'Closed form.', approximations: ['The image-rejection expression models a single tuned circuit'],
-    limitations: ['No spurious responses (harmonic mixing, half-IF), no LO phase noise, no front-end overload', 'The Bench (module 2) uses its own copy of the same relations; it does not yet call this module'],
+    id: 'superhet', name: 'Superheterodyne frequency plan, image rejection and IF filter response', version: '1.1.0', cls: 'analytical', module: 'src/engine/analog.js',
+    summary: 'Local-oscillator frequency, image frequency (also for a mistuned oscillator), image rejection of one tuned circuit, and the attenuation of an idealised maximally flat IF filter.',
+    equations: ['f_IF = |f_LO − f_RF|', 'high side: f_LO = f_RF + f_IF, f_image = f_RF + 2f_IF;   low side: f_LO = f_RF − f_IF, f_image = f_RF − 2f_IF', 'f_image = 2f_LO − f_RF',  'IRR = 20·log₁₀√(1 + Q²ρ²),   ρ = f_im/f_s − f_s/f_im', 'IF filter, order n, 3 dB bandwidth B: A = 10·log₁₀(1 + (2Δ/B)^(2n))'],
+    variables: [['f_RF, f_IF, f_LO', 'any one unit', 'frequencies'], ['Q', '–', 'loaded Q of one preselector tuned circuit'], ['Δ, B', 'any one unit', 'offset from the IF centre; full 3 dB bandwidth of the IF filter'], ['n', '–', 'filter order (the Bench uses 3)']],
+    units: 'any one consistent frequency unit', assumptions: ['Single-resonator preselector response (assumed, not measured)', 'Ideal mixer: only the difference product is used', 'The IF filter is an idealised Butterworth shape; real crystal and ceramic filters have ripple and steeper skirts'],
+    validity: 'Low-side injection needs f_RF > f_IF; an image at or below 0 Hz does not exist and is reported as such.', numerics: 'Closed form.', approximations: ['The image-rejection expression models a single tuned circuit', 'The IF filter response is a model of the filter shape, not a measurement of one'],
+    limitations: ['No spurious responses (harmonic mixing, half-IF), no LO phase noise, no front-end overload', 'The Bench receiver (module 2, rxMath) calls this module for IF, image frequency, image rejection and the IF filter response. The Bench worked solutions, the Formula Library and the Answer Checker still carry their own arithmetic (see docs/IMPLEMENTATION_STATUS.md)'],
     references: ['Wayne Tomasi, Electronic Communications Systems (Pearson)', 'L. E. Frenzel, Principles of Electronic Communication Systems (McGraw-Hill)'],
-    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 6', 'tests/engine/reference-cases.test.js: 7 plans from a root-finding reference incl. the nonexistent image'], note: '' },
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 6', 'tests/engine/reference-cases.test.js: 7 plans from a root-finding reference incl. the nonexistent image; image rejection vs a parallel RLC circuit solved with complex impedances (numpy); IF filter vs scipy.signal.butter', 'tests/engine/edge-cases.test.js: 3 dB point, symmetry, orders, refusals', 'tests/engine/consolidation.test.js: the Bench receiver returns what its own copy returned before it called this module'], note: '' },
   }),
   E({
     id: 'analog-am-fm-pcm', name: 'AM power, FM Carson bandwidth, PCM and sampling', version: '1.0.0', cls: 'analytical', module: 'src/engine/analog.js',
@@ -115,13 +115,13 @@ export const MODELS = [
     validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 4, 5, 13', 'tests/engine/edge-cases.test.js: overmodulation, aliasing, SQNR'], note: 'Expected values are hand derivations.' },
   }),
   E({
-    id: 'digital-ber', name: 'Coherent BPSK/QPSK error probability and BER confidence bounds', version: '1.0.0', cls: 'analytical', module: 'src/engine/digital.js',
-    summary: 'Exact Q-function based BPSK and Gray-QPSK bit error rate in AWGN, QPSK symbol error, and an exact upper confidence limit on BER from an error count.',
-    equations: ['BER = Q(√(2·E_b/N₀)),   Q(x) = ½·erfc(x/√2)', 'SER(QPSK) = 2Q − Q²', 'upper limit after k errors in n bits: Clopper–Pearson; k = 0: 1 − (1 − conf)^(1/n)'],
-    variables: [['E_b/N₀', 'dB', 'bit energy to noise density'], ['k, n', '–', 'error count, bit count']], units: 'dB in; probability out',
-    assumptions: ['Coherent detection, perfect synchronisation and channel knowledge, AWGN, Gray mapping, equiprobable bits'], validity: 'any real Eb/N0; erfc accurate to about 10⁻¹⁵ relative for x ≤ 26.6, 0 beyond (true value below 10⁻³⁰⁰)', numerics: 'erfc: positive-term series below x = 2 and a continued fraction above; binomial tail by bisection in log space.', approximations: [],
-    limitations: ['M-ary PSK/QAM here are not implemented in the engine yet; the Bench uses the high-SNR nearest-neighbour approximations', 'No fading, timing error or coding'], references: ['J. G. Proakis, Digital Communications (McGraw-Hill)'],
-    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 11, 12', 'tests/engine/reference-cases.test.js: erfc, Q and BER vs mpmath (50 digits); upper bounds vs scipy.stats.beta'], note: '' },
+    id: 'digital-ber', name: 'Bit error probability in AWGN (binary schemes exact, M-PSK and M-QAM approximate) and BER confidence bounds', version: '1.1.0', cls: 'analytical', module: 'src/engine/digital.js',
+    summary: 'Q function and its inverse; bit error probability in AWGN for BPSK, QPSK, coherent and non-coherent binary FSK and DPSK (exact) and for M-PSK and square M-QAM (nearest-neighbour approximation, Gray mapping); QPSK symbol error; an exact upper confidence limit on BER from an error count.',
+    equations: ['BER = Q(√(2·E_b/N₀)),   Q(x) = ½·erfc(x/√2)', 'coherent FSK: Q(√(E_b/N₀));  DPSK: ½e^(−E_b/N₀);  non-coherent FSK: ½e^(−E_b/2N₀)', 'M-PSK (k = log₂M ≥ 2): (2/k)·Q(√(2k·E_b/N₀)·sin(π/M))   approximation', 'square M-QAM: (4/k)(1 − 1/√M)·Q(√(3k·E_b/((M−1)·N₀)))   approximation', 'SER(QPSK) = 2Q − Q²', 'upper limit after k errors in n bits: Clopper–Pearson; k = 0: 1 − (1 − conf)^(1/n)'],
+    variables: [['E_b/N₀', 'dB (berBpsk) or linear (berAwgn)', 'bit energy to noise density'], ['M', '–', 'constellation size, a power of two ≥ 4 (PSK) or 4, 16, 64, … (QAM)'], ['k, n', '–', 'error count, bit count']], units: 'berBpsk: dB in; berAwgn: linear ratio in; probability out',
+    assumptions: ['Coherent detection, perfect synchronisation and channel knowledge, AWGN, Gray mapping, equiprobable bits'], validity: 'any real Eb/N0; erfc accurate to about 10⁻¹⁵ relative for x ≤ 26.6, 0 beyond (true value below 10⁻³⁰⁰)', numerics: 'erfc: positive-term series below x = 2 and a continued fraction above; binomial tail by bisection in log space.', approximations: ['M-PSK and M-QAM keep only the nearest-neighbour term (the symbol error rate over k). Against the exact symbol error rate over k (50-digit reference): 8- and 16-PSK within 0.3 % from 0 dB; 16-QAM 16 % high at 0 dB and 1 % at 8 dB; 64-QAM 35 % high at 0 dB and 1.5 % at 12 dB. The value can exceed 1/2 at very low SNR and is returned as computed'],
+    limitations: ['M-ary results are compared with the symbol error rate over k, which is itself the usual approximation of BER with Gray mapping, not with a bit-level simulation or the exact Gray BER', 'No fading, timing error, phase noise, coding or differential encoding of M-ary schemes'], references: ['J. G. Proakis, Digital Communications (McGraw-Hill)'],
+    validation: { independent: true, tests: ['tests/engine/regression.test.js: TEST 11, 12', 'tests/engine/reference-cases.test.js: erfc, Q, Q inverse and BER of 13 scheme and size combinations vs mpmath (50 digits); M-ary approximations against exact PSK (Craig integral) and QAM symbol error rates; upper bounds vs scipy.stats.beta', 'tests/engine/edge-cases.test.js: closed forms, limits, refusals', 'tests/engine/consolidation.test.js: the Bench and the Digital Lab return what their own copies returned before they called this module'], note: 'The formulas of the binary schemes are textbook closed forms, so the 50-digit comparison checks the arithmetic and erfc accuracy; the exact-symbol-error comparison is what tests the M-ary approximations.' },
   }),
   E({
     id: 'dsp-spectrum', name: 'FFT, windows and calibrated one-sided spectrum', version: '1.0.0', cls: 'numerical', module: 'src/engine/dsp.js',

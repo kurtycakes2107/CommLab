@@ -8,6 +8,8 @@ import { F_INPUT } from '../reference/formula-data.js';
 import { Readout, Slider } from '../ui/primitives.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _createForOfIteratorHelper, _defineProperty, _objectSpread, _slicedToArray, _toConsumableArray } from '../core/helpers.js';
+import { erfc as engineErfc, qfunc, qinv, berAwgn } from '../engine/digital.js';
+import { EngineeringError } from '../engine/quantity.js';
 
 export var DG = {};
 DG.TAU = 2 * Math.PI;
@@ -36,35 +38,30 @@ DG.bitsOf = function (s) {
 DG.str = function (b) {
   return b.join('');
 };
-DG.erfc = function (x) {
-  if (x < 0) return 2 - DG.erfc(-x);
-  if (x < 3) {
-    var term = x,
-      sum = x;
-    for (var n = 1; n < 400; n++) {
-      term *= 2 * x * x / (2 * n + 1);
-      sum += term;
-      if (term < 1e-18 * sum) break;
-    }
-    return 1 - 2 / Math.sqrt(Math.PI) * Math.exp(-x * x) * sum;
+// erfc, Q, its inverse and the bit error probabilities are src/engine/digital.js. The engine throws on input it cannot answer (NaN, a probability outside
+// (0, 1), a negative Eb/N0); this lab shows NaN for those, as it always has, so each wrapper turns that into NaN.
+var dgSafe = function dgSafe(f) {
+  try {
+    return f();
+  } catch (e) {
+    if (e instanceof EngineeringError) return NaN;
+    throw e;
   }
-  var f = 0;
-  for (var k = 80; k >= 1; k--) f = k / 2 / (x + f);
-  return Math.exp(-x * x) / Math.sqrt(Math.PI) / (x + f);
+};
+DG.erfc = function (x) {
+  return dgSafe(function () {
+    return engineErfc(x);
+  });
 };
 DG.Q = function (x) {
-  return 0.5 * DG.erfc(x / Math.SQRT2);
+  return dgSafe(function () {
+    return qfunc(x);
+  });
 };
 DG.Qinv = function (p) {
-  if (!(p > 0 && p < 1)) return NaN;
-  if (p > 0.5) return -DG.Qinv(1 - p);
-  var lo = 0,
-    hi = 40;
-  for (var i = 0; i < 200; i++) {
-    var m = (lo + hi) / 2;
-    if (DG.Q(m) > p) lo = m;else hi = m;
-  }
-  return (lo + hi) / 2;
+  return dgSafe(function () {
+    return qinv(p);
+  });
 };
 DG.db = function (x) {
   return 10 * Math.log10(x);
@@ -559,14 +556,25 @@ DG.uncodedBer = function (gamma) {
   return DG.Q(Math.sqrt(2 * gamma));
 };
 DG.MODS = [['bpsk', 'BPSK or QPSK, coherent'], ['bfsk', 'Binary FSK, coherent'], ['dpsk', 'DPSK'], ['nfsk', 'Binary FSK, non-coherent'], ['psk8', '8-PSK (approximate)'], ['qam16', '16-QAM (approximate)']];
+// Eb/N0 g is a linear ratio. 8-PSK and 16-QAM are the high-SNR nearest-neighbour approximations (engine berAwgn 'mpsk', 'mqam'), shown here capped at 1/2 since an error
+// probability cannot exceed it for two equiprobable outcomes; the engine returns them uncapped.
+DG.BER_ENGINE = {
+  bpsk: ['bpsk'],
+  bfsk: ['bfsk-coherent'],
+  dpsk: ['dpsk'],
+  nfsk: ['bfsk-noncoherent'],
+  psk8: ['mpsk', 8],
+  qam16: ['mqam', 16]
+};
 DG.berTheory = function (kind, g) {
-  if (kind === 'bpsk') return DG.Q(Math.sqrt(2 * g));
-  if (kind === 'bfsk') return DG.Q(Math.sqrt(g));
-  if (kind === 'dpsk') return 0.5 * Math.exp(-g);
-  if (kind === 'nfsk') return 0.5 * Math.exp(-g / 2);
-  if (kind === 'psk8') return Math.min(0.5, 2 * DG.Q(Math.sqrt(6 * g) * Math.sin(Math.PI / 8)) / 3);
-  if (kind === 'qam16') return Math.min(0.5, 0.75 * DG.Q(Math.sqrt(0.8 * g)));
-  return NaN;
+  var e = DG.BER_ENGINE[kind];
+  if (!e) return NaN;
+  var p = dgSafe(function () {
+    return berAwgn(e[0], g, {
+      M: e[1]
+    });
+  });
+  return kind === 'psk8' || kind === 'qam16' ? Math.min(0.5, p) : p;
 };
 DG.gammaFor = function (kind, pb) {
   var lo = -10,

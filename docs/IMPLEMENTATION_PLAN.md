@@ -17,14 +17,15 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | Model registry and Model information panels | done for 3 panels in the Link Lab; 10 registry entries |
 | Link Lab: path-model note, feeder physical temperature, NF-shortcut note, capacity caption | done |
 | Link Lab computed through the engine | done (`linkMath`) |
-| Other production code computed through the engine (Smith chart, receiver `rxMath`, scope/spectrum, `berTheory`, Digital Lab) | **not done**, see P1-2 |
+| Other production code computed through the engine | **partly done**: Smith chart arithmetic, Bench receiver relations and BER, Q function and Digital Lab BER (P1-2); the copies that are kept on purpose are counted by a test (P1-2b); scope/spectrum (module 3) is not (P3) |
 
 ## Next work, in order
 
 | Id | Priority | Task | Done when |
 |---|---|---|---|
 | P0-3 | P0 | **Done.** Test that loads 35.1.0 `localStorage` data into the new build and checks it round-trips, plus a backup/restore check for `comms-sync-backup-v1` | `tests/data/run.mjs`, fixtures from the 35.1.0 build (script-driven, plus synthetic fills); `docs/DATA_MIGRATION.md` |
-| P1-2 | P1 | Make `SM.vswr/rl/ml/…`, `rxMath` and `berTheory` call the engine; delete their copies; the v34 equivalence run is the guard | no duplicate formulas; equivalence and engine suites pass |
+| P1-2 | P1 | **Done.** `SM.vswr/rl/ml/…`, `rxMath`, `berTheory`, `units.js` erfc/Q and the Digital Lab's Q and BER call the engine; their copies are deleted; the v34 equivalence run is the guard | no duplicate formulas; equivalence and engine suites pass (`tests/engine/consolidation.test.js`, `npm run test:equiv`) |
+| P1-2b | P1 | Check the copies that are kept on purpose (Formula Library, Answer Checker, worked solutions, lab and practice text; counted in `consolidation.test.js`) against the engine in a test, or generate them from it | a test fails when one of them disagrees with the engine |
 | P1-3 | P1 | Engine `Quantity` used by the calculators' unit selectors | calculator unit tests |
 | P1-4 | P1 | Model panels for every simulator; registry entries for the bench receiver, scope, spectrum, Smith chart, labs | registry test complete for each |
 | P1-5 | P1 | Statistical (Monte Carlo) engine with seeded generator and confidence intervals; internal-consistency category | categories leave "NOT IMPLEMENTED" only when cases run |

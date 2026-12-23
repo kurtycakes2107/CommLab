@@ -7,6 +7,8 @@ import { Assump, Box, Check, Seg } from '../labs/lab-ui.js';
 import { F_INPUT } from '../reference/formula-data.js';
 import { Readout, Slider } from '../ui/primitives.js';
 import { clamp } from '../core/units.js';
+import { EngineeringError } from '../engine/quantity.js';
+import { cx, firstVoltageMaxWavelengths, gammaAlongLine, gammaFromZ, magFromVswr, mismatchLossDb, quarterWave, returnLossDb, vswrFromMag, zFromGamma } from '../engine/rf.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react-hooks.js';
 import { _defineProperty, _objectSpread, _slicedToArray } from '../core/helpers.js';
 
@@ -36,17 +38,32 @@ SM.c = {
     return [m * Math.cos(t), m * Math.sin(t)];
   }
 };
+// Smith-chart arithmetic. Impedances are normalised (Z0 = 1) [re, im] pairs. The formulas are src/engine/rf.js (reflection coefficient, impedance, VSWR,
+// return and mismatch loss, rotation along a line, quarter-wave transformer, first voltage maximum); what stays here is this chart's policy at the limits:
+// a non-finite z, or |z + 1| < 1e-12, reads as an open circuit (Gamma = 1); |Gamma| within 1e-12 of 1 is an infinite VSWR; within 1e-12 of 0 it is matched.
+// Where the engine rejects an input (NaN, a |Gamma| above 1) the chart gets NaN: a render must never throw.
+var eng = function eng(f, bad) {
+  try {
+    return f();
+  } catch (e) {
+    if (e instanceof EngineeringError) return bad;
+    throw e;
+  }
+};
+var gmag = function gmag(g) {
+  return typeof g === 'number' ? g : SM.c.abs(g);
+};
 SM.zToG = function (z) {
   if (!isFinite(z[0]) || !isFinite(z[1])) return [1, 0];
-  var n = SM.c.sub(z, [1, 0]),
-    d = SM.c.add(z, [1, 0]);
-  if (SM.c.abs(d) < 1e-12) return [1, 0];
-  return SM.c.div(n, d);
+  if (SM.c.abs(SM.c.add(z, [1, 0])) < 1e-12) return [1, 0];
+  var g = gammaFromZ(cx(z[0], z[1]), 1, {
+    allowActive: true
+  });
+  return [g.re, g.im];
 };
 SM.gToZ = function (g) {
-  var d = SM.c.sub([1, 0], g);
-  if (SM.c.abs(d) < 1e-12) return [Infinity, 0];
-  return SM.c.div(SM.c.add([1, 0], g), d);
+  var z = zFromGamma(cx(g[0], g[1]), 1);
+  return [z.re, z.im];
 };
 SM.yOf = function (z) {
   if (!isFinite(z[0]) || !isFinite(z[1])) return [0, 0];
@@ -54,33 +71,39 @@ SM.yOf = function (z) {
   return SM.c.div([1, 0], z);
 };
 SM.vswr = function (g) {
-  var m = typeof g === 'number' ? g : SM.c.abs(g);
-  return m >= 1 - 1e-12 ? Infinity : (1 + m) / (1 - m);
+  var m = gmag(g);
+  return m >= 1 - 1e-12 ? Infinity : eng(function () {
+    return vswrFromMag(m);
+  }, NaN);
 };
 SM.gammaFromSwr = function (s) {
-  return s === Infinity ? 1 : (s - 1) / (s + 1);
+  return eng(function () {
+    return magFromVswr(s);
+  }, NaN);
 };
 SM.rl = function (g) {
-  var m = typeof g === 'number' ? g : SM.c.abs(g);
-  return m <= 1e-12 ? Infinity : -20 * Math.log10(m);
+  var m = gmag(g);
+  return m <= 1e-12 ? Infinity : eng(function () {
+    return returnLossDb(m);
+  }, NaN);
 };
 SM.ml = function (g) {
-  var m = typeof g === 'number' ? g : SM.c.abs(g);
-  return m >= 1 - 1e-12 ? Infinity : -10 * Math.log10(1 - m * m);
+  var m = gmag(g);
+  return m >= 1 - 1e-12 ? Infinity : eng(function () {
+    return mismatchLossDb(m);
+  }, NaN);
 };
 SM.alongG = function (g, d) {
-  return SM.c.mul(g, SM.c.pol(1, -2 * SM.TAU * d));
+  var r = eng(function () {
+    return gammaAlongLine(cx(g[0], g[1]), d);
+  }, null);
+  return r ? [r.re, r.im] : [NaN, NaN];
 };
 SM.zin = function (zl, d) {
   return SM.gToZ(SM.alongG(SM.zToG(zl), d));
 };
-SM.zinLine = function (zl, d) {
-  var t = Math.tan(SM.TAU * d);
-  if (!isFinite(t)) return SM.yOf(zl);
-  var num = SM.c.add(zl, [0, t]),
-    den = SM.c.add([1, 0], SM.c.mul([0, t], zl));
-  return SM.c.div(num, den);
-};
+// the same input impedance as SM.zin (this tan form had no caller); kept so the name still resolves
+SM.zinLine = SM.zin;
 SM.wrap = function (d) {
   var x = d % 0.5;
   if (x < 0) x += 0.5;
@@ -155,8 +178,12 @@ SM.qw = function (zl) {
   };
   var s = SM.vswr(m),
     th = SM.ang(g);
-  var dMax = th / (2 * SM.TAU),
+  var dMax = firstVoltageMaxWavelengths(cx(g[0], g[1])),
     dMin = SM.wrap(dMax + 0.25);
+  // transformer impedance sqrt(Z0 R) at a voltage maximum (R = s Z0) and at a minimum (R = Z0 / s); an infinite VSWR needs an infinite one and a zero
+  var zt = s === Infinity ? Infinity : eng(function () {
+    return quarterWave(1, s);
+  }, NaN);
   return {
     matched: false,
     s: s,
@@ -164,12 +191,12 @@ SM.qw = function (zl) {
     max: {
       d: dMax,
       z: s,
-      zt: Math.sqrt(s)
+      zt: zt
     },
     min: {
       d: dMin,
       z: 1 / s,
-      zt: 1 / Math.sqrt(s)
+      zt: 1 / zt
     }
   };
 };
@@ -180,9 +207,7 @@ SM.loadFromMin = function (s, dmin) {
 SM.firstMin = function (zl) {
   var g = SM.zToG(zl);
   if (SM.c.abs(g) < 1e-9) return null;
-  var th = SM.ang(g);
-  var d = (th + Math.PI) / (2 * SM.TAU);
-  return SM.wrap(d);
+  return SM.wrap(firstVoltageMaxWavelengths(cx(g[0], g[1])) + 0.25);
 };
 SM.rCircle = function (r) {
   return {

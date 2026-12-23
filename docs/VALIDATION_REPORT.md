@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0, branch `upgrade/phase-1-foundation`)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -58,3 +58,39 @@ What the references cover: erfc and Q (mpmath, 50 digits), BPSK/QPSK error proba
 * **Coverage is partial:** the engine and the Link Lab chain are validated here. The oscilloscope/spectrum (module 3), Digital Communications Lab, Engineering and Specialty simulators and the Smith Chart Lab's own arithmetic are not part of this report; see `docs/VALIDATION_MATRIX.md`.
 * **Data migration** is tested with script-driven and synthetic 35.1.0 data, not a real person's (`docs/DATA_MIGRATION.md`).
 * **Performance** was not measured.
+
+## 6. P1-2: the Smith chart, Bench receiver and BER, and Digital Lab now call the engine (engine 1.1.0)
+
+Run on the final source of branch `upgrade/p1-2-engine-consolidation`, 2026-12-23.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 11 files, **138 tests passed** (104 before; 92 of them in `tests/engine/`, of which 22 are `consolidation.test.js`) |
+| `node validation/scripts/run_engine_validation.mjs` | 38/38 cases, 385 values (unchanged: the in-app suite was not extended) |
+| `npm run build` | multi-file `dist/`, single file 2,205.65 kB (gzip 701.89 kB) |
+| `npm run test:e2e` | **31 of 31** |
+| `npm run test:data` | 7 of 7 (the differential and downgrade checks need a 35.1.0 `dist/` and were not run) |
+| `npm run test:equiv` | passed on the second run, with one new reasoned tolerance (below). First run failed on one pixel coordinate on module 17, 2.6×10⁻¹² px |
+| `npm run perf` | ran; the counts it reports (elements, rAF callbacks, commits) are asserted by the e2e suite, which passed; times are reported only and were not compared with an earlier run |
+
+**Old against new.** Before any change, 3,927 outputs of the app's own copies were recorded over dense grids (`tests/fixtures/legacy-formulas.json`, captured at `fa83a0e`, script `tests/engine/legacy-capture.mjs`). The new code against them:
+
+| Function | Result |
+|---|---|
+| `SM.zToG`, `gToZ`, `alongG`, `zin`, `vswr`, `ml`, `qw` | identical to the last bit (every value) |
+| `SM.rl` | identical; a |Γ| above 1 now gives NaN instead of a negative loss (1 case) |
+| `SM.gammaFromSwr` | identical; VSWR below 1 now gives NaN (1 case; the slider starts at 1.05) |
+| `SM.firstMin` | within 7.2×10⁻¹⁶ relative (now first maximum + ¼ λ, a different order of rounding) |
+| `rxMath` | identical on valid input; LO ≤ 0 Hz or NaN now returns NaN with an `error` (28 values) |
+| Bench `berTheory`, `units.js` erfc and Q | within 1.1×10⁻⁷ relative: the old 1.2×10⁻⁷ fit against the engine |
+| `DG.erfc`, `Q`, `Qinv`, `gammaFor`, `berTheory` | within 1.2×10⁻¹¹ relative; negative Eb/N0 now NaN (2 cases) |
+
+**Which side is right.** For x in [2, 3) the old `DG.erfc` (1 − erf) was off by up to 2.1×10⁻¹² against 50-digit mpmath; the engine is off by 2.7×10⁻¹⁶. That difference moved one plotted BER point on module 17 by 3×10⁻¹² px, which is why `tests/equivalence/run.mjs` now has `m17: abs 1e-10` in `TOLERANT` with that reason. Any difference above about 1.1×10⁻⁹ on that route still fails.
+
+**Do the tests catch a wrong formula?** Three deliberate faults were put in and each failed the suite, then were removed: return loss −20 → −10 in the engine; DPSK exp(−γ) → exp(−γ/2); a VSWR formula pasted into `smith-chart.js`.
+
+**New independent references** (`validation/scripts/generate_reference_cases.py`, 234 values): BER of 13 scheme/size combinations at 12 Eb/N0 values (mpmath, 50 digits), Q inverse (mpmath bisection), M-PSK and square M-QAM approximation against the exact symbol error rate over k (Craig integral and the exact QAM expression), the IF filter against `scipy.signal.butter`, image rejection against a numpy parallel-RLC solution.
+
+**Speed.** `Q` is 5 to 10 times slower per call (fixed 300-term continued fraction). Heaviest screen use: one ISI error-rate point (1,024 calls) 0.22 ms → 1.2 ms. Measured in Node on this machine; not measured on a phone.
+
+**Not established.** The M-ary BER formulas are compared with the symbol error rate over k, not with a bit-level simulation. The copies kept on purpose are counted, not checked against the engine (P1-2b). `tests/layout/` audits were not re-run (no markup changed; the equivalence run compares the DOM). The Smith chart's stub solver, load-from-minimum and chart geometry are unchanged and unverified.

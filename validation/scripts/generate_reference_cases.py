@@ -152,5 +152,57 @@ for frf, fif, inj in ((1010, 455, "high"), (1010, 455, "low"), (98.1, 10.7, "hig
     sup.append({"frf": frf, "fif": fif, "inj": inj, "flo": flo if flo > 0 else None, "image": img[0] if img else None, "image_positive": bool(img and img[0] > 0)})
 out["superhet"] = sup
 
+# --- P1-2: bit error probability of the other schemes, Q inverse, IF filter shape, image rejection ---------------------------------------
+def Q_(x): return mp.erfc(mp.mpf(x) / mp.sqrt(2)) / 2
+def ber_ref(scheme, g, M=None):
+    g = mp.mpf(g)
+    if scheme in ("bpsk", "qpsk"): return Q_(mp.sqrt(2 * g))
+    if scheme == "bfsk-coherent": return Q_(mp.sqrt(g))
+    if scheme == "dpsk": return mp.exp(-g) / 2
+    if scheme == "bfsk-noncoherent": return mp.exp(-g / 2) / 2
+    k = mp.log(M, 2)
+    if scheme == "mpsk": return (2 / k) * Q_(mp.sqrt(2 * k * g) * mp.sin(mp.pi / M))
+    if scheme == "mqam": return (4 / k) * (1 - 1 / mp.sqrt(M)) * Q_(mp.sqrt(3 * k * g / (M - 1)))
+gam = [0, 0.01, 0.1, 1, 2, 4, 8, 10, 15.8489319246111, 25, 100, 1000]
+cases = [("bpsk", None), ("qpsk", None), ("bfsk-coherent", None), ("dpsk", None), ("bfsk-noncoherent", None), ("mpsk", 4), ("mpsk", 8), ("mpsk", 16), ("mpsk", 32), ("mqam", 4), ("mqam", 16), ("mqam", 64), ("mqam", 256)]
+out["ber_awgn"] = [{"scheme": sc, "M": M, "gamma": g, "ber": float(ber_ref(sc, g, M))} for sc, M in cases for g in gam]
+# how far the nearest-neighbour approximation sits from the exact symbol error rate divided by k (an approximation of BER itself, Gray mapping assumed)
+def ser_psk_exact(M, es):   # Craig's integral, exact for coherent M-PSK in AWGN
+    es = mp.mpf(es); return mp.quad(lambda t: mp.exp(-es * mp.sin(mp.pi / M) ** 2 / mp.sin(t) ** 2), [0, (M - 1) * mp.pi / M]) / mp.pi
+def ser_qam_exact(M, es):   # square M-QAM, exact
+    pr = 2 * (1 - 1 / mp.sqrt(M)) * Q_(mp.sqrt(3 * mp.mpf(es) / (M - 1))); return 1 - (1 - pr) ** 2
+chk = []
+for sc, M in (("mpsk", 8), ("mpsk", 16), ("mqam", 16), ("mqam", 64)):
+    k = int(mp.log(M, 2))
+    for db in (0, 2, 4, 6, 8, 10, 12, 14):
+        g = mp.mpf(10) ** (mp.mpf(db) / 10); es = k * g
+        exact = (ser_psk_exact(M, es) if sc == "mpsk" else ser_qam_exact(M, es)) / k
+        ap = ber_ref(sc, g, M)
+        chk.append({"scheme": sc, "M": M, "ebn0_db": db, "approx": float(ap), "ser_over_k": float(exact), "ratio": float(ap / exact)})
+out["mary_approx_vs_exact_ser"] = chk
+ps = [0.5, 0.3, 0.1, 1e-2, 1e-3, 1e-5, 1e-8, 1e-12, 1e-20, 0.7, 0.9, 0.999]
+def qinv_ref(p_):   # bisection on Q at 50 digits (Q falls monotonically), not the engine's algorithm run in another language: it uses mpmath's erfc
+    lo, hi = mp.mpf(-12), mp.mpf(14); p_ = mp.mpf(p_)
+    for _ in range(300):
+        mid = (lo + hi) / 2
+        if Q_(mid) > p_: lo = mid
+        else: hi = mid
+    return (lo + hi) / 2
+out["qinv"] = [{"p": p_, "x": float(qinv_ref(p_))} for p_ in ps]
+# IF filter: scipy's own analog Butterworth design, evaluated at the low-pass equivalent of an offset (omega = 2 offset / bw3dB, cutoff 1 rad/s)
+bw = []
+for order in (1, 2, 3, 5):
+    b, a = signal.butter(order, 1.0, btype="low", analog=True)
+    for om in (0.1, 0.5, 1.0, 1.5, 2.0, 4.0, 10.0):
+        _, h = signal.freqs(b, a, worN=[om]); bw.append({"order": order, "omega": om, "attenuation_db": float(-20 * np.log10(abs(h[0])))})
+out["butterworth_ifilter"] = bw
+# image rejection of one tuned circuit: parallel RLC resonant at the signal frequency, loaded Q; ratio of |Z| at resonance to |Z| at the image (complex impedance, numpy)
+imr = []
+for fs_, fim_, Q_l in ((1010.0, 1920.0, 50.0), (1010.0, 1920.0, 100.0), (98.1, 119.5, 30.0), (9.5, 10.41, 80.0), (1010.0, 1100.0, 10.0), (1010.0, 1010.0 * 1.2, 150.0)):
+    R = 1000.0; w0 = 2 * np.pi * fs_ * 1e3; C = Q_l / (R * w0); L = 1 / (w0 ** 2 * C)
+    def Z(f): w = 2 * np.pi * f * 1e3; return 1 / (1 / R + 1j * w * C + 1 / (1j * w * L))
+    imr.append({"fs": fs_, "fim": fim_, "Q": Q_l, "ratio": float(abs(Z(fs_)) / abs(Z(fim_))), "db": float(20 * np.log10(abs(Z(fs_)) / abs(Z(fim_))))})
+out["image_rejection_rlc"] = imr
+
 json.dump(out, open(sys.argv[1] if len(sys.argv) > 1 else "validation/reference_cases/engine-reference.json", "w"), indent=1)
 print("wrote", len(json.dumps(out)), "bytes;", {k: (len(v) if isinstance(v, list) else 'obj') for k, v in out.items() if k != 'provenance'})

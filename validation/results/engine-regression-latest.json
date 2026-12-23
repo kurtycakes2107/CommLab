@@ -1,8 +1,8 @@
 {
- "engineVersion": "1.0.0",
+ "engineVersion": "1.1.0",
  "referenceProvenance": {
   "generated_by": "validation/scripts/generate_reference_cases.py",
-  "generated_utc": "2026-12-22T13:51:42Z",
+  "generated_utc": "2026-12-23T11:36:59Z",
   "python": "3.13.18",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
@@ -10,8 +10,8 @@
   "scikit-rf": "2.3.0",
   "note": "Values are produced by the libraries above, not typed in. The JavaScript engine is never imported."
  },
- "ranAt": "2026-12-22T17:03:04.188Z",
- "ms": 58,
+ "ranAt": "2026-12-23T11:55:38.202Z",
+ "ms": 49,
  "random": "none: every case is deterministic, no random seed is used",
  "total": 38,
  "passed": 38,

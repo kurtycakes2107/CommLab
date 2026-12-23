@@ -11,7 +11,7 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Phase 0: inspect, baseline, audit | Implemented and tested | baseline numbers measured; `ENGINEERING_AUDIT.md`. Not audited: scope/spectrum, Digital Lab, 20 simulators, layout at 10 widths, screen readers |
 | Required documents, Phase 0 set (audit, plan, registry, matrix, limitations) | Implemented | five files in `docs/` |
 | Required documents, later set (MATHEMATICAL_MODELS, USER/INSTRUCTOR/DEVELOPER guides, DATA_MIGRATION) | Not started | |
-| Engine: constants, units, dB, noise, propagation, capacity, analog, digital, DSP, RF | Implemented and tested | 58 engine tests, 38 in-app cases against numpy/scipy/mpmath/scikit-rf and hand derivations |
+| Engine: constants, units, dB, noise, propagation, capacity, analog, digital, DSP, RF | Implemented and tested | 92 engine tests (22 of them compare the app with its old arithmetic), 38 in-app cases against numpy/scipy/mpmath/scikit-rf and hand derivations |
 | 17 independent regression tests (TEST 1–17) | Implemented and tested | `tests/engine/regression.test.js` |
 | External numerical validation | Implemented and tested for the engine | `validation/`; real library output only; CODATA 2022 digits not downloaded |
 | Link Lab computed by the engine | Implemented and tested | `linkMath`; regression cases G01/G02; v34 equivalence unchanged |
@@ -20,7 +20,9 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 | Shannon sweep modes (fixed power vs fixed SNR) and capacity limits | Partially implemented | engine has the modes and limits (tested); the chart shows only the fixed-power curve and says so; no UI to choose the other mode |
 | Model information panels with class badges | Partially implemented | 3 panels (Link Lab); 10 registry entries; no panels yet on other modules |
 | Verification Center with categories | Partially implemented | module 16 panel with 8 categories: 5 have cases; internal, statistical, review shown as NOT IMPLEMENTED; skipped never counted as passed. Not a full "center" for the whole app |
-| Other production code using the engine (Smith chart, `rxMath`, `berTheory`, scope/spectrum, Digital Lab) | Not started | each keeps its own copy; item P1-2 |
+| Smith chart arithmetic, Bench receiver (`rxMath`) and BER, `units.js` erfc/Q, Digital Lab Q and BER computed by the engine | Implemented and tested | P1-2. 3,927 outputs of the old copies were captured before the change (`tests/fixtures/legacy-formulas.json`); the new code matches them to the last bit except where listed in `tests/engine/consolidation.test.js` (erfc accuracy, invalid inputs); `npm run test:equiv` unchanged apart from one reasoned tolerance on module 17. The Smith chart's single-stub solver, load-from-minimum construction and chart geometry stay local (no engine function or reference yet) |
+| Scope/spectrum (module 3) computed by the engine | Not started | phase P3 |
+| Copies of the same formulas kept on purpose (Formula Library, Answer Checker, worked solutions, lab and practice text) | Partially implemented | Text matches of the formulas for VSWR (3), return loss (4), mismatch loss (4) and image rejection (5) outside the engine are counted per file in `consolidation.test.js`, so a new one fails the test; none is checked against the engine yet (P1-2b). The Answer Checker is meant to be an independent second route |
 | Statistical engine (Monte Carlo, confidence intervals) | Not started | |
 | Data preservation / backward-compatible migration | Implemented and tested | no storage-handling code changed; `npm run test:data` (9 checks; 7 without a 35.1.0 build): data written by 35.1.0 opens, displays, is not altered, round-trips through the progress file with backup and restore, legacy `comms-lms-v1` migrates, damaged values do not crash, and 35.1.0 reads this build's data identically. Fixtures are **script-driven plus synthetic**, not a real person's; sync with the server, other browsers, two tabs and real users' data are not covered (`docs/DATA_MIGRATION.md`) |
 | Unreadable stored data is overwritten without a copy | Not started | pre-existing in 35.1.0 and this build; the review schedule is replaced at start-up. Fix: keep the raw text under a separate key first (TODO) |
@@ -39,17 +41,20 @@ Status words: **Implemented and tested** · **Implemented but unverified** · **
 ## What uses the engine today
 
 * `src/core/bench-model.js` `linkMath`: kTB, Friis cascade (feeder as passive stage), SNR, free-space loss, capacity inputs.
-* `src/core/units.js`: `C_LIGHT`, `KB`, `T0`, `ETA0` come from `src/engine/constants.js`.
+* `src/core/units.js`: `C_LIGHT`, `KB`, `T0`, `ETA0` come from `src/engine/constants.js`; `erfc` and `Q` are the engine's (the 1.2×10⁻⁷ fit is gone).
+* `src/tools/smith-chart.js` `SM.zToG/gToZ/vswr/gammaFromSwr/rl/ml/alongG/zin/qw/firstMin`: reflection, VSWR, losses, rotation along a line, quarter-wave transformer, first voltage maximum.
+* `src/core/bench-model.js` `rxMath` (IF, image frequency, image rejection, IF filter response) and `berTheory` (BPSK, QPSK, 8-PSK, 16-QAM, 64-QAM).
+* `src/digital/digital-lab.js` `DG.erfc/Q/Qinv/berTheory` (and so `gammaFor`, the BER curves, the ISI and coding screens that call them).
 * Module 16 panel and the Link Lab notes and model panels.
 
-Everything else computes with its own code (and its own tests). Duplicate implementations to remove under P1-2: `SM.vswr/rl/ml` (`src/tools/smith-chart.js`), `rxMath` and `berTheory` (`src/core/bench-model.js`), `erfc` (`src/core/units.js`), `DG.berTheory` (`src/digital/digital-lab.js`), spectrum code in module 3.
+Everything else computes with its own code (and its own tests): the copies that are kept on purpose (see the table above), the Smith chart's single-stub solver, load-from-minimum construction and chart geometry (`SM.c`, `yOf`, `stub`, `stubY`, `loadFromMin`, `rCircle`, `xCircle`), and spectrum code in module 3.
 
 ## How to continue
 
 1. `cd` into the repo, `git checkout upgrade/phase-1-foundation`, `npm ci`, `npm run build`.
-2. Check the baseline: `npx vitest run` (104), `npm run test:e2e` (31), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
+2. Check the baseline: `npx vitest run` (138), `npm run test:e2e` (31), `npm run test:data` (7), `npm run test:equiv` (about 3 minutes).
 3. References: needs Python with numpy, scipy, mpmath, scikit-rf: `python3 -I validation/scripts/generate_reference_cases.py`, then `node validation/scripts/export_reference_js.mjs`, then `node validation/scripts/run_engine_validation.mjs`.
-4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-2 (P0-3 is done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
+4. Work the table in `docs/IMPLEMENTATION_PLAN.md` from P1-3 (P0-3 and P1-2 are done). Rules for every change: add the test first; additions carry `data-added`; a changed existing text needs an `INTENDED` mask with a reason; no hard-coded outputs; no claim without a run.
 5. Do not push, open a PR or deploy without the owner's go-ahead.
 
 ## Decisions on record

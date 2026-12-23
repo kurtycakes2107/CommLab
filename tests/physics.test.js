@@ -33,8 +33,8 @@ describe('special functions', () => {
   it('the reference erfc used below agrees with scipy', () => {
     for (const [x, v] of ref.erfc) if (x >= 0) expect(rel(erfcRef(x), v), `erfc(${x})`).toBeLessThan(1e-9);
   });
-  it('erfc matches scipy over [-3, 8] to 2e-7 relative (Numerical-Recipes fit)', () => {
-    for (const [x, v] of ref.erfc) expect(rel(erfc(x), v), `erfc(${x})`).toBeLessThan(2e-7);
+  it('erfc matches scipy over [-3, 8] to 1e-12 relative (it is the engine\'s; the 1.2e-7 fit this file once tested is gone)', () => {
+    for (const [x, v] of ref.erfc) expect(rel(erfc(x), v), `erfc(${x})`).toBeLessThan(1e-12);
   });
   it('Bessel J_n(x) matches scipy for n <= 25, x <= 40', () => {
     for (const [n, x, v] of ref.besselJ) expect(Math.abs(besselJ(n, x) - v), `J${n}(${x})`).toBeLessThan(1e-9);
