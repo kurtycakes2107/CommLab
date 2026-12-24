@@ -261,7 +261,12 @@ try {
     await routeTo(page, 'm9');
     await page.locator('#m9').getByRole('button', { name: 'Open simulator' }).nth(0).click(); await page.waitForTimeout(250);
     const dp = page.locator('#m9 details[data-model="lab-das"]'); await dp.locator('summary').click();
-    assert(/Internal consistency checks only \(not independent\)/.test(await dp.innerText()) && /No test compares this model/.test(await dp.innerText()), 'a model with no independent check must say so when opened');
+    const dt = await dp.innerText();
+    assert(/Checked against expected values that do not come from this code/.test(dt) && /simulator-reference\.test\.js/.test(dt) && /not comparisons with measurements/.test(dt) && /Not checked: /.test(dt), 'a simulator with independent checks must name them, say they are not measurements, and list what is unchecked: ' + dt.slice(dt.indexOf('Validation'), dt.indexOf('Validation') + 200));
+    await page.locator('#m9').getByRole('button', { name: 'Lab home' }).click(); await page.waitForTimeout(100);
+    await page.locator('#m9').getByRole('button', { name: 'Open simulator' }).nth(7).click(); await page.waitForTimeout(250);
+    const fp = page.locator('#m9 details[data-model="lab-fo"]'); await fp.locator('summary').click(); const ft = await fp.innerText();
+    assert(/Internal consistency checks only \(not independent\)/.test(ft) && /Only the lower bound on splitter loss is checked/.test(ft), 'a model whose checks are only partial must say so when opened: ' + ft.slice(ft.indexOf('Validation'), ft.indexOf('Validation') + 200));
     assert(errors.length === 0, 'page errors: ' + errors.join(' | '));
     await ctx.close();
   });

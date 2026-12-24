@@ -6,7 +6,7 @@ does not exist; `tests/engine/registry-simulators.test.js` fails if a simulator 
 table in prose, plus what is still missing.
 
 Classes used: Analytical · Numerical · Statistical · Empirical · Illustrative · Time-scaled visualization · Simplified educational approximation · Imported measurement data.
-Engine version 1.3.0; every entry below was last verified 2026-12-23 (the date its tests last passed in the session that edited it).
+Engine version 1.3.1; every entry below was last verified 2026-12-24 (the date its tests last passed in the session that edited it).
 
 ## Registered (in `src/engine/`, tested against independent references)
 
@@ -45,30 +45,30 @@ published values, a property proved on paper); the last column says what is **no
 | `digital-line-codes` | Digital Lab: line codes | Analytical | yes: every code decodes to what was sent; AMI/HDB3/B8ZS/Manchester rules | the closed-form power spectra |
 | `digital-pcm-tdm` | Digital Lab: PCM and TDM | Numerical | yes: 6.02n + 1.76 (below it by a stated, shrinking amount), μ-law inverse, T1 frame | the segmented G.711 curve is not modelled |
 | `digital-hamming` | Digital Lab: error coding | Analytical | yes: all 112 single errors corrected, minimum distance 3, word error 21p² | the coded-BER curve against E_b/N₀ |
-| `lab-das` | IBS-DAS Designer (9) | Simplified | **no** | everything |
+| `lab-das` | IBS-DAS Designer (9) | Simplified | yes (equations and geometry, not measurements): free-space term from c and π, linear-power splitter and branch budgets, coverage grid against exact integer geometry, reach | cable data and the √f scaling, the 0.5 dB excess loss, exponent and wall losses against measurements, the floor plan, the optical limits |
 | `lab-mw` | Microwave Link Designer (9) | Empirical | yes: rain (P.838-3, P.530), free-space loss | gas absorption, Vigants multipath, knife-edge, the budget arithmetic |
-| `lab-dt` | Drive Test Visualizer (9) | Simplified | **no** | everything; the log is synthetic |
-| `lab-tna` | Telecom Network Architecture (9) | Simplified | **no** | everything |
-| `lab-bh` | Microwave Backhaul Network (9) | Simplified | **no** | everything |
-| `lab-dc` | Data Center Network (9) | Simplified | **no** | everything |
+| `lab-dt` | Drive Test Visualizer (9) | Simplified | yes (equations, not measurements): path loss, noise from k·T0, throughput, hole shape, SINR and RSRQ from linear powers, the −3.01 dB RSRQ limit | the drive run (A3 handover, time-to-trigger, radio-link failure, report), the shadow field, the 0.75 factor and 5.55 cap, the TR 36.942 text; the log is synthetic |
+| `lab-tna` | Telecom Network Architecture (9) | Simplified | yes: every latency part in exact fractions, NR numerology, fibre delay against c/n, capacity and bottleneck | node delays, the spectral efficiencies, the downlink share, the distances, the 4G and 5G comparison |
+| `lab-bh` | Microwave Backhaul Network (9) | Simplified | yes: routes, isolation and loads against networkx, conservation, the ring capacity needed, Vigants–Barnett arithmetic and scaling | the constant and the A, B factors against ITU-R P.530, independence of the two ring directions, the proportional-reduction rule |
+| `lab-dc` | Data Center Network (9) | Simplified | yes: ECMP collision by exact counting and by seeded simulation, the oversubscription arithmetic, bisection against a networkx max flow (even leaf counts), k³/4 hosts, optic selection | bisection for odd leaf counts, the optic reach table against IEEE 802.3, uniform traffic, ideal hashing |
 | `lab-tv` | TV Broadcasting System (9) | Empirical | **no** (only the DVB-T2 timing table is compared with the specification's values) | bit rate, Hata coverage, shadowing margin |
 | `lab-fo` | Fiber Optic Link Budget (9) | Simplified | **no** (only the splitter-loss lower bound) | the budget arithmetic |
-| `lab-sa` | RF Spectrum Analyzer (9) | Simplified | **no** | everything |
+| `lab-sa` | RF Spectrum Analyzer (9) | Simplified | yes: 1.0645 and 2.51 dB by numerical integration, noise level from k·T0, harmonic and intermodulation laws by FFT, sweep-time scaling | k = 2.5, the noise figures, the intercept points, the mixer limit, phase noise, detectors, peak rules, the scenarios |
 | `spec-sat` | Satellite Link Designer (10) | Analytical | yes: slant range, free-space loss, delay, rain coefficients | rain-height relation, DVB-S2 threshold table, combined E_s/N₀ |
 | `spec-tel` | Telephony Traffic Calculator (10) | Analytical | yes: Erlang B and C against exact arithmetic | none known |
 | `spec-rad` | Radar Range Explorer (10) | Analytical | yes: Albersheim and radar-equation closure | Albersheim itself is an approximation |
-| `spec-wl` | Wi-Fi and IoT Link Planner (10) | Simplified | **no** | everything |
+| `spec-wl` | Wi-Fi and IoT Link Planner (10) | Simplified | yes: free-space equality, range round trip, LoRa timing and bit rate in exact fractions, sensitivity from k·T0, duty-cycle and battery arithmetic | the Wi-Fi, Bluetooth and Zigbee tables, exponents and wall losses, the fade margin, LoRa variants, battery self-discharge |
 | `spec-mimo` | Array and MIMO Lab (10) | Statistical | **no** (array pattern only: 10 log N, −12.8 dB side lobe) | the capacity estimate; its sampling error is not displayed |
-| `spec-ip` | OSPF Path Explorer (10) | Simplified | **no** | everything |
+| `spec-ip` | OSPF Path Explorer (10) | Simplified | yes: cost and the equal-cost paths of every pair against networkx, widest path by brute force, the cost rule | the teaching topology, vendor cost behaviour, areas, LSAs, timers, convergence, equal sharing of traffic |
 | `spec-opt` | PON and DWDM Planner (10) | Simplified | **no** (only the splitter-loss lower bound) | OSNR and budget arithmetic |
 | `spec-hf` | HF Skywave Planner (10) | Simplified | yes: secant-law MUF | FOT and skip distance (follow from the same geometry) |
 | `spec-vhf` | VHF/UHF Coverage Planner (10) | Simplified | yes: radio horizon only | this simulator's own path-loss function, the range search, clutter term |
 | `spec-emc` | RF Exposure and EMC Checker (10) | Analytical | yes: power density, ICNIRP 1998 levels | the co-site interference arithmetic; later ICNIRP editions are not modelled |
-| `spec-sec` | Crypto Strength Lab (10) | Simplified | **no** | everything |
+| `spec-sec` | Crypto Strength Lab (10) | Simplified | yes: primes, modular exponentiation and Diffie–Hellman against sympy and Python, search-time arithmetic exact | the strength table and the NIST rows against the standards, the average-half-space model, random passwords; toy sizes only |
 
-Nine simulators have no independent check at all (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`); their panels say
-so in the validation line, with the shared sentence "No test compares this model's numbers with an independent calculation", and a test pins that list so closing
-the gap shows up as a change here. `docs/VERIFICATION.md` lists what each of these would need.
+Every simulator now has at least one independent check (P1-4b closed the last nine: `lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`). Five entries are still marked "not independent" because their checks are partial (`bench-block-diagram`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`), and two more (`lab-mw`, `spec-vhf`) are independent for part of the model only.
+
+For the nine closed in P1-4b the checks verify that the code implements the equations printed in the panel and satisfies identities the model must obey. They are **not** comparisons with measurements, and each of those panels says so in its first sentence under Validation. `validation/scripts/generate_simulator_reference.py` computes the expected values without reading the JavaScript, in four ways: with a library the app does not use (networkx, sympy, Python integers, a numpy FFT, mpmath integration), from constants (c, π, the Boltzmann constant), as the same documented equation worked another way (linear power, exact fractions), or as a property the model must satisfy. `tests/engine/simulator-reference.test.js` labels each check LIBRARY, DERIVED, SECOND ROUTE or PROPERTY. `tests/engine/registry-simulators.test.js` checks that these nine entries name that file, say they are not measurements and list what stays unchecked, and that every test file any entry names exists.
 
 ## Present in the app but not in the registry
 

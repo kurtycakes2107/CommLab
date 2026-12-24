@@ -8,7 +8,7 @@
 // and the Digital Lab), condensed; equations were checked against the model functions (named in `module`). Nothing here claims more than that.
 //
 // `validation.independent` is true only where the listed tests compare with values that do not come from this code. Where a test covers
-// part of a model, `note` says which part. Entries with `independent: false` list only the tests that load and render the simulator, and say so.
+// part of a model, `note` says which part. Entries with `independent: false` list the partial checks they have (and what they do not cover) or, where they have none, only the tests that load and render the simulator.
 //
 // SCREENS says which entries each screen shows; tests/engine/registry-simulators.test.js checks that every simulator the app lists
 // (LAB_SIMS, SPEC_SIMS, the bench modules, module 15 and module 17) has an entry and that every entry is used.
@@ -17,7 +17,8 @@ const E = (m) => Object.freeze(m);
 const RENDER = 'tests/e2e/run.mjs: all 20 routes render a heading and content';
 const LOADS = 'tests/modules.test.js: every module file imports cleanly in a fresh process, in any order';
 const PANEL = 'tests/e2e/run.mjs: every simulator screen shows its Model Information panel';
-const NONE = 'No test compares this model\u2019s numbers with an independent calculation. The tests listed show that the simulator loads and renders; they do not check its results.';
+// The sentence every P1-4b entry starts its note with: what the new checks are, and that they are not comparisons with measurements.
+const CODE_ONLY = 'These tests check that the code implements the equations listed above and satisfies identities the model must obey. They are not comparisons with measurements, so they do not show that the model matches real systems.';
 
 export const MODELS_SIMULATORS = [
   // ---- Bench (modules 1 to 3) ----
@@ -155,7 +156,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Single-floor planning estimates at the listed bands.', numerics: 'Closed form per branch; coverage from a grid.', approximations: ['Cable attenuation scales as √f, the skin-effect conductor loss only'],
     limitations: ['No passive intermodulation, fading or multipath', 'No multi-floor leakage or interference between antennas'],
     references: ['T. S. Rappaport, Wireless Communications: Principles and Practice (Prentice Hall)', 'D. M. Pozar, Microwave Engineering (Wiley)'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: the 1 m free-space term 20·log₁₀ f − 27.55 against 20·log₁₀(4π f / c) derived from c and π (agrees to 0.003 dB, the rounding of 27.55)', 'tests/engine/simulator-reference.test.js: splitter loss as an ideal linear power split plus 0.5 dB, with the power balance over the outputs of 1:2 to 1:64 splitters', 'tests/engine/simulator-reference.test.js: per-branch power, balancing pad, EIRP and optical margin for 4 designs (passive, balanced passive, hybrid, active) multiplied out in linear milliwatts by a separate script', 'tests/engine/simulator-reference.test.js: coverage statistics (percentage covered, mean, minimum, maximum, hole cells) at 1 m and 2 m resolution for the same 4 designs, against exact integer wall-crossing geometry', 'tests/engine/simulator-reference.test.js: the reach against the closed-form inverse and a forward round trip'], note: CODE_ONLY + ' Not checked: the cable attenuation figures and the square-root frequency scaling against cable data; the 0.5 dB splitter excess loss; the path-loss exponent and the wall losses against measurements; the corridor-and-rooms floor plan and the antenna placement, which are modelling choices; the optical-budget limits.' },
   }),
   E({
     id: 'lab-mw', name: 'Microwave Link Designer (module 9)', version: '1.0.0', cls: 'empirical', module: 'src/labs/microwave.js, src/labs/lab-models.js, src/engine/propagation.js',
@@ -179,7 +180,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Macro urban cells at the listed frequencies.', numerics: 'Shadowing is seeded value noise on a 50 m grid, clamped at ±2.5σ, so the same seed gives the same log.', approximations: ['Shannon-bounded throughput with a fixed factor in place of link adaptation tables'],
     limitations: ['Nothing on the screen is a measurement', 'No sectorised antennas, no scheduler, no interference coordination'],
     references: ['3GPP TR 36.942, Radio Frequency (RF) system scenarios', 'T. S. Rappaport, Wireless Communications: Principles and Practice (Prentice Hall)'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: the macro-urban path loss formula, including the 35 m minimum distance, and its 2 GHz, 15 m form against the widely quoted 128.1 + 37.6·log₁₀ R (the quoted value is recalled, not checked against the specification)', 'tests/engine/simulator-reference.test.js: the noise per resource element against k·T0 (the model uses the rounded −174 dBm/Hz; agrees to 0.03 dB)', 'tests/engine/simulator-reference.test.js: throughput for the six LTE channel widths, the resource-block occupancy of each channel, and the smoothstep shape of the coverage hole', 'tests/engine/simulator-reference.test.js: SINR, RSRQ and RSSI per resource element from linear powers for six cell mixes, the −3.01 dB RSRQ limit of an unloaded cell, and the monotone effect of load'], note: CODE_ONLY + ' Not checked: the drive run itself (the handover A3 event with time-to-trigger, radio-link failure and the report), the shadow-fading field, the 0.75 efficiency factor and the 5.55 bit/s/Hz cap against 3GPP or measurements, the path loss against the TR 36.942 document, and the interference model (two reference-signal resource elements of twelve, scaled by load).' },
   }),
   E({
     id: 'lab-tna', name: 'Telecom Network Architecture (module 9)', version: '1.0.0', cls: 'simplified', module: 'src/labs/network-models.js',
@@ -191,7 +192,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Unloaded paths; the figures illustrate the structure of a delay budget.', numerics: 'Closed-form sums.', approximations: ['Node delays are illustrative'],
     limitations: ['No queuing under load', 'No protocol effects such as handshakes or retransmission beyond the BLER term'],
     references: ['J. F. Kurose and K. W. Ross, Computer Networking: A Top-Down Approach (Pearson)'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: every delay component and the one-way and round-trip latency for 90 combinations (4G, and 5G at 15 to 120 kHz; core and edge; three BLER values; three network sizes), in exact fractions', 'tests/engine/simulator-reference.test.js: the NR slot length against the numerology (15, 30, 60 and 120 kHz give 1, ½, ¼ and ⅛ ms)', 'tests/engine/simulator-reference.test.js: the 5 µs/km fibre delay against a typical silica group index of 1.468 (within 3 %), and the round trip never below the fibre round trip over the kilometres the model uses', 'tests/engine/simulator-reference.test.js: cell capacity, the four per-user rates, the bottleneck and the backhaul and core loads for 40 seeded parameter sets, in exact fractions'], note: CODE_ONLY + ' Not checked: the node and processing delays, the average spectral efficiencies (2.2 and 7.8 bit/s/Hz) and the downlink share, the 4G and 5G comparison function, and the distances, against measurements or standards.' },
   }),
   E({
     id: 'lab-bh', name: 'Microwave Backhaul Network (module 9)', version: '1.0.0', cls: 'simplified', module: 'src/labs/network-models.js',
@@ -203,7 +204,7 @@ export const MODELS_SIMULATORS = [
     validity: 'The fixed topology on screen.', numerics: 'A hop-count shortest-path search and closed forms.', approximations: ['Hop count in place of link cost'],
     limitations: ['No rain outage in this simulator', 'No restoration timing or protection-switching delay'],
     references: ['A. Vigants, "Space diversity engineering", Bell System Technical Journal', 'W. T. Barnett, "Multipath propagation at 4, 6 and 11 GHz", Bell System Technical Journal'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: routes, isolated sites, hop counts, link loads and carried traffic against networkx for 17 failures × protection on and off × two traffic levels, and that no link carries more than its capacity after reduction', 'tests/engine/simulator-reference.test.js: the busiest ring link under any single failure (the ring capacity needed) and which failure causes it, from the networkx loads', 'tests/engine/simulator-reference.test.js: Vigants–Barnett unavailability, with the two ring directions found by networkx, for protected and unprotected paths in per cent and minutes per year; ×10 per 10 dB of fade margin, d³ and linear frequency scaling'], note: CODE_ONLY + ' Not checked: the Vigants–Barnett constant 6·10⁻⁷ and the terrain and climate factors against the published method or ITU-R P.530; the equipment unavailability term; the assumption that the two ring directions fail independently (they share the hub and the tail link); the proportional reduction of an overloaded link, which is a modelling rule (only conservation is checked).' },
   }),
   E({
     id: 'lab-dc', name: 'Data Center Network (module 9)', version: '1.0.0', cls: 'simplified', module: 'src/labs/network-models.js',
@@ -215,7 +216,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Uniform traffic.', numerics: 'Closed-form arithmetic.', approximations: ['Uniform hashing'],
     limitations: ['No hot spots, flow collisions or buffer occupancy', 'No protocol convergence time after a failure'],
     references: ['M. Al-Fares, A. Loukissas and A. Vahdat, "A scalable, commodity data center network architecture", ACM SIGCOMM', 'IEEE Std 802.3, Ethernet'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: the ECMP collision probability 1 − m!/((m−n)!·mⁿ) against exact integer counting for 70 (flows, uplinks) pairs, and against a seeded simulation of the hashing (99.9 % exact interval, 3 cases)', 'tests/engine/simulator-reference.test.js: servers, oversubscription, offered load, utilisation, cable and module counts, border load and the two- and three-tier switch limits for 11 designs, in exact fractions; the three-tier host count against k³/4', 'tests/engine/simulator-reference.test.js: bisection bandwidth against a networkx max flow between two halves of the leaves (even leaf counts: 24 sweep points and the designs)', 'tests/engine/simulator-reference.test.js: the optic chosen is the shortest-reach module that still covers the distance'], note: CODE_ONLY + ' Not checked: the bisection bandwidth for an odd number of leaves (the lab’s n/2 counts one leaf’s servers as split between the halves; the whole-leaf max flow is half a leaf lower), the optic reach table against IEEE 802.3, and the uniform-traffic and ideal-hashing assumptions.' },
   }),
   E({
     id: 'lab-tv', name: 'TV Broadcasting System (module 9)', version: '1.0.0', cls: 'empirical', module: 'src/labs/network-models.js',
@@ -251,7 +252,7 @@ export const MODELS_SIMULATORS = [
     validity: 'The settings and signal types the screen offers.', numerics: 'Closed forms drawn point by point.', approximations: ['Idealised Gaussian filter and detector'],
     limitations: ['Not a model of any particular instrument', 'No phase noise, no spurious responses other than the stated third-order intercept'],
     references: ['Keysight (formerly Agilent), Spectrum Analysis Basics, Application Note 150'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: 1.0645 as the noise bandwidth of a Gaussian filter divided by its 3 dB bandwidth, √(π / (4 ln 2)) = 1.06447, by numerical integration', 'tests/engine/simulator-reference.test.js: 2.51 dB as the log-detector bias of noise, −γ·10/ln 10 = −2.507 dB, by numerical integration', 'tests/engine/simulator-reference.test.js: the displayed average noise level against k·T0 + 10·log₁₀(1.06447·RBW) + NF + attenuation − 2.507 dB over 48 settings (within 0.03 dB, the sum of the three roundings), and its scaling with RBW, attenuation and preamplifier', 'tests/engine/simulator-reference.test.js: second-harmonic and third-order intermodulation levels (2P − SHI and 2P₁ + P₂ − 2·TOI) against an FFT of a quadratic and a cubic nonlinearity, in the analyzer and in the amplifier scenario', 'tests/engine/simulator-reference.test.js: the scaling of the minimum sweep time with RBW, VBW and span'], note: CODE_ONLY + ' Not checked: the sweep-time constant k = 2.5 (only the scaling), the noise figures of 24 dB and 8 dB, the intercept points and the maximum mixer level, the phase-noise model, the detectors and the peak-finding thresholds, the automatic RBW and attenuation rules, and the signal scenarios. The intermodulation laws are checked against a polynomial nonlinearity, not against a measured analyzer.' },
   }),
 
   // ---- Specialty Fields (module 10) ----
@@ -301,7 +302,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Indoor planning at 2.4 and 5 GHz and the LoRa sub-GHz bands.', numerics: 'Closed forms.', approximations: ['A single exponent and a fixed wall loss'],
     limitations: ['No interference, contention or retransmission', 'Sensitivity tables are typical values, not a particular device\u2019s'],
     references: ['T. S. Rappaport, Wireless Communications: Principles and Practice (Prentice Hall)', 'IEEE Std 802.11, Wireless LAN Medium Access Control and Physical Layer specifications', 'Semtech, LoRa Modulation Basics, application note'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: path loss with exponent 2 and no walls against free space 20·log₁₀(4π d f / c) for 25 frequency and distance pairs (0.003 dB), the loss per decade, wall loss and RSSI, and the range against a forward round trip', 'tests/engine/simulator-reference.test.js: LoRa symbol time, payload symbols, low-data-rate optimisation, time on air and bit rate for 108 combinations in exact fractions; the SF7, 125 kHz, 20-byte packet at 56.576 ms and 5.47 kbit/s (widely quoted values, recalled)', 'tests/engine/simulator-reference.test.js: LoRa sensitivity against k·T0 + noise figure + required SNR (0.03 dB); the SNR column falls 2.5 dB per spreading factor from −7.5 dB (recalled data-sheet values, not checked against the document here)', 'tests/engine/simulator-reference.test.js: duty-cycle gap, packets per day, average current and battery life for five sensors, in exact fractions'], note: CODE_ONLY + ' Not checked: the Wi-Fi, Bluetooth and Zigbee sensitivity and rate tables (typical data-sheet values), the path-loss exponents and wall losses, the fixed fade margin, LoRa other than explicit header, CRC on and coding rate 4/5, and the battery model (no self-discharge and no sensor load).' },
   }),
   E({
     id: 'spec-mimo', name: 'Array and MIMO Lab (module 10)', version: '1.0.0', cls: 'statistical', module: 'src/specialty/models.js',
@@ -326,7 +327,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Small illustrative topologies.', numerics: 'Dijkstra\u2019s algorithm on an adjacency matrix.', approximations: ['No multi-area summarisation'],
     limitations: ['No hello timers, convergence time or LSA flooding', 'No areas, virtual links or route redistribution'],
     references: ['J. Moy, OSPF Version 2, IETF RFC 2328', 'J. F. Kurose and K. W. Ross, Computer Networking: A Top-Down Approach (Pearson)'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: total cost and the full set of equal-cost paths between every router pair against networkx Dijkstra and all_shortest_paths, for 4 reference bandwidths × 22 failure sets (more than 3,000 reachable pairs, and partitions)', 'tests/engine/simulator-reference.test.js: the best bottleneck bandwidth between two routers against a brute-force search of every loop-free path (networkx all_simple_paths), for 22 failure sets', 'tests/engine/simulator-reference.test.js: interface cost = max(1, ⌊reference bandwidth ÷ link bandwidth⌋) for 36 combinations'], note: CODE_ONLY + ' Not checked: the teaching topology and the link speeds are the lab’s own (the reference script copies them), the cost rule against vendor behaviour, OSPF areas, LSAs, timers and convergence, and the equal-sharing statement for traffic over equal-cost paths.' },
   }),
   E({
     id: 'spec-opt', name: 'PON and DWDM Planner (module 10)', version: '1.0.0', cls: 'simplified', module: 'src/specialty/models.js, src/labs/lab-models.js',
@@ -386,7 +387,7 @@ export const MODELS_SIMULATORS = [
     validity: 'Keys with no weakness other than their length.', numerics: 'Exact modular arithmetic on small integers; large exponents are carried as logarithms.', approximations: ['Human-chosen passwords are far less random than the entropy formula assumes'],
     limitations: ['RSA and elliptic-curve keys are not attacked by brute force: factoring and discrete-logarithm attacks are faster, and the lab says so', 'The toy exchange is breakable instantly and demonstrates the mechanism only'],
     references: ['NIST Special Publication 800-57, Recommendation for Key Management', 'W. Diffie and M. E. Hellman, "New directions in cryptography", IEEE Transactions on Information Theory'],
-    validation: { independent: false, tests: [RENDER, LOADS, PANEL], note: NONE },
+    validation: { independent: true, tests: ['tests/engine/simulator-reference.test.js: primality for every n up to 5000 against a sieve and for 20 larger probes against sympy; modular exponentiation for 200 seeded triples against Python pow', 'tests/engine/simulator-reference.test.js: public values, shared keys, generator order and the eavesdropper’s search steps for 17 parameter sets against sympy n_order and discrete_log, including composite moduli and poor generators', 'tests/engine/simulator-reference.test.js: expected brute-force time 2^(bits−1) ÷ rate in exact arithmetic, password entropy length·log₂(alphabet), and doubling per key bit'], note: CODE_ONLY + ' Not checked: the key-strength table (DES 56, Triple DES 112, AES 128/192/256, RSA-2048 about 112, P-256 about 128 bits) and the NIST SP 800-57 strength rows against the standards; the model of an average search of half the key space at a constant rate; passwords as uniformly random. The Diffie–Hellman arithmetic is exact only because the toy moduli (up to 999983) keep products below 2⁵³.' },
   }),
 ];
 
