@@ -1,5 +1,5 @@
 {
- "engineVersion": "1.3.1",
+ "engineVersion": "1.3.2",
  "referenceProvenance": {
   "generated_by": "validation/scripts/generate_reference_cases.py",
   "generated_utc": "2026-12-23T20:22:28Z",
@@ -10,8 +10,8 @@
   "scikit-rf": "2.3.0",
   "note": "Values are produced by the libraries above, not typed in. The JavaScript engine is never imported."
  },
- "ranAt": "2026-12-24T01:24:06.950Z",
- "ms": 278,
+ "ranAt": "2026-12-24T05:35:47.913Z",
+ "ms": 182,
  "random": "the statistical cases use fixed seeds (named in each case), so a run gives the same numbers every time; every other case is deterministic",
  "total": 54,
  "passed": 54,
