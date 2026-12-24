@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -136,7 +136,7 @@ Run on the final source of branch `upgrade/p1-4-model-panels`, 2026-12-23.
 
 **Not established.**
 * The text of the 20 simulator entries is a condensation of what each simulator already printed on its screen plus the equations read from its code. It was not reviewed by an instructor, and the references are author and title only, not checked against the books.
-* Nine simulators have no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`), and six are checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`). Their panels say so; a panel is a description, not a validation.
+* Nine simulators had no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`; closed in P1-4b, section 10), and six are checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`). Their panels say so; a panel is a description, not a validation.
 * The Derivation Trainer (module 18) and the 95 calculators have no panel (neither is a simulator with inputs and outputs of its own).
 * No screen-reader test of the panels; Chromium only.
 
@@ -173,3 +173,38 @@ Run on the final source of branch `upgrade/p1-5-statistical-engine`, 2026-12-23.
 * A test of a random procedure can bound the chance of missing a fault, not exclude it; the fixed seeds make each run reproducible, which is not the same as having sampled many seeds in the in-app suite (the unit suite does that for the generators).
 * The internal-consistency cases would not catch a mistake that both routes share.
 * The generator is a 32-bit mulberry32: fine for these experiments, not for anything that needs a long period or independence between streams started from nearby seeds beyond what the tests show.
+
+## 10. P1-4b: an independent check for each of the nine simulators that had none (engine 1.3.1)
+
+Run on the final source of branch `upgrade/p1-4b-independent-checks`, 2026-12-24.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 18 files, **277 tests passed** (212 before: 63 in `tests/engine/simulator-reference.test.js`, 2 in `tests/engine/registry-simulators.test.js`) |
+| `python3 validation/scripts/generate_simulator_reference.py` | writes `validation/reference_cases/simulator-reference.json` in about 2 s (numpy 2.5.5, scipy 1.18.1, mpmath 1.4.1, networkx 3.7, sympy 1.14.0) |
+| `node validation/scripts/run_engine_validation.mjs` | **54/54 cases, 626 values**, unchanged (no engine numerics changed) |
+| `npm run test:e2e` | **35 of 35** (the model-panel check now opens `lab-das` and `lab-fo`) |
+| `npm run test:data` | 7 of 7 |
+| `npm run test:equiv` | passed with no new mask or tolerance: 20 routes × 25 steps identical to v34 (9 masked changes and 2 tolerant routes as before; 2 fewer uncaught errors than v34 from the AudioContext fix); the new panel text is `data-added` |
+| 23 injected faults, one at a time, new tests only | **23 of 23 caught**; the model files were restored with `git checkout` and `git status` showed only the new files |
+
+**What is established.** For each of the nine, the values come from software or arithmetic the app does not use; the kind of evidence is named per test.
+* **lab-das:** the 1 m free-space term agrees with 20·log₁₀(4π f / c) to 0.003 dB (the rounding of 27.55); splitter loss is an ideal power split plus 0.5 dB, with the power balance over 1:2 to 1:64; branch powers for passive, balanced passive, hybrid and active designs match a second route (linear milliwatts) to 1e-9 dB; the coverage grid (percentage covered, mean, minimum, maximum, hole cells) matches an exact-integer wall-crossing implementation at 1 m and 2 m resolution for four designs, and the "wall test counts touching rays" fault is caught, so the grids do contain touching rays.
+* **lab-dt:** the macro-urban path loss, the 35 m minimum, noise per resource element against k·T0 (the model's −174 is 0.025 dB below), throughput at the six channel widths, the smoothstep hole, and SINR, RSRQ and RSSI from linear powers for six cell mixes; an unloaded cell without noise gives RSRQ = −3.01 dB.
+* **lab-tna:** all 90 latency combinations (every delay part) and 40 capacity sets in exact fractions; the NR slot against the numerology; 5 µs/km is within 3 % of a silica group index of 1.468 and the round trip is never below the fibre round trip over the kilometres the model uses.
+* **lab-bh:** routes, isolated sites, hop counts, link loads and carried traffic against networkx for 17 failures × protection on and off × two traffic levels (68 cases); no link carries more than its capacity after reduction; the ring capacity needed and its worst failure; Vigants–Barnett unavailability for five parameter sets with the ring directions found by networkx; ×10 per 10 dB, d³ and linear in f.
+* **lab-dc:** collision probabilities by exact integer counting (70 pairs) and by seeded simulation inside a 99.9 % exact interval (3 cases); 11 designs in exact fractions; the bisection bandwidth equals a networkx max flow for even leaf counts (24 sweep points and the designs); k³/4 hosts for three tiers; the optic chosen is the shortest that covers the distance.
+* **lab-sa:** 1.0645 is √(π / (4 ln 2)) = 1.06447 by integration; 2.51 dB is −γ·10/ln 10 = −2.507 dB by integration; the displayed noise level is within 0.03 dB (the sum of three roundings) of k·T0 + 10·log₁₀(1.06447·RBW) + NF + attenuation − 2.507 over 48 settings; second-harmonic and third-order products match an FFT of a quadratic and a cubic nonlinearity, in the analyzer and in the amplifier scenario.
+* **spec-wl:** equal to free-space loss at n = 2 to 0.003 dB over 25 cases; the range inverts the forward model; 108 LoRa packets (symbol time, payload symbols, low-data-rate flag, time on air, bit rate) in exact fractions; sensitivity within 0.03 dB of k·T0 + NF + required SNR; the duty-cycle gap, packets per day, average current and battery life for five sensors.
+* **spec-ip:** total cost and the complete set of equal-cost paths for 3,600 reachable router pairs (632 of them with more than one path; 96 more cut off by failures) over 4 reference bandwidths and 22 failure sets, against networkx; the widest path against a brute-force search of every loop-free path; the interface cost rule at 36 combinations.
+* **spec-sec:** primality of every n up to 5000 against a sieve and 20 larger probes against sympy; 200 modular powers against Python `pow`; 17 Diffie–Hellman exchanges (public values, keys, generator order, eavesdropper steps) against sympy `n_order` and `discrete_log`, including composite moduli and poor generators; search-time arithmetic in exact fractions; products stay below 2⁵³ for every modulus the page allows (up to 999983).
+
+**Found while writing it.**
+* **No error in any of the nine models was found.** The two failures on the first run were mine: Python's `round` sends 22.5 to 22 where the app's `Math.round` gives 23 (the DAS grid is 23 columns wide at 2 m for a 45 m floor), so the reference now rounds halves up as the app does; and I had guessed the number of latency cases.
+* **Bisection bandwidth for an odd number of leaves** is half a leaf above the whole-leaf max flow (7 leaves: 1 400 against 1 200 Gbit/s). The lab's figure is a server-level bisection, so this is a definition and not a coding error; it is recorded as unchecked.
+
+**Not established.**
+* **None of these is a comparison with measurements.** The references work from the equations and modelling choices the registry lists, which I also read in the code. A wrong choice shared by both (a cable-loss law, a spectral efficiency, the 0.75 and 5.55 of the drive-test throughput, a Vigants–Barnett factor) would pass. Each panel's "Not checked" line lists what is open.
+* Recalled, not looked up: the 128.1 + 37.6·log₁₀ R form of TR 36.942 at 2 GHz and 15 m, the LoRa SF7 packet at 56.576 ms and 5.47 kbit/s, and the −7.5 dB to −20 dB SNR column. NIST SP 800-57 strengths and the IEEE 802.3 optic reaches are not checked.
+* The drive-test run (handover with time-to-trigger, radio-link failure, report), the analyzer's detectors, phase noise and automatic rules, OSPF behaviour beyond equal-cost shortest paths, and the 4G and 5G comparison function have no independent check.
+* Odd leaf counts for the data-centre bisection (above).

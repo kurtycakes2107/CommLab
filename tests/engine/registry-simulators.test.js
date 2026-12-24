@@ -1,6 +1,9 @@
 // Every simulator screen of the app has a registry entry, and every simulator entry is shown somewhere. A new simulator added to the lab
 // catalogues without an entry fails here; an entry that names no screen fails here too.
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import '../../src/all.js';
 import { MODELS, byId, CLASSES } from '../../src/engine/registry.js';
 import { MODELS_SIMULATORS, SCREENS, simScreen } from '../../src/engine/registry-simulators.js';
@@ -34,8 +37,23 @@ describe('simulator registry: completeness', () => {
       const text = JSON.stringify(m.validation.tests);
       if (!m.validation.independent) expect(text, `${m.id}: lists only render/load tests unless it names the part it covers`).toMatch(/e2e|modules\.test|covers|only|bound/);
     }
-    // Entries that no test compares with an independent value use the shared sentence, so the gap is easy to find and to close.
+    // P1-4b gave the last nine simulators an independent check, so the "no test compares this model" sentence is gone. If a simulator is added
+    // without one, the entry has to either carry a check or say plainly that it has none.
     const none = MODELS_SIMULATORS.filter((m) => /No test compares this model/.test(m.validation.note)).map((m) => m.id).sort();
-    expect(none).toEqual(['lab-bh', 'lab-das', 'lab-dc', 'lab-dt', 'lab-sa', 'lab-tna', 'spec-ip', 'spec-sec', 'spec-wl']);
+    expect(none).toEqual([]);
+  });
+  it('the nine P1-4b entries point at the reference test, say it is not a comparison with measurements, and list what stays unchecked', () => {
+    for (const id of ['lab-das', 'lab-dt', 'lab-tna', 'lab-bh', 'lab-dc', 'lab-sa', 'spec-wl', 'spec-ip', 'spec-sec']) {
+      const m = byId(id); expect(m.validation.independent, id).toBe(true);
+      expect(m.validation.tests.length, id).toBeGreaterThanOrEqual(3);
+      for (const t of m.validation.tests) expect(t, id).toMatch(/^tests\/engine\/simulator-reference\.test\.js: /);
+      expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
+    }
+  });
+  it('every test file a validation entry names exists, so a rename cannot leave the registry pointing nowhere', () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    for (const m of [...MODELS, ...MODELS_SIMULATORS]) for (const t of m.validation?.tests || []) {
+      const f = /^(tests\/[A-Za-z0-9_./-]+?\.(?:js|mjs)):/.exec(t); if (f) expect(fs.existsSync(path.join(root, f[1])), `${m.id}: ${f[1]}`).toBe(true);
+    }
   });
 });

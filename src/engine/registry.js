@@ -12,8 +12,8 @@
 
 import { MODELS_SIMULATORS } from './registry-simulators.js';
 
-export const ENGINE_VERSION = '1.3.0';
-export const LAST_VERIFIED = '2026-12-23';
+export const ENGINE_VERSION = '1.3.1';
+export const LAST_VERIFIED = '2026-12-24';
 
 export const CLASSES = Object.freeze({
   analytical: 'Analytical',
