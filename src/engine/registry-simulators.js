@@ -396,7 +396,7 @@ export const SCREENS = Object.freeze({
   m2: ['bench-receiver'],
   m3: ['bench-scope', 'bench-spectrum', 'analog-am-fm-pcm', 'digital-ber'],
   m15: ['rf-reflection', 'smith-chart'],
-  'm17:ber': ['digital-ber'],
+  'm17:ber': ['digital-ber', 'statistics-monte-carlo'],
   'm17:nyq': ['digital-pulse-shaping'],
   'm17:line': ['digital-line-codes'],
   'm17:pcm': ['digital-pcm-tdm'],

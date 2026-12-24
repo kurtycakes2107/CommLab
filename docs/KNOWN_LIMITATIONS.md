@@ -22,8 +22,12 @@ Grouped by where they matter. Each is also stated where it applies, in the Model
 
 ## Verification
 
-* The in-app regression suite covers the engine and the Link Lab link budget, 38 cases. It does not cover the other simulators.
-* Not implemented: internal-consistency checks of the engine, statistical simulation tests (no Monte Carlo engine), instructor review sign-off (module 13 has none).
+* The in-app regression suite covers the engine and the Link Lab link budget, 54 cases. It does not cover the other simulators.
+* Not implemented: instructor review sign-off (module 13 has none).
+* The internal-consistency cases (I01 to I06) compare two routes inside the engine; a mistake that both routes share would pass them. The statistical cases (S01 to S05) judge seeded random experiments by a stated rule (a z-score within 4, or a number of missed intervals within the binomial limit); each passes or fails on fixed seeds, so a run is reproducible, but a test of a random procedure can only bound the chance of missing a fault.
+* The Monte Carlo engine simulates only antipodal signalling in Gaussian noise (BPSK, and QPSK per bit). No filtering, timing, phase noise, fading, coding or other constellations; the MIMO capacity estimate and the Rayleigh draws of the simulators are not run through it and carry no confidence interval.
+* The Wilson interval shown in the Digital Lab undercovers when few errors are expected (89 misses in 1 000 runs at 0.5 expected errors per run, against 13 for the exact interval). Both are shown; read the exact one when the error count is small.
+* The upper confidence limit for a few errors in more than about 10⁹ bits is accurate to about 1e-6 (1 − x in a double); everything else in the interval code is accurate to 1e-9 or better.
 * The Answer Checker's two routes were written by the same author; a formula wrong in both would pass.
 * The data-preservation tests use data written by 35.1.0 under a script plus synthetic fills, not a real person's history; sync with the server, other browsers and two tabs writing at once are not tested (`docs/DATA_MIGRATION.md`).
 * **Unreadable stored data is overwritten with no copy kept.** A damaged value in a progress store is replaced the next time that store is saved; the review schedule is replaced at start-up. Measured on 35.1.0 and on this build alike.

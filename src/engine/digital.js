@@ -19,6 +19,7 @@
 // A zero observed error count does NOT mean BER = 0: use berUpperBound for a one-sided upper confidence limit.
 
 import { requireFinite, requireNonNegative, requirePositive, EngineeringError } from './quantity.js';
+import { betaQuantile } from './special.js';
 
 const SQRT_PI = Math.sqrt(Math.PI);
 export function erfc(x) {
@@ -86,7 +87,7 @@ export function serQpsk(ebn0Db) { const q = berBpsk(ebn0Db); return 2 * q - q * 
 
 /**
  * One-sided upper confidence limit on the true error probability after observing `errors` errors in `bits` trials
- * (Clopper-Pearson, exact binomial). For 0 errors it is 1 - (1 - confidence)^(1/bits) ~ -ln(1 - confidence)/bits (3/bits at 95 %).
+ * (Clopper-Pearson, exact binomial): the confidence quantile of Beta(k + 1, n - k). For 0 errors it is 1 - (1 - confidence)^(1/bits) ~ -ln(1 - confidence)/bits (3/bits at 95 %).
  */
 export function berUpperBound(errors, bits, confidence = 0.95) {
   requireNonNegative(errors, 'error count'); requirePositive(bits, 'bit count');
@@ -94,17 +95,6 @@ export function berUpperBound(errors, bits, confidence = 0.95) {
   if (errors > bits) throw new EngineeringError('errors-exceed-bits', 'more errors than bits');
   if (!(confidence > 0 && confidence < 1)) throw new EngineeringError('invalid-confidence', 'confidence must be in (0, 1)');
   if (errors === bits) return 1;
-  if (errors === 0) return 1 - Math.pow(1 - confidence, 1 / bits);
-  // solve P(X <= errors | n, p) = 1 - confidence for p by bisection on the regularised incomplete beta, via the binomial CDF in log space
-  const target = 1 - confidence;
-  const cdf = (p) => { let s = 0; for (let k = 0; k <= errors; k++) s += Math.exp(lgam(bits + 1) - lgam(k + 1) - lgam(bits - k + 1) + k * Math.log(p) + (bits - k) * Math.log1p(-p)); return s; };
-  let lo = errors / bits, hi = 1 - 1e-15;
-  for (let i = 0; i < 200; i++) { const mid = 0.5 * (lo + hi); if (cdf(mid) > target) lo = mid; else hi = mid; }
-  return 0.5 * (lo + hi);
-}
-function lgam(x) {                                                               // Lanczos log-gamma, ~1e-15 relative for x >= 1
-  const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-  x -= 1; let a = c[0]; const t = x + g + 0.5;
-  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
-  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  if (errors === 0) return -Math.expm1(Math.log1p(-confidence) / bits);          // 1 - (1 - confidence)^(1/n), without the rounding of 1 - (almost 1)
+  return betaQuantile(confidence, errors + 1, bits - errors);                    // Beta(k + 1, n - k) quantile = Clopper-Pearson upper limit (special.js)
 }

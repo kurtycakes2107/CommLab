@@ -13,8 +13,12 @@
 //   property     relations that must hold for every input of a family (monotonicity, round trips)
 //   boundary     limits and invalid input (open, short, matched, refusals)
 //   regression   production code paths (the Bench's link budget) against an independent reference, so a future edit that changes the numbers shows up
+//   internal     two routes through the engine that must give the same number (an identity, a round trip, a power balance). A mistake that
+//                both routes share would not show, so these catch edits that break one route, not errors in the underlying physics
+//   statistical  seeded random experiments judged by a stated statistical rule: a z-score within 4, or the number of confidence intervals that
+//                miss the true value within the binomial limit. Every seed is fixed and listed in the case, so a run gives the same numbers every time
 //   (R01-R16 are tagged analytical: hand-derived expected values; together with R17 they are the 17 required engineering regression tests)
-// Not implemented yet: internal-consistency, statistical-simulation (no Monte Carlo engine yet), instructor review (Content Review, module 13).
+// Not implemented yet: instructor review (Content Review, module 13).
 
 import { REFERENCE as R } from './reference-data.js';
 import { ENGINE_VERSION } from './registry.js';
@@ -24,7 +28,9 @@ import { capacity, widebandLimit, SHANNON_LIMIT_EBN0 } from './capacity.js';
 import { amPower, carsonBandwidth, superhet, pcmBitRate } from './analog.js';
 import { gammaFromZ, zFromGamma, mismatch, lineInput, quarterWave, cx, cabs } from './rf.js';
 import { nfToFactor, wattsToDbm, dbmToWatts, wattsToDbw, dbwToWatts, convert, DimensionError, EngineeringError } from './quantity.js';
-import { erfc, qfunc, berBpsk, serQpsk, berUpperBound } from './digital.js';
+import { erfc, qfunc, qinv, berBpsk, serQpsk, berUpperBound, berAwgn } from './digital.js';
+import { lgam } from './special.js';
+import { makeRng, gaussian, simulateBpskBer, clopperPearson, wilsonInterval, studentTQuantile, meanInterval, betaIncReg } from './statistics.js';
 import { amplitudeSpectrum, peakBin } from './dsp.js';
 
 export { C as makeCase };
@@ -34,8 +40,8 @@ export const CATEGORIES = [
   { id: 'property', label: 'Property-based testing', implemented: true },
   { id: 'boundary', label: 'Boundary-value testing', implemented: true },
   { id: 'regression', label: 'Regression testing', implemented: true },
-  { id: 'internal', label: 'Internal consistency', implemented: false, why: 'The Answer Checker (above) is the second-route check of the calculators; the engine has none of its own yet.' },
-  { id: 'statistical', label: 'Statistical simulation testing', implemented: false, why: 'There is no Monte Carlo engine yet (planned with the end-to-end communications simulator).' },
+  { id: 'internal', label: 'Internal consistency', implemented: true },
+  { id: 'statistical', label: 'Statistical simulation testing', implemented: true },
   { id: 'review', label: 'Instructor content review', implemented: false, why: 'Module 13, Content Review, holds the register; it has no reviewer sign-off yet.' },
 ];
 
@@ -118,7 +124,7 @@ cases.push(
     const { fs, N, k0, A, phase, dc, window } = R.tone, x = new Float64Array(N), out = [];
     for (let n = 0; n < N; n++) x[n] = A * Math.sin((2 * Math.PI * k0 * n) / N + phase) + dc;
     for (const w of Object.keys(window)) { const sp = amplitudeSpectrum(x, fs, w, { beta: 8.6 }); for (const [k, v] of Object.entries(window[w].bins)) out.push([sp.amp[+k], v, `${w} bin ${k}`]); } return out; }),
-  C('X11', 'external', 'digital-ber', 'Upper 95 % confidence bound on BER at 7 (errors, bits) pairs, incl. 0 errors', SCIPY + ' (beta.ppf; closed form for 0 errors)', { rel: 2e-4 }, () => R.ber_upper_bound.map((r) => [berUpperBound(r.errors, r.bits, r.confidence), r.bound, `${r.errors}/${r.bits}`])),
+  C('X11', 'external', 'digital-ber', 'Upper 95 % confidence bound on BER at 7 (errors, bits) pairs, incl. 0 errors', SCIPY + ' (beta.ppf; closed form for 0 errors)', { rel: 1e-7 }, () => R.ber_upper_bound.map((r) => [berUpperBound(r.errors, r.bits, r.confidence), r.bound, `${r.errors}/${r.bits}`])),
   C('X12', 'external', 'superhet', '7 frequency plans solved as roots of |f − f_LO| = f_IF, incl. low-side LO and image that do not exist', 'root-finding reference (validation/scripts/generate_reference_cases.py)', { abs: 1e-9 }, () => R.superhet.flatMap((r) => {
     if (r.flo === null) { let thrown = 0; try { superhet({ fRF: r.frf, fIF: r.fif, injection: r.inj }); } catch (e) { thrown = e instanceof EngineeringError ? 1 : 0; } return [[thrown, 1, `${r.frf}/${r.fif} ${r.inj}: refused`]]; }
     const s = superhet({ fRF: r.frf, fIF: r.fif, injection: r.inj }); return [[s.fLO, r.flo, `${r.frf} LO`], [s.fImage, r.image, `${r.frf} image`], [s.imageExists ? 1 : 0, r.image_positive ? 1 : 0, `${r.frf} image exists`]]; })),
@@ -135,6 +141,74 @@ cases.push(
   C('P01', 'property', 'rf-reflection', 'Γ ↔ Z round trip at 4 impedances; |Γ| never exceeds 1 for passive loads', 'identity', { rel: 1e-12, abs: 1e-12 }, () => [cx(25, -40), cx(100, 50), cx(50, 0), cx(1, 200)].flatMap((z) => { const g = gammaFromZ(z, 50), back = zFromGamma(g, 50); return [[back.re, z.re, 'Re'], [back.im, z.im, 'Im'], [cabs(g) <= 1 ? 1 : 0, 1, '|Gamma| <= 1']]; })),
 );
 
+// ---- external references for the statistics module (P1-5) -----------------------------------------------------------------------
+const MPB = 'mpmath, 50 digits (validation/scripts/generate_reference_cases.py)';
+cases.push(
+  C('X13', 'external', 'statistics-monte-carlo', 'Clopper–Pearson two-sided interval at 14 (errors, bits, confidence) points, incl. 0 and all errors and n up to 10⁷', SCIPY + ' (beta.ppf)', { rel: 1e-9 }, () => R.binom_interval.flatMap((r) => {
+    const c = clopperPearson(r.errors, r.bits, r.confidence), t = `${r.errors}/${r.bits} @${r.confidence}`; return [[c.lower, r.lower, t + ' lower'], [c.upper, r.upper, t + ' upper']]; })),
+  C('X14', 'external', 'statistics-monte-carlo', 'Wilson score interval at the same 14 points', MPB + '; z from the inverse error function', { abs: 1e-12, rel: 1e-9 }, () => R.wilson_interval.flatMap((r) => {
+    const c = wilsonInterval(r.errors, r.bits, r.confidence), t = `${r.errors}/${r.bits} @${r.confidence}`; return [[c.lower, r.lower, t + ' lower'], [c.upper, r.upper, t + ' upper']]; })),
+  C('X15', 'external', 'statistics-monte-carlo', 'Student t quantile at 26 (degrees of freedom, probability) points, 1 to 999 degrees, one lower-tail point and one non-integer', SCIPY + ' (t.ppf)', { rel: 1e-10 }, () => R.student_t.map((r) => [studentTQuantile(r.p, r.dof), r.t, `dof ${r.dof} p ${r.p}`])),
+  C('X16', 'external', 'statistics-monte-carlo', 'Regularised incomplete beta function at 10 points, parameters from 0.5 to 95 000', MPB + ' where a + b ≤ 500, otherwise scipy.special.betainc', { rel: 1e-9 }, () => R.beta_inc.map((r) => [betaIncReg(r.x, r.a, r.b), r.value, `I_${r.x}(${r.a}, ${r.b}) [${r.source}]`])),
+);
+// ---- seeded statistical experiments ---------------------------------------------------------------------------------------------
+// Each value compared is a z-score against 0 with tolerance 4 (a correct generator or formula gives |z| > 4 in about 6 runs in 100 000), or the number of
+// confidence intervals that missed above the nominal count, against the 99.9 % binomial limit taken from scipy. maxAbsErr in the report is the largest |z| (or excess).
+const zScore = (observed, expected, sd) => (observed - expected) / sd;
+const NSTAT = 400000, SEEDS = { uniform: 101, gauss: 202, ber: [303, 304, 305], coverageBer: 40000, coverageT: 50000 };
+const MISS_LIMIT = R.binomial_quantile.find((q) => q.n === 1000 && q.p === 0.05).k, NOMINAL_MISSES = 50;
+cases.push(
+  C('S01', 'statistical', 'statistics-monte-carlo', `Uniform generator, seed ${SEEDS.uniform}, ${NSTAT.toLocaleString('en-US')} values: mean 1/2, variance 1/12, lag-1 correlation 0 (z-scores, limit 4)`, 'sampling distribution of the mean (σ²/N), the variance (fourth central moment 1/80) and the correlation coefficient (1/√N)', { abs: 4 }, () => {
+    const R1 = makeRng(SEEDS.uniform), x = new Float64Array(NSTAT); let s = 0;
+    for (let i = 0; i < NSTAT; i++) { x[i] = R1(); s += x[i]; }
+    const m = s / NSTAT; let v = 0, c = 0; for (let i = 0; i < NSTAT; i++) { v += (x[i] - m) * (x[i] - m); if (i) c += (x[i] - m) * (x[i - 1] - m); }
+    v /= NSTAT - 1;
+    return [[zScore(m, 0.5, Math.sqrt(1 / 12 / NSTAT)), 0, 'mean'], [zScore(v, 1 / 12, Math.sqrt((1 / 80 - 1 / 144) / NSTAT)), 0, 'variance'], [zScore(c / NSTAT / v, 0, 1 / Math.sqrt(NSTAT)), 0, 'lag-1 correlation']]; }),
+  C('S02', 'statistical', 'statistics-monte-carlo', `Gaussian generator, seed ${SEEDS.gauss}, ${NSTAT.toLocaleString('en-US')} values: mean 0, variance 1, and the fraction above 0.5, 1, 2, 3 against Q(x) (z-scores, limit 4)`, 'sampling distributions; Q(x) from the engine, itself checked against mpmath (X02)', { abs: 4 }, () => {
+    const R2 = makeRng(SEEDS.gauss), xs = [0.5, 1, 2, 3], above = [0, 0, 0, 0]; let s = 0, ss = 0;
+    for (let i = 0; i < NSTAT; i++) { const g = gaussian(R2); s += g; ss += g * g; xs.forEach((x, j) => { if (g > x) above[j]++; }); }
+    const m = s / NSTAT, v = (ss - NSTAT * m * m) / (NSTAT - 1);
+    return [[zScore(m, 0, 1 / Math.sqrt(NSTAT)), 0, 'mean'], [zScore(v, 1, Math.sqrt(2 / NSTAT)), 0, 'variance'],
+      ...xs.map((x, j) => { const q = qfunc(x); return [zScore(above[j], NSTAT * q, Math.sqrt(NSTAT * q * (1 - q))), 0, `count above ${x}`]; })]; }),
+  C('S03', 'statistical', 'statistics-monte-carlo', `Simulated BPSK error counts against Q(√(2Eb/N0)): 5 000 bits at 0 dB, 40 000 at 4 dB, 1 000 000 at 8 dB, seeds ${SEEDS.ber.join(', ')} (z-scores, limit 4)`, 'binomial sampling distribution of the error count: mean np, variance np(1 − p), p from the engine', { abs: 4 }, () => [[0, 5000], [4, 40000], [8, 1e6]].map(([db, bits], i) => {
+    const r = simulateBpskBer({ gamma: Math.pow(10, db / 10), bits, seed: SEEDS.ber[i] }), p = berAwgn('bpsk', Math.pow(10, db / 10)); return [zScore(r.errors, bits * p, Math.sqrt(bits * p * (1 - p))), 0, `${db} dB: ${r.errors} errors, ${(bits * p).toFixed(0)} expected`]; })),
+  C('S04', 'statistical', 'statistics-monte-carlo', `Clopper–Pearson coverage: 1 000 independent runs of 200 bits at 3 dB (seeds ${SEEDS.coverageBer} to ${SEEDS.coverageBer + 999}); no more than ${MISS_LIMIT} of the 95 % intervals may miss the formula value`, `binomial limit: more than ${MISS_LIMIT} misses in 1 000 has probability below 0.001 if the true miss rate is at most 5 % (scipy binom.ppf); the formula value is the true value in this simulation`, { abs: MISS_LIMIT - NOMINAL_MISSES }, () => {
+    let misses = 0; for (let i = 0; i < 1000; i++) if (!simulateBpskBer({ gamma: Math.pow(10, 0.3), bits: 200, seed: SEEDS.coverageBer + i }).theoryInsideExact) misses++;
+    return [[Math.max(0, misses - NOMINAL_MISSES), 0, `${misses} misses in 1 000 (nominal ${NOMINAL_MISSES}); excess over nominal`]]; }),
+  C('S05', 'statistical', 'statistics-monte-carlo', `Student t coverage: 1 000 samples of 8 normal values (mean 10, σ 3; seeds ${SEEDS.coverageT} to ${SEEDS.coverageT + 999}); no more than ${MISS_LIMIT} of the 95 % intervals may miss the mean`, 'same binomial limit as S04; t quantile from the engine, itself checked against scipy (X15)', { abs: MISS_LIMIT - NOMINAL_MISSES }, () => {
+    let misses = 0; for (let i = 0; i < 1000; i++) { const r = makeRng(SEEDS.coverageT + i), v = Array.from({ length: 8 }, () => 10 + 3 * gaussian(r)), ci = meanInterval(v); if (10 < ci.lower || 10 > ci.upper) misses++; }
+    return [[Math.max(0, misses - NOMINAL_MISSES), 0, `${misses} misses in 1 000 (nominal ${NOMINAL_MISSES}); excess over nominal`]]; }),
+  C('P02', 'property', 'statistics-monte-carlo', 'A seed fixes the run: the same seed gives the same sequence and the same simulation, a different seed gives a different one, seed 0 equals seed 1', 'definition of a seeded generator', { abs: 0 }, () => {
+    const a = simulateBpskBer({ gamma: 2, bits: 20000, seed: 17 }), b = simulateBpskBer({ gamma: 2, bits: 20000, seed: 17 }), c = simulateBpskBer({ gamma: 2, bits: 20000, seed: 18 });
+    const first = (seed) => Array.from({ length: 8 }, ((r) => () => r())(makeRng(seed))), same = (x, y) => (x.every((v, i) => v === y[i]) ? 1 : 0);
+    return [[a.errors === b.errors && a.exact.lower === b.exact.lower && a.exact.upper === b.exact.upper ? 1 : 0, 1, 'same seed, same result'], [same(first(17), first(17)), 1, 'same seed, same sequence'], [same(first(17), first(18)), 0, 'different seeds, different sequences'],
+      [c.errors !== a.errors || c.bits !== 0 ? 1 : 0, 1, 'a second seed runs'], [same(first(0), first(1)), 1, 'seed 0 is seed 1'], [a.seed, 17, 'the seed used is reported']]; }),
+);
+// ---- internal consistency: two routes inside the engine ----------------------------------------------------------------------------
+const GAMMAS = [0.1, 0.5, 1, 2, 5, 10, 20];
+cases.push(
+  C('I01', 'internal', 'digital-ber', 'The same bit error probability by different routes at 7 values of Eb/N0: berAwgn BPSK = QPSK = Q(√(2γ)) = ½erfc(√γ); coherent FSK at 2γ = BPSK at γ; non-coherent FSK at 2γ = DPSK at γ; QPSK symbol error = 1 − (1 − p)²; Q⁻¹(Q(x)) = x', 'identities between the engine functions; a shared mistake would not show', { rel: 1e-11 }, () => GAMMAS.flatMap((g) => {
+    const p = berAwgn('bpsk', g), t = 'γ=' + g;
+    return [[berAwgn('qpsk', g), p, t + ' QPSK=BPSK'], [qfunc(Math.sqrt(2 * g)), p, t + ' Q route'], [0.5 * erfc(Math.sqrt(g)), p, t + ' erfc route'], [berAwgn('bfsk-coherent', 2 * g), p, t + ' FSK 3 dB'],
+      [berAwgn('bfsk-noncoherent', 2 * g), berAwgn('dpsk', g), t + ' non-coherent'], [serQpsk(10 * Math.log10(g)), -Math.expm1(2 * Math.log1p(-p)), t + ' SER = 1 − (1 − p)² (expm1 form, exact at small p)'], [qinv(qfunc(Math.sqrt(2 * g))), Math.sqrt(2 * g), t + ' Q⁻¹']]; })),
+  C('I02', 'internal', 'statistics-monte-carlo', 'Exact interval limits satisfy their defining equations by direct summation of the binomial distribution (a different algorithm from the incomplete beta function): at the upper limit P(X ≤ k) = 0.025, at the lower limit P(X ≥ k) = 0.025; and the lower end for k errors in n is 1 − the upper end for n − k', 'definition of the Clopper–Pearson limits; the sum uses the Lanczos log-gamma, whose absolute error is about 1e-9 at n = 10^5 (2 × 10⁻¹⁶ of ln Γ(n) ≈ 10⁶), hence the tolerance', { rel: 5e-8 }, () => {
+    const cdf = (k, n, p) => { let t = 0; for (let j = 0; j <= k; j++) t += Math.exp(lgam(n + 1) - lgam(j + 1) - lgam(n - j + 1) + j * Math.log(p) + (n - j) * Math.log1p(-p)); return t; };
+    return [[0, 1e5], [1, 1e5], [10, 1e5], [100, 1e4], [1000, 1e5], [3, 50], [5, 100], [30, 60], [99, 100]].flatMap(([k, n]) => {
+      const c = clopperPearson(k, n, 0.95), out = [[cdf(k, n, c.upper), 0.025, `P(X ≤ ${k}) at the upper limit, n ${n}`]];
+      if (k > 0) out.push([1 - cdf(k - 1, n, c.lower), 0.025, `P(X ≥ ${k}) at the lower limit, n ${n}`], [c.lower, 1 - clopperPearson(n - k, n, 0.95).upper, `symmetry ${k}/${n}`]);
+      return out; }); }),
+  C('I03', 'internal', 'capacity', 'Shannon capacity by two routes: at spectral efficiency η the required Eb/N0 is (2^η − 1)/η, and capacity(B, η·Eb/N0) must then return η·B', 'closed form of the inverse of C = B log₂(1 + S/N)', { rel: 1e-12 }, () => [0.25, 0.5, 1, 2, 4, 8].map((eta) => [capacity(1e6, eta * ((Math.pow(2, eta) - 1) / eta)), eta * 1e6, 'η=' + eta])),
+  C('I04', 'internal', 'capacity', 'As the spectral efficiency η → 0 the required Eb/N0, (2^η − 1)/η by expm1, approaches the engine\'s Shannon limit ln 2 (−1.59 dB); at η = 10⁻⁹ the two differ by η ln 2 / 2 = 3.5 × 10⁻¹⁰', 'series of (2^η − 1)/η = ln 2 (1 + η ln 2 / 2 + …)', { rel: 1e-9 }, () => [[Math.expm1(1e-9 * Math.LN2) / 1e-9, SHANNON_LIMIT_EBN0, 'η = 1e-9']]),
+  C('I05', 'internal', 'rf-reflection', 'Reflection of 6 loads: |Γ| from Z equals (VSWR − 1)/(VSWR + 1); reflected plus delivered power is 1 (10^(−RL/10) + 10^(−ML/10)); a lossless line keeps |Γ| at 3 lengths; Z_in repeats every half wavelength', 'energy conservation and the definition of VSWR', { abs: 1e-12 }, () => [cx(25, -40), cx(100, 50), cx(30, 0), cx(1, 200), cx(200, -100), cx(75, 10)].flatMap((z) => {
+    const G = gammaFromZ(z, 50), m = mismatch(G), t = `${z.re}+j${z.im}`, out = [[(m.vswr - 1) / (m.vswr + 1), m.mag, t + ' |Γ| from VSWR'], [Math.pow(10, -m.returnLossDb / 10) + Math.pow(10, -m.mismatchLossDb / 10), 1, t + ' power balance']];
+    for (const d of [0.1, 0.37, 0.5]) out.push([cabs(lineInput(z, 50, d).gammaIn), cabs(G), `${t} |Γ| at ${d}λ`]);
+    const a = lineInput(z, 50, 0.13).Zin, b = lineInput(z, 50, 0.63).Zin; out.push([a.re, b.re, t + ' Re repeat'], [a.im, b.im, t + ' Im repeat']); return out; })),
+  C('I06', 'internal', 'noise-cascade', 'Receiver noise by two routes: the cascade source noise equals kTB from thermalNoiseDbm; at 290 K SNR_out = SNR_in − NF; a passive stage at 290 K has NF equal to its loss, and two in a row add their losses', 'definitions of noise figure and available noise power', { abs: 1e-9 }, () => {
+    const out = [], rx = [[{ kind: 'active', gainDb: 20, nfDb: 3 }, { kind: 'active', gainDb: 10, nfDb: 6 }], [{ kind: 'passive', lossDb: 2, tPhysK: 290 }, { kind: 'active', gainDb: 25, nfDb: 1.2 }]];
+    rx.forEach((st, i) => { const r = cascade(st, { Tsource: 290, B: 1e4, Psig: 1e-12 }); out.push([10 * Math.log10(r.Nin / 1e-3), thermalNoiseDbm(290, 1e4), `rx${i} kTB`], [r.snrInDb - r.snrOutDb, r.nfDb, `rx${i} SNR drop = NF`]); });
+    out.push([cascade([{ kind: 'passive', lossDb: 3, tPhysK: 290 }], { Tsource: 290, B: 1e4 }).nfDb, 3, 'passive 3 dB at 290 K'], [cascade([{ kind: 'passive', lossDb: 3, tPhysK: 290 }, { kind: 'passive', lossDb: 2, tPhysK: 290 }], { Tsource: 290, B: 1e4 }).nfDb, 5, 'two passives add']); return out; }),
+);
+
 export function runSelfTests(extraCases = [], now = () => Date.now()) {
   const started = now();
   const results = cases.concat(extraCases).map((c) => {
@@ -147,7 +221,7 @@ export function runSelfTests(extraCases = [], now = () => Date.now()) {
   const count = (s) => results.filter((r) => r.status === s).length;
   return {
     engineVersion: ENGINE_VERSION, referenceProvenance: R.provenance, ranAt: new Date(started).toISOString(), ms: now() - started,
-    random: 'none: every case is deterministic, no random seed is used',
+    random: 'the statistical cases use fixed seeds (named in each case), so a run gives the same numbers every time; every other case is deterministic',
     total: results.length, passed: count('pass'), failed: count('fail'), skipped: count('skipped'), points: results.reduce((s, r) => s + r.points, 0),
     maxAbsErr: Math.max(0, ...results.map((r) => r.maxAbsErr || 0)), maxRelErr: Math.max(0, ...results.map((r) => r.maxRelErr || 0)), maxLogErr: Math.max(0, ...results.map((r) => r.maxLogErr || 0)),
     categories: CATEGORIES.map((c) => { const rs = results.filter((r) => r.category === c.id); return { ...c, cases: rs.length, points: rs.reduce((a, r) => a + r.points, 0), maxAbsErr: Math.max(0, ...rs.map((r) => r.maxAbsErr || 0)), maxRelErr: Math.max(0, ...rs.map((r) => r.maxRelErr || 0)) }; }), results,

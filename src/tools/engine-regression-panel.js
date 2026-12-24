@@ -37,7 +37,7 @@ export function EnginePanel() {
   return React.createElement('div', { 'data-added': 'engine-regression' }, React.createElement(Box, { title: 'Engine regression suite (independent references)' },
     React.createElement('p', { className: 'm-0 text-[13px] leading-relaxed max-w-3xl' },
       'Runs the calculation engine (src/engine) and the Link Lab link budget against values that were not produced by this code: hand derivations and numbers from mpmath, scipy, numpy and scikit-rf. ',
-      'It is deterministic (no random seed), runs here in the page, and changes nothing. A skipped case would be listed as skipped, never as passed. ',
+      'Every run gives the same numbers: the statistical cases use fixed random seeds, named in each case, and the rest use none. It runs here in the page and changes nothing. A skipped case would be listed as skipped, never as passed. ',
       'It covers the engine and the Link Lab only; the 95 calculators are covered by the Answer Checker above, and the other simulators are not yet covered (see docs/VALIDATION_MATRIX.md).'),
     React.createElement('div', { className: 'flex flex-wrap items-center gap-2 mt-3' },
       React.createElement('button', { className: 'btn', id: 'engine-run', onClick: run }, 'Run the engine regression suite'),
