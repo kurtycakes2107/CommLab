@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1, section 11 engine 1.3.2)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -136,7 +136,7 @@ Run on the final source of branch `upgrade/p1-4-model-panels`, 2026-12-23.
 
 **Not established.**
 * The text of the 20 simulator entries is a condensation of what each simulator already printed on its screen plus the equations read from its code. It was not reviewed by an instructor, and the references are author and title only, not checked against the books.
-* Nine simulators had no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`; closed in P1-4b, section 10), and six are checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`). Their panels say so; a panel is a description, not a validation.
+* Nine simulators had no independent check (`lab-das`, `lab-dt`, `lab-tna`, `lab-bh`, `lab-dc`, `lab-sa`, `spec-wl`, `spec-ip`, `spec-sec`; closed in P1-4b, section 10), and six were checked in part (`lab-mw`, `lab-tv`, `lab-fo`, `spec-mimo`, `spec-opt`, `spec-vhf`; completed in P1-4c, section 11, together with `bench-block-diagram`). Their panels list what is still unchecked; a panel is a description, not a validation.
 * The Derivation Trainer (module 18) and the 95 calculators have no panel (neither is a simulator with inputs and outputs of its own).
 * No screen-reader test of the panels; Chromium only.
 
@@ -208,3 +208,42 @@ Run on the final source of branch `upgrade/p1-4b-independent-checks`, 2026-12-24
 * Recalled, not looked up: the 128.1 + 37.6·log₁₀ R form of TR 36.942 at 2 GHz and 15 m, the LoRa SF7 packet at 56.576 ms and 5.47 kbit/s, and the −7.5 dB to −20 dB SNR column. NIST SP 800-57 strengths and the IEEE 802.3 optic reaches are not checked.
 * The drive-test run (handover with time-to-trigger, radio-link failure, report), the analyzer's detectors, phase noise and automatic rules, OSPF behaviour beyond equal-cost shortest paths, and the 4G and 5G comparison function have no independent check.
 * Odd leaf counts for the data-centre bisection (above).
+
+## 11. P1-4c: independent checks for the simulators that had only a partial check (engine 1.3.2)
+
+Run on the final source of branch `upgrade/p1-4c-remaining-checks`, 2026-12-24.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 19 files, **326 tests passed** (277 before: 47 in `tests/engine/partial-simulator-reference.test.js`, 2 in `tests/engine/registry-simulators.test.js`) |
+| `python3 validation/scripts/generate_partial_simulator_reference.py` | writes `validation/reference_cases/partial-simulator-reference.json` (about 600 KB) in about 20 s; two runs differ only in `generated_utc` (numpy, scipy, mpmath, itur 0.5.1, astropy) |
+| `node validation/scripts/run_engine_validation.mjs` | **54/54 cases, 626 values**, unchanged (no engine numerics changed) |
+| `npm run test:e2e` | **35 of 35** (the model-panel check now opens `lab-fo` and asserts the new text) |
+| `npm run test:data` | 7 of 7 |
+| `npm run test:equiv` | passed with no new mask or tolerance (no model code changed) |
+| 63 injected faults, one at a time, new tests only | **63 of 63 caught**; the model files were restored with `git checkout` and `git status` showed only the new and edited files |
+
+**What is established.** The kind of evidence is named per test (LIBRARY, DERIVED, SECOND ROUTE, PROPERTY; RECALLED for a number written from memory).
+* **lab-tv:** timing (elementary period, useful and guard time, carrier spacing) and bit rate in exact fractions for 200 settings; the required C/N never below the Shannon limit for the bits per cell; Okumura-Hata for 150 settings; the link budget and coverage radius for 102 settings, the radius from a closed form instead of the bisection (both ends of the 0.1 to 300 km range are hit); 77.2, 4.12, −174 and the four location factors against values derived from the impedance of free space, the earth radius, the normal distribution and k·T0.
+* **lab-fo:** received power at nominal and maximum launch, margin, longest span and verdict for 120 links in linear milliwatts; splitter loss from 1:1 to 1:128 above the ideal split.
+* **spec-opt:** PON loss, class margin, reach, split limit and per-user share for 100 settings; DWDM span loss, OSNR, span limit, reach and capacity for 100 settings; the 58 dB of the OSNR rule (derived 57.96) and 2488 Mbit/s (line rate 2488.32).
+* **spec-mimo:** weights against numpy and scipy windows; pattern, beam direction, beam width, side lobes and the grating-lobe warning for 60 arrays; directivity against a closed-form double sum (3·10⁻⁷, itself checked against scipy `quad`); capacity of 44 explicit channels against numpy `slogdet`; Telatar's exact i.i.d. Rayleigh capacity for 12 antenna and SNR combinations against 20,000 of the app's own draws (within 4.5 standard errors); the 200-draw display value; channel covariance E[H·Hᴴ]/N_t = R_r and E[Hᴴ·H]/N_r = R_t; the Box-Muller generator by a Kolmogorov-Smirnov test.
+* **lab-mw:** gas table against itur; knife-edge loss against the exact Fresnel integral (within 0.123 dB) and the ITU-R P.526 closed form (to 10⁻¹²); the Fresnel-zone and earth-bulge constants (17.314, 12.742) against values derived from c and the earth radius; the complete budget for 80 hops on flat and ridge terrain in mpmath; the rain fade-margin inversion; availability and downtime identities.
+* **spec-vhf:** path loss, maximum loss, range (closed form in each branch), radio horizon, limiting factor, level and margin, breakpoint, for 100 links; the horizon 3.57 against √(2·6371/1000) = 3.5696.
+* **bench-block-diagram:** every number on every block for 11 states (image frequency and rejection, injection side, IF bandwidth, mistune loss, free-space loss, recovered index, deviation, volume, RF gain and the rest), to the precision it is displayed with; the Butterworth mistune against scipy and the image rejection against mpmath.
+
+**Found while writing it.**
+* **No arithmetic error was found in any of the seven models.** The first run of the new tests had 12 failures, all mistakes in my tests (a rolling-terrain bound that assumed the base height was a minimum, and a unit conversion that made baseband frequencies MHz instead of kHz); both were fixed in the tests.
+* **The gas table of the microwave lab departs from ITU-R P.676** by −1 %, −15 %, +20 %, +22 %, −8 %, −2 %, +12 %, **+49 %**, **+58 %** and +14 % at 4, 10, 15, 18, 20, 23, 26, 30, 35 and 40 GHz at 1013.25 hPa, 15 °C and 7.5 g/m³ (itur 0.5.1), and between 41 % low (20 GHz) and +4.5 % (35 GHz) against 12 g/m³. The lab's text says "about ±40 %". Not changed; recorded in KNOWN_LIMITATIONS.md and in the panel.
+* **Knife-edge:** the closed form is within 0.123 dB of the exact Fresnel loss (largest at ν = 5).
+* **MIMO sampling error:** the 200-draw capacity has a sampling error of about 0.05 to 0.12 bit/s/Hz (1 to 2 %); for 4 × 2 at 10 dB it is 6.131 against the exact 6.273 bit/s/Hz (2.1 standard errors low).
+* **Beam width on a 0.25° grid** overstates by up to 0.467° in the 23 test arrays with a measurable beam (12 elements, cosine taper, 0.75 λ spacing: 7.53° read as 8.0°, 6.2 %; the largest relative overstatement is 6.3 %), bounded by 0.5°; the side-lobe level is at most 0.02 dB below the level on a finer grid.
+* **DVB-T2:** the default setting gives 40.19 Mbit/s; the 40.2 Mbit/s of the UK multiplex mode is from memory. The pilot densities are rounded to three decimals (bit rate off by under 0.043 %).
+* Rounded constants: 77.2 (derived 77.219), 4.12 (4.1218), 3.57 (3.5696), 58 dB (57.961), 17.314 (17.3145), −174 dBm/Hz (−173.975), 2488 (2488.32), the location factors (within 5·10⁻⁴).
+
+**Not established.**
+* **None of these is a comparison with measurements.** The references work from the equations and modelling choices the registry lists, which I also read in the code. A wrong choice shared by both (the Hata correction at every frequency, the required-C/N gap, the 0.35, 0.19 and 0.7 % overheads, a connector loss of 0.5 dB, the 40·log₁₀ d plane-earth form) would pass.
+* Recalled, not looked up: the EN 302 755 carrier counts, guard intervals, code rates and pilot spacings, the GPON class limits (B+ 13 to 28 dB, C+ 17 to 32 dB), the required-OSNR table, the 40.2 Mbit/s figure and the standard IFs of 455 kHz and 10.7 MHz. The IEEE 802.3 optic table, the fibre attenuations and the video bit rates are not checked.
+* The Vigants multipath form is checked for arithmetic only and was not compared with ITU-R P.530-17; the rolling terrain, the modulation threshold SNRs, and the drawing and layout of the block diagram are not checked.
+* Correlated MIMO capacity has no closed form: it is compared with a 400,000-draw simulation from a separate script, not with theory.
+* The "Not checked" lists of the nine P1-4b panels (drive-test handover run, analyzer detectors and phase noise, OSPF beyond equal-cost paths, the 4G and 5G comparison) are unchanged.

@@ -266,7 +266,7 @@ try {
     await page.locator('#m9').getByRole('button', { name: 'Lab home' }).click(); await page.waitForTimeout(100);
     await page.locator('#m9').getByRole('button', { name: 'Open simulator' }).nth(7).click(); await page.waitForTimeout(250);
     const fp = page.locator('#m9 details[data-model="lab-fo"]'); await fp.locator('summary').click(); const ft = await fp.innerText();
-    assert(/Internal consistency checks only \(not independent\)/.test(ft) && /Only the lower bound on splitter loss is checked/.test(ft), 'a model whose checks are only partial must say so when opened: ' + ft.slice(ft.indexOf('Validation'), ft.indexOf('Validation') + 200));
+    assert(/Checked against expected values that do not come from this code/.test(ft) && /partial-simulator-reference\.test\.js/.test(ft) && /not comparisons with measurements/.test(ft) && /Not checked: /.test(ft) && /IEEE 802\.3/.test(ft), 'a simulator whose partial checks were completed in P1-4c must name its tests and list what stays unchecked: ' + ft.slice(ft.indexOf('Validation'), ft.indexOf('Validation') + 200));
     assert(errors.length === 0, 'page errors: ' + errors.join(' | '));
     await ctx.close();
   });

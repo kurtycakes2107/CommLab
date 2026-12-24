@@ -47,7 +47,7 @@ export function ModelInfo(props) {
       React.createElement(List, { title: 'Reference sources (author and title; no page numbers are claimed)', items: m.references }),
       React.createElement('div', null,
         React.createElement('div', { className: 'lab mb-1' }, 'Validation'),
-        React.createElement('div', null, m.validation.independent ? 'Checked against expected values that do not come from this code (hand derivations, exact arithmetic, mpmath, scipy, numpy, scikit-rf, networkx, sympy):' : 'Internal consistency checks only (not independent):'),
+        React.createElement('div', null, m.validation.independent ? 'Checked against expected values that do not come from this code (hand derivations, exact arithmetic, mpmath, scipy, numpy, scikit-rf, networkx, sympy, ITU-Rpy):' : 'Internal consistency checks only (not independent):'),
         React.createElement('ul', { className: 'm-0 pl-4 grid gap-1' }, m.validation.tests.map(function (t, i) { return React.createElement('li', { key: i }, t); })),
         m.validation.note ? React.createElement('div', { className: 'd mt-1' }, m.validation.note) : null),
       React.createElement('div', { className: 'mono d' }, 'Model version ' + m.version + ' · engine ' + ENGINE_VERSION + ' · last verified ' + LAST_VERIFIED + ' · ' + m.module)));

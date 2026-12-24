@@ -50,6 +50,18 @@ describe('simulator registry: completeness', () => {
       expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
     }
   });
+  it('the seven P1-4c entries name the partial-simulator reference test, say it is not a comparison with measurements, and list what stays unchecked', () => {
+    for (const id of ['lab-tv', 'lab-fo', 'spec-opt', 'spec-mimo', 'bench-block-diagram', 'lab-mw', 'spec-vhf']) {
+      const m = byId(id); expect(m.validation.independent, id).toBe(true);
+      expect(m.validation.tests.filter((t) => /^tests\/engine\/partial-simulator-reference\.test\.js: /.test(t)).length, id).toBeGreaterThanOrEqual(2);
+      expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
+    }
+  });
+  it('P1-4c left no simulator entry with only a partial check; the panel keeps its wording for an entry that is added without one', () => {
+    expect(MODELS_SIMULATORS.filter((m) => !m.validation.independent).map((m) => m.id)).toEqual([]);
+    const src = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/ui/model-info.js'), 'utf8');
+    expect(src).toContain('Internal consistency checks only (not independent)');
+  });
   it('every test file a validation entry names exists, so a rename cannot leave the registry pointing nowhere', () => {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
     for (const m of [...MODELS, ...MODELS_SIMULATORS]) for (const t of m.validation?.tests || []) {
