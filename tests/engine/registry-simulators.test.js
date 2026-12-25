@@ -45,8 +45,9 @@ describe('simulator registry: completeness', () => {
   it('the nine P1-4b entries point at the reference test, say it is not a comparison with measurements, and list what stays unchecked', () => {
     for (const id of ['lab-das', 'lab-dt', 'lab-tna', 'lab-bh', 'lab-dc', 'lab-sa', 'spec-wl', 'spec-ip', 'spec-sec']) {
       const m = byId(id); expect(m.validation.independent, id).toBe(true);
-      expect(m.validation.tests.length, id).toBeGreaterThanOrEqual(3);
-      for (const t of m.validation.tests) expect(t, id).toMatch(/^tests\/engine\/simulator-reference\.test\.js: /);
+      expect(m.validation.tests.filter((t) => /^tests\/engine\/simulator-reference\.test\.js: /.test(t)).length, id).toBeGreaterThanOrEqual(3);
+      // P1-4d added lines for the parts these entries had listed as unchecked, from a second test file
+      for (const t of m.validation.tests) expect(t, id).toMatch(/^tests\/engine\/(simulator-reference|unchecked-parts-reference)\.test\.js: /);
       expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
     }
   });
@@ -56,6 +57,18 @@ describe('simulator registry: completeness', () => {
       expect(m.validation.tests.filter((t) => /^tests\/engine\/partial-simulator-reference\.test\.js: /.test(t)).length, id).toBeGreaterThanOrEqual(2);
       expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
     }
+  });
+  it('the five P1-4d entries name the unchecked-parts reference test, keep the "not comparisons with measurements" sentence, and still list what stays unchecked', () => {
+    for (const id of ['lab-dt', 'lab-sa', 'spec-ip', 'lab-tna', 'lab-mw']) {
+      const m = byId(id); expect(m.validation.independent, id).toBe(true);
+      expect(m.validation.tests.filter((t) => /^tests\/engine\/unchecked-parts-reference\.test\.js: /.test(t)).length, id).toBeGreaterThanOrEqual(1);
+      expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
+    }
+    // the findings are written where the panel shows them
+    expect(byId('lab-dt').validation.note).toMatch(/one sample late/); expect(byId('lab-dt').validation.note).toMatch(/2\.315 σ/);
+    expect(byId('lab-sa').validation.note).toMatch(/1\.5e-7/); expect(byId('lab-mw').validation.note).toMatch(/not a validation of either method/);
+    // lab-sa has a phase-noise skirt, so its limitations must not say it has none
+    expect(byId('lab-sa').limitations.join(' ')).not.toMatch(/No phase noise/);
   });
   it('P1-4c left no simulator entry with only a partial check; the panel keeps its wording for an entry that is added without one', () => {
     expect(MODELS_SIMULATORS.filter((m) => !m.validation.independent).map((m) => m.id)).toEqual([]);

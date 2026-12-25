@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1, section 11 engine 1.3.2)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1, section 11 engine 1.3.2, section 12 engine 1.3.3)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -247,3 +247,39 @@ Run on the final source of branch `upgrade/p1-4c-remaining-checks`, 2026-12-24.
 * The Vigants multipath form is checked for arithmetic only and was not compared with ITU-R P.530-17; the rolling terrain, the modulation threshold SNRs, and the drawing and layout of the block diagram are not checked.
 * Correlated MIMO capacity has no closed form: it is compared with a 400,000-draw simulation from a separate script, not with theory.
 * The "Not checked" lists of the nine P1-4b panels (drive-test handover run, analyzer detectors and phase noise, OSPF beyond equal-cost paths, the 4G and 5G comparison) are unchanged.
+
+## 12. P1-4d: independent checks for the parts the P1-4b and P1-4c panels listed as unchecked (engine 1.3.3)
+
+Run on the final source of branch `upgrade/p1-4d-unchecked-parts`, 2026-12-25.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 20 files, **354 tests passed** (326 before: 27 in `tests/engine/unchecked-parts-reference.test.js`, 1 in `tests/engine/registry-simulators.test.js`) |
+| `python3 validation/scripts/generate_unchecked_parts_reference.py` | writes `validation/reference_cases/unchecked-parts-reference.json` (1,078 KB) in about 10 s; two runs are identical apart from `generated_utc` (numpy, scipy, networkx, mpmath, itur 0.5.1, astropy) |
+| `node validation/scripts/run_engine_validation.mjs` | **54/54 cases, 626 values**, unchanged (no engine numerics changed) |
+| `npm run build` | multi-file `dist/`, single file `dist-single/index.html` 2,314.44 kB (gzip 738.86 kB), offline copy 2.22 MB |
+| `npm run test:e2e` | **35 of 35** |
+| `npm run test:data` | 7 of 7 |
+| `npm run test:equiv` | passed with no new mask or tolerance (20 routes × 25 scripted steps identical across v34, the multi-file and the single-file build, apart from the 9 masked changes and 2 tolerant routes; no model code changed) |
+| 39 injected faults, one at a time, new tests only | **39 of 39 caught** in the final run (36 on the first run; the other three after I added tests, below); the model files were restored with `git checkout` and `git status` showed only the new and edited files |
+
+**What is established.** The kind of evidence is named per test (LIBRARY, SECOND ROUTE, PROPERTY; FINDING where a test asserts something the code does that I think it should not).
+* **lab-dt, the drive run:** the serving cell at every sample, every handover, re-establishment and radio-link-failure event (sample, kind, from and to cell), samples every 29th at full precision and the whole report (means, minima, maxima, shares above the thresholds, handover and ping-pong counts, holes with kind, serving and dominant cell) against a second implementation in numpy with exact fractions of a second for the timers, for 24 settings along the route and 15 crafted received-power sequences (noise 0 to 6 dB, deep fades, a locked cell, a tie exactly at the A3 offset, a neighbour 1 mdB above it); three coverage maps; the shadowing field as a property.
+* **lab-sa, the trace:** at each of 401 points the mean and standard deviation of 10·log₁₀(P + n·E), with E exponentially distributed, by two-pass numerical integration (6 points per case re-done in mpmath at 25 digits), for 15 settings; single sweeps by a probability-integral-transform and a Kolmogorov–Smirnov test (limit 1.95/√401), averaged sweeps by z-scores (|y − mean| below 4.5 standard errors, mean z² between 0.6 and 1.5); the −2.507 dB bias of noise-only bins; phase-noise skirt, Gaussian filter, internal products and the power of a 5 MHz channel; the automatic RBW (19 spans), the automatic attenuation (20 reference levels), the minimum sweep time, the warnings and derived values; the peak list rule restated independently; the number of averages and its limit; `erfx` against `scipy.special.erf` (largest error 1.5e-7).
+* **spec-ip:** the widest-path bandwidth and the bottleneck of every equal-cost path against networkx (all simple paths) for 4 reference bandwidths × 8 failure sets × 42 pairs (1,344 cases), including unreachable pairs and the equal-cost and slower-path warnings.
+* **lab-tna:** the three rows of the 4G and 5G comparison in exact fractions for 30 seeded parameter sets (the presets are used, not the sliders), and that moving the user plane to the edge lowers the one-way latency of 5G and that the 5G radio part is not above the 4G one.
+* **lab-mw (a comparison, not a check):** the lab's required fade margin recomputed from 10·log₁₀(6e-7·A·B·f·d³ ÷ unavailability) for all 84 combinations and the three terrain and climate pairs; the P.530-17 fade depth from ITU-Rpy 0.5.1 (inverted by a root finder; the first six inversions were checked to return the requested percentage to 1e-6 relative) grows with distance, frequency and availability at each of the seven locations.
+
+**Found while writing it.**
+* **No arithmetic error was found** in the drive-test run and report, the analyzer's trace, the widest path or the 4G and 5G comparison. The first runs of my tests had failures that were all mistakes in the tests (a log of an exponential noise is not Gaussian, a variance computed as m₂ − m₁² lost every digit where a signal dominates, a bound that had no peak to test, a 0/0 in an allowance).
+* **The one-second radio-link-failure timer fires one sample late at 180 km/h** (ten additions of 0.1 give 0.9999999999999999; the time-to-trigger test has a 1e-9 tolerance, this one has none); at 30, 36, 45, 50, 60, 72, 90 and 120 km/h the sums are exact. Both test cases that show it assert the late behaviour.
+* **The shadowing field never exceeds 2.315 σ** (value noise normalised by 0.216 and shifted by 0.5), so the ±2.5 σ limit in the code never acts; its standard deviation is about 0.99 σ and its kurtosis about 2.2.
+* **`erfx` has the full 1.5e-7 error of the Abramowitz and Stegun approximation.** The modulated-channel power can be off by up to about 1e-8 to 1e-7 of the channel power, which is 0.3 of the noise power in the two channel settings: up to 1.1 dB in a noise-dominated bin (an upper bound; the test allows for it). The limit of 150 averages cannot be reached from the screen (the narrowest video bandwidth gives 100).
+* **The analyzer's registry limitation said "No phase noise"**, which the model and the lab's own assumptions contradict; corrected.
+* **Vigants against ITU-R P.530-17 (ITU-Rpy):** −16.8 to +11.4 dB, mean +0.4 dB, for the default factors over the 84 combinations (44 within 3 dB); the other two terrain and climate pairs are 9.0 dB above and below the default, so they sit at +9.4 dB (−7.7 to +20.5) and −8.6 dB (−25.8 to +2.4) on average; at 30 km, 6 GHz and 99.99 % P.530-17 gives 13.9 dB at Denver and 38.9 dB at Dubai (25 dB apart) and the lab 23.9 dB at all seven.
+* **Faults the first run missed** (the A3 comparator `>=` for `>`; the 13 dB peak threshold lowered to 6 dB; the averaging limit lowered): no sequence sat exactly at the offset, no trace had a peak between 6 and 13 dB, and no setting reached the limit. I added three tie sequences, an analyzer case with a 12.9 dB peak (rbw 30 kHz, attenuation 0 dB, 0.1 × RBW video bandwidth) that must not be listed, and a test of the averaging limit; all three faults are now caught.
+
+**Not established.**
+* **None of these is a comparison with measurements.** The references work from the equations and modelling choices the registry lists. A wrong choice shared by both (the A3 offset and time-to-trigger values, the one-second out-of-sync rule and 3 dB recovery, the 0.75 and 5.55, the interference model, the analyzer's noise figures, intercept points and phase-noise numbers, the OSPF cost rule, the 4G and 5G presets) would pass.
+* The P.530-17 numbers are ITU-Rpy's implementation of the Recommendation; I did not read the Recommendation.
+* Equal sharing of traffic over equal-cost paths, OSPF areas, LSAs and timers, and the lab-bh, lab-dc, lab-das, spec-wl and spec-sec model choices (ring independence, proportional reduction, odd-leaf bisection, the tables) are unchanged from the earlier "Not established" lists.
