@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import '../../src/all.js';
 import { near } from './helpers.js';
 import { LAB } from '../../src/labs/lab-models.js';
+import { LAB_LEARN } from '../../src/labs/lab-content.js';
 import { SAN, TNA, erfx } from '../../src/labs/network-models.js';
 import { SP } from '../../src/specialty/models.js';
 
@@ -133,6 +134,12 @@ describe('lab-dt: the drive run (shadowing 0 dB), geometry, decision logic and r
     // the value noise is (n − 0.5)/0.216 with n between 0 and 1, so |g| ≤ 0.5/0.216 = 2.315: the ±2.5 sigma clamp in the lab never acts (found in P1-4d)
     expect(mx, 'largest value').toBeLessThanOrEqual(6 * 0.5 / 0.216 + 1e-9); expect(mx / 6, 'the field comes within 25 % of its bound').toBeGreaterThan(1.7);
     expect(Math.abs(c01 / n) / (sd * sd), 'correlation between two cells').toBeLessThan(0.05);
+    // the lab text states these figures (P1-4e): "about 0.99 times the chosen value and no value exceeds 2.32 times it"
+    let nb = 0, sb = 0, sb2 = 0;                                                       // a larger sample (2.6 million points over 30 km × 20 km, about 0.15 s): the spread settles at 0.994 sigma
+    for (let seed = 1; seed <= 3; seed++) for (let x = 0; x < 30000; x += 23.3) for (let y = 0; y < 20000; y += 29.7) { const v = D.shadow({ ...p, seed }, 0, x, y); nb++; sb += v; sb2 += v * v; }
+    const sdBig = Math.sqrt(sb2 / nb - (sb / nb) ** 2) / 6; expect(Math.abs(sdBig - 0.99), 'sd / sigma about 0.99').toBeLessThan(0.006); expect(sdBig).toBeLessThan(1);
+    const text = LAB_LEARN.dt.assump.join(' ');
+    expect(text).toMatch(/about 0\.99 times the chosen value/); expect(text).toMatch(/no value exceeds 2\.32 times it/); expect(mx / 6).toBeLessThan(2.32);
     // the field is value noise on a 50 m grid: points 1 m apart differ by far less than sigma, points 200 m apart are nearly unrelated
     let near1 = 0, far = 0, m1 = 0, mf = 0;
     for (let x = 0; x < 3000; x += 29.3) for (let y = 0; y < 2000; y += 31.7) { const v = D.shadow(p, 0, x, y); near1 += (v - D.shadow(p, 0, x + 1, y)) ** 2; far += v * D.shadow(p, 0, x + 200, y); m1++; mf++; }
@@ -338,6 +345,11 @@ describe('lab-mw: the Vigants form against ITU-R P.530-17 (a comparison of two p
     // P.530-17 depends on the place (geoclimatic factor and antenna altitude); the lab's form does not: at one distance, frequency and target the ITU answer varies by several dB between the seven locations
     const grp = R.mw_p530.rows.filter((r) => r.d === 30 && r.f === 6 && r.target === 99.99).map((r) => r.fade_itu);
     expect(Math.max(...grp) - Math.min(...grp), 'ITU-R P.530-17 spread between locations at 30 km, 6 GHz, 99.99 %').toBeGreaterThan(5);
+  });
+  it('the lab text says the Vigants form is not ITU-R P.530-17 and gives the spread the comparison found: about 17 dB below to 11 dB above (P1-4e)', () => {
+    const d = dev(1, 0.25).map((q) => q.diff), text = LAB_LEARN.mw.assump.join(' ');
+    expect(Math.round(-Math.min(...d)), 'largest shortfall, dB').toBe(17); expect(Math.round(Math.max(...d)), 'largest excess, dB').toBe(11);
+    expect(text).toMatch(/not the ITU-R P\.530-17 method/); expect(text).toMatch(/from about 17 dB below to 11 dB above the P\.530-17 fade depth/); expect(text).toMatch(/ignores the location/);
   });
   it('the ITU-R P.530-17 depths grow with distance and frequency at each location, as the Recommendation\'s d^3.4 and f^0.8 terms require (sanity check on the reference)', () => {
     for (const site of new Set(R.mw_p530.rows.map((r) => r.site))) {

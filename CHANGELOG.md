@@ -2,6 +2,28 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (P1-4e): the four decisions on the P1-4c and P1-4d findings (engine 1.3.4; `lab-dt` and `lab-sa` 1.0.1)
+
+You decided each of these when I asked; all four were the option I recommended.
+
+### Changed
+* **Microwave lab, gas table: the sentence is reworded, the table is not.** The assumption "Gaseous absorption uses a coarse table (about +/-40 %)" now reads "…departs from ITU-R P.676 (1013.25 hPa, 15 C, 7.5 g/m3) by -15 % to +58 % at its ten frequencies, and from a 12 g/m3 atmosphere by up to 41 %. It matches no single atmosphere, so replace it with the ITU-R P.676 value for a real design." No number on any screen changes. A test recomputes the −15 %, +58 % and 41 % from the P.676 reference values and checks that the sentence contains them and no longer says "about +/-40 %".
+* **Microwave lab, Vigants form: kept, and the lab says what it is.** The multipath assumption now adds "It is a teaching rule, not the ITU-R P.530-17 method: it ignores the location and the antenna heights above sea level, and for the default factors it asks for a fade margin from about 17 dB below to 11 dB above the P.530-17 fade depth (compared for seven locations, 10 to 50 km, 6 and 11 GHz and 99.99 and 99.999 %). Use P.530-17 for a real design." A test recomputes the 17 and 11 from the comparison. The method and every number are unchanged.
+* **Drive-test lab, radio-link failure: the one-second timer has the 1e-9 s tolerance of the time-to-trigger** (`oos >= 1 - 1e-9`). Before, at 180 km/h (0.1 s per sample) failure was declared one sample (0.1 s, 5 m) late because ten additions of 0.1 give 0.9999999999999999. The only runs that change are those where the sum of the sample times lands on 1 s within rounding, which among 30, 36, 45, 50, 60, 72, 90, 120 and 180 km/h is 180 km/h only. The test that asserted the late behaviour now asserts the fixed one and still shows (from the reference) what a timer without the tolerance does, and the two cases that the earlier tests compared against a floating-point reference are now compared with the exact one like all the others.
+* **Drive-test lab, shadow field: documented, not changed.** The assumption now says "Its standard deviation is about 0.99 times the chosen value and no value exceeds 2.32 times it." The test measures 0.994 σ on 2.6 million points and a maximum of 2.315 σ, and checks the sentence.
+* **Spectrum analyzer: the error function comes from the engine** (`erfc`, about 1e-15) instead of the Abramowitz and Stegun 7.1.26 fit from v34 (1.5e-7). The channel scenario's noise-dominated bins can differ from before by at most the bound given in P1-4d (1.1 dB, an upper bound; the real shift is the difference between the two erf functions, below 1.5e-7 of the channel power). The test now compares it with `scipy.special.erf` to 1e-12 and shows that the old fit would fail by more than 10⁵ times; the allowance for the old error is gone from the trace tests.
+* The registry notes of `lab-mw`, `lab-dt` and `lab-sa` say "Found in P1-4d / fixed in P1-4e" where they said "found, not changed"; `lab-dt` and `lab-sa` are model version 1.0.1. Engine 1.3.4, last verified 2026-12-26.
+
+### Tests changed to match
+* The averaged-sweep check of the analyzer trace was too strict once the old erf error stopped hiding a rare event: one point at 7.2 standard errors, which is the exponential tail of the noise (a mean of three draws of E has tail e^-x·(1 + x + x²/2); the chance of a point that far out is about 3 in 10⁵, and 67 points of that case have a signal more than 10⁵ times the noise). It now checks that every point is inside the exact support of 10·log₁₀(P + n·E) (between the noise-free power and the power plus 13.8 noise powers), that at most 4 of 401 points are beyond 4.5 standard errors and all on the high side, and the mean z² as before.
+* **43 faults injected one at a time (41 caught at once; the other two after I corrected my own fault list):** the 39 of P1-4d except the one in the old erf constant, which no longer exists, plus five new ones (no timer tolerance, a tolerance of 0.2 s, an erf without its sign, an erf of 2x, and the old 1.5e-7 fit put back). One of the new faults, a tolerance of 0.1 s, looked missed and was equivalent: nine additions of 0.1 give 0.8999999999999999, which is below 0.9, so it behaves like the fixed code at every speed tested; with 0.2 s it is caught. One of the old ones had a pattern that no longer matched after the fix and was rewritten. All 43 are now caught, and the model files were restored from the commit each time (my first attempt restored them from `main` and lost an uncommitted edit, which I noticed and redid; the committed state was used from then on).
+
+### Not changed (still open)
+* The gas table itself, and the P.530-17 multipath method beside the Vigants form: both belong with the RF phase (P5).
+* The shadow field: its standard deviation is 0.994 σ and it is bounded at 2.315 σ; the ±2.5 σ limit in the code never acts.
+* The limit of 150 averages in the analyzer cannot be reached from the screen (the narrowest video bandwidth in the menu gives 100).
+* The v34 equivalence run passed with no new mask. That means its 25 scripted steps do not reach the changed texts or values (I did not check which of the steps those would be), so the new behaviour is covered by the unit tests above and not by that run.
+
 ## Unreleased (P1-4d): independent checks for the parts the P1-4b and P1-4c panels listed as unchecked (engine 1.3.3)
 
 ### Added

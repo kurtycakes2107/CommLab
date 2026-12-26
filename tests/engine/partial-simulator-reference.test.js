@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import '../../src/all.js';
 import { near } from './helpers.js';
 import { LAB, LU } from '../../src/labs/lab-models.js';
+import { LAB_LEARN } from '../../src/labs/lab-content.js';
 import { TVB } from '../../src/labs/network-models.js';
 import { SP } from '../../src/specialty/models.js';
 import { BD } from '../../src/bench/bench-data.js';
@@ -236,6 +237,14 @@ describe('lab-mw: gas, diffraction, geometry and the link budget on closed-form 
     expect(R.mw.gas.freqs_ghz.filter((f, i) => Math.abs(dev[i]) > 0.4)).toEqual([30, 35]);
     const humid = R.mw.gas.p676['12 g/m3, 15 C (humid)'], devH = R.mw.gas.freqs_ghz.map((f, i) => W.gasDefault(f) / humid[i] - 1);
     expect(Math.max(...devH.map(Math.abs))).toBeGreaterThan(0.4);   // no single atmosphere reproduces the table either
+  });
+  it('the lab text states the departure from ITU-R P.676 that the data show (−15 % to +58 % at 7.5 g/m³, up to 41 % from 12 g/m³), and no longer says "about ±40 %" (P1-4e)', () => {
+    const ref = R.mw.gas.p676['7.5 g/m3, 15 C (standard atmosphere)'], dev = R.mw.gas.freqs_ghz.map((f, i) => W.gasDefault(f) / ref[i] - 1);
+    const humid = R.mw.gas.p676['12 g/m3, 15 C (humid)'], devH = R.mw.gas.freqs_ghz.map((f, i) => W.gasDefault(f) / humid[i] - 1);
+    const text = LAB_LEARN.mw.assump.join(' ');
+    expect(Math.round(Math.min(...dev) * 100), 'lowest departure, per cent').toBe(-15); expect(Math.round(Math.max(...dev) * 100), 'highest departure, per cent').toBe(58);
+    expect(Math.round(Math.max(...devH.map(Math.abs)) * 100), 'largest departure from 12 g/m3').toBe(41);
+    expect(text).toMatch(/-15 % to \+58 % at its ten frequencies/); expect(text).toMatch(/up to 41 %/); expect(text).not.toMatch(/about \+\/-40 %/);
   });
   it('LIBRARY (Fresnel integral): the single knife-edge loss formula equals ITU-R P.526 J(ν) = 6.9 + 20·log10(√((ν−0.1)²+1) + ν − 0.1) for ν > −0.78 and 0 below, and stays within 0.13 dB of the exact Fresnel-integral loss from ν = −0.78 to 20', () => {
     for (const k of R.mw.knife) {

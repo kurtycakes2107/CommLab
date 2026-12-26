@@ -1,4 +1,4 @@
-# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1, section 11 engine 1.3.2, section 12 engine 1.3.3)
+# Validation report (engine 1.0.0 in sections 1-5; section 6 is engine 1.1.0, sections 7 and 8 engine 1.2.0, section 9 engine 1.3.0, section 10 engine 1.3.1, section 11 engine 1.3.2, section 12 engine 1.3.3, section 13 engine 1.3.4)
 
 Every number below was produced by a command run on 2026-12-22 in the session that wrote this file, and can be reproduced with the command beside it. Nothing here is a statement about a physical measurement, a real device, a standards test house, or the deployed site. Results of the earlier (35.1.0) test suites are in `docs/VERIFICATION.md`.
 
@@ -283,3 +283,32 @@ Run on the final source of branch `upgrade/p1-4d-unchecked-parts`, 2026-12-25.
 * **None of these is a comparison with measurements.** The references work from the equations and modelling choices the registry lists. A wrong choice shared by both (the A3 offset and time-to-trigger values, the one-second out-of-sync rule and 3 dB recovery, the 0.75 and 5.55, the interference model, the analyzer's noise figures, intercept points and phase-noise numbers, the OSPF cost rule, the 4G and 5G presets) would pass.
 * The P.530-17 numbers are ITU-Rpy's implementation of the Recommendation; I did not read the Recommendation.
 * Equal sharing of traffic over equal-cost paths, OSPF areas, LSAs and timers, and the lab-bh, lab-dc, lab-das, spec-wl and spec-sec model choices (ring independence, proportional reduction, odd-leaf bisection, the tables) are unchanged from the earlier "Not established" lists.
+
+## 13. P1-4e: the four decisions on the P1-4c and P1-4d findings (engine 1.3.4)
+
+Run on the final source of branch `upgrade/p1-4e-findings`, 2026-12-26.
+
+| Command | Result |
+|---|---|
+| `npx vitest run` | 20 files, **356 tests passed** (354 before: one test of the gas-table sentence in `partial-simulator-reference.test.js`, one of the Vigants sentence in `unchecked-parts-reference.test.js`; the shadowing and erf tests changed in place) |
+| `node validation/scripts/run_engine_validation.mjs` | **54/54 cases, 626 values**, unchanged |
+| `npm run build` | multi-file `dist/`, single file `dist-single/index.html` 2,315.38 kB (gzip 739.32 kB), offline copy 2.22 MB |
+| `npm run test:e2e` | **35 of 35** |
+| `npm run test:data` | 7 of 7 |
+| `npm run test:equiv` | passed with no new mask or tolerance. Its 25 scripted steps therefore do not reach the changed texts or values (I did not check which steps those would be); the new behaviour is covered by the unit tests |
+| 43 injected faults, one at a time | **43 of 43 caught** (41 on the first run; the other two after I rewrote one fault whose pattern no longer matched and replaced one equivalent fault, below); the model files were restored with `git checkout` from the committed fix each time |
+
+**What changed, and the evidence for each.**
+* **Radio-link-failure timer.** `oos >= 1` became `oos >= 1 - 1e-9`. At 180 km/h the app now agrees with the exact-fraction reference in both the route case (40 dB hole, threshold −3 dB) and the crafted sequence, where a timer without the tolerance is one sample late in the same reference. The faults "no tolerance" and "tolerance of 0.2 s" are caught; "0.1 s" is an equivalent fault (nine additions of 0.1 give 0.8999999999999999, below 0.9), which is why I used 0.2 s.
+* **Analyzer error function.** `erfx` agrees with `scipy.special.erf` to better than 1e-12 on 201 points from −5 to 5 (the reference is rounded to 13 digits); the Abramowitz and Stegun fit it replaces has its largest error on the same points between 5e-8 and 1.5e-7 and would fail the test by more than 10⁵ times (the test contains that fit and shows it). The faults "no sign for negative arguments", "argument doubled" and "the old fit put back" are caught.
+* **Lab texts.** The gas sentence (−15 % to +58 % at 7.5 g/m³, up to 41 % from 12 g/m³), the Vigants sentence (about 17 dB below to 11 dB above P.530-17) and the shadowing sentence (about 0.99 σ, no value above 2.32 σ) are each checked against the data they quote; the shadowing figures come from 2.6 million points (0.994 σ, maximum 2.315 σ).
+
+**Found while doing it.**
+* After the erf was exact, one point of the "fm" case sat 7.2 standard errors above the exact mean (a high-SNR bin whose three noise draws were all large: the tail of a sum of three exponentials, about 3 in 10⁵ per point). The old test had passed only because the erf allowance happened to cover it. The averaged-sweep check now uses the exact support, a count of at most 4 points beyond 4.5 standard errors (all on the high side) and the mean z², instead of a hard 4.5-standard-error bound at every point.
+* The shadowing spread settles at 0.993 to 0.994 σ on 2.6 to 11.6 million points (the 0.992 I had written earlier came from a smaller probe); the lab text and the notes say "about 0.99".
+* My first fault-injection run of this branch restored the model files from `main` and discarded an uncommitted edit; I noticed at once (the diff showed a fault still applied), restored the files and re-applied the edit, committed the fix, and ran the faults against the commit.
+
+**Not established.**
+* None of this is a comparison with measurements; the handover and radio-link-failure rules, the analyzer's noise and phase-noise numbers, and the 4G/5G presets are still the lab's own.
+* The gas table is unchanged (only its description), and the Vigants form is unchanged (only its description); P.530-17 itself is ITU-Rpy's implementation, not the Recommendation text.
+* The equivalence run does not exercise the changed texts, the channel scenario or a 180 km/h drive.
