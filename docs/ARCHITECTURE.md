@@ -275,7 +275,7 @@ and include it in the progress-file export in src/sync/offline-sync.js.
 
 ## 7. Testing
 
-The engine has its own suites in `tests/engine/` (17 independent regression tests, reference cases, edge cases, registry checks, the in-app suite, and `simulator-reference.test.js` for the nine simulators of modules 9 and 10 that P1-4b checked against `validation/reference_cases/simulator-reference.json`, and `partial-simulator-reference.test.js` for the seven that P1-4c completed against `validation/reference_cases/partial-simulator-reference.json`) and `validation/` (reference generation and results); see [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
+The engine has its own suites in `tests/engine/` (17 independent regression tests, reference cases, edge cases, registry checks, the in-app suite, and `simulator-reference.test.js` for the nine simulators of modules 9 and 10 that P1-4b checked against `validation/reference_cases/simulator-reference.json`, `partial-simulator-reference.test.js` for the seven that P1-4c completed against `validation/reference_cases/partial-simulator-reference.json`, and `unchecked-parts-reference.test.js` for the drive run, analyzer trace, OSPF widest path, 4G and 5G comparison and the Vigants comparison that P1-4d added against `validation/reference_cases/unchecked-parts-reference.json`) and `validation/` (reference generation and results); see [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
 
 See [VERIFICATION.md](VERIFICATION.md). In short: unit tests for the numbers (Vitest), browser tests for behaviour (Playwright),
 and an equivalence test against the untouched v34 file whose list of intended differences (`INTENDED`, `TOLERANT`, `V34_SOURCE_CHANGES` in
