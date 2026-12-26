@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import '../../src/all.js';
 import { near } from './helpers.js';
 import { LAB } from '../../src/labs/lab-models.js';
+import { LAB_LEARN } from '../../src/labs/lab-content.js';
 import { SAN, TNA, erfx } from '../../src/labs/network-models.js';
 import { SP } from '../../src/specialty/models.js';
 
@@ -68,11 +69,12 @@ function compareReport(c, p, run, tag) {
     near(h.at[0], x.at[0], { abs: 1e-9 }, `${tag} hole ${i} x`); near(h.at[1], x.at[1], { abs: 1e-9 });
   });
 }
-// The reference's exact-fraction timer and the app's floating-point timer agree except where the sum of n samples of 1/speed seconds falls on
-// 1 s to within rounding. At 180 km/h one sample is 0.1 s and ten of them sum to 0.9999999999999999 in floating point, so the app's 1 s
-// radio-link-failure timer (which, unlike the time-to-trigger, has no tolerance) fires one sample late. Those cases are compared with the
-// floating-point reference, and the difference is asserted so that a fix shows up here.
-function floatCase(c) { return c.rlf_timer_float_differs; }
+// The reference's exact-fraction timer and a plain floating-point timer agree except where the sum of n samples of 1/speed seconds falls on
+// 1 s to within rounding. At 180 km/h one sample is 0.1 s and ten of them sum to 0.9999999999999999 in floating point, so a 1 s timer without
+// a tolerance fires one sample late. Until P1-4e the app's radio-link-failure timer had no tolerance (it now has the same 1e-9 s as the
+// time-to-trigger), and those cases were compared with the floating-point reference. All cases are now compared with the exact one; the
+// reference still records what the plain floating-point timer would do, so the next test can show that the tolerance matters.
+function floatCase() { return false; }
 
 describe('lab-dt: the drive run (shadowing 0 dB), geometry, decision logic and report', () => {
   it('SECOND ROUTE: serving cell at every sample, every handover / failure / re-establishment event, and the received power, SINR, RSRQ, RSSI and throughput of every 29th sample, for 24 settings', () => {
@@ -100,12 +102,14 @@ describe('lab-dt: the drive run (shadowing 0 dB), geometry, decision logic and r
     expect([...kinds].sort()).toEqual(['HO', 'REEST', 'RLF']);
     expect(R.dt.crafted.some((c) => c.report.pp > 5)).toBe(true); expect(R.dt.crafted.some((c) => c.p.lock === 1 && c.report.rlf >= 1 && c.report.ho === 0)).toBe(true);
   });
-  it('the 1 s radio-link-failure timer has no tolerance, so at 180 km/h (0.1 s per sample) it fires one sample (0.1 s) later than 1 s: recorded, not changed', () => {
+  it('FIXED in P1-4e: the 1 s radio-link-failure timer has a 1e-9 s tolerance like the time-to-trigger, so at 180 km/h (0.1 s per sample) it fires on the tenth sample, where a timer without one fires on the eleventh', () => {
     const c = R.dt.crafted.find((x) => x.p.speed === 180); expect(c.rlf_timer_float_differs).toBe(true);
     const exact = c.events.find((e) => e.kind === 'RLF'), late = c.events_float_timer.find((e) => e.kind === 'RLF');
-    expect(late.k - exact.k).toBe(1);
+    expect(late.k - exact.k, 'a timer without tolerance is one sample late in the reference').toBe(1);
     const saved = D.rsrpAt;
-    try { let k = 0; D.rsrpAt = () => c.rsrp[k++]; const run = D.run({ ...D.DEF, sigma: 0, ...c.p }); expect(run.events.find((e) => e.kind === 'RLF').k).toBe(late.k); } finally { D.rsrpAt = saved; }
+    try { let k = 0; D.rsrpAt = () => c.rsrp[k++]; const run = D.run({ ...D.DEF, sigma: 0, ...c.p }); expect(run.events.find((e) => e.kind === 'RLF').k, 'the app fires with the exact timer').toBe(exact.k); } finally { D.rsrpAt = saved; }
+    const g = R.dt.cases.find((x) => x.rlf_timer_float_differs); expect(g.p.speed).toBe(180);
+    const gr = D.run({ ...D.DEF, sigma: 0, ...g.p }); expect(gr.events.find((e) => e.kind === 'RLF').k).toBe(g.events.find((e) => e.kind === 'RLF').k);
     // and the time-to-trigger, which has a 1e-9 s tolerance, fires exactly on the sample where n samples reach it (90 km/h: 0.2 s per sample)
     for (const ttt of [200, 400, 1000]) {
       const g = R.dt.cases.find((x) => x.p.speed === 90 && x.p.ttt === ttt); expect(g.rlf_timer_float_differs).toBe(false);
@@ -130,6 +134,12 @@ describe('lab-dt: the drive run (shadowing 0 dB), geometry, decision logic and r
     // the value noise is (n − 0.5)/0.216 with n between 0 and 1, so |g| ≤ 0.5/0.216 = 2.315: the ±2.5 sigma clamp in the lab never acts (found in P1-4d)
     expect(mx, 'largest value').toBeLessThanOrEqual(6 * 0.5 / 0.216 + 1e-9); expect(mx / 6, 'the field comes within 25 % of its bound').toBeGreaterThan(1.7);
     expect(Math.abs(c01 / n) / (sd * sd), 'correlation between two cells').toBeLessThan(0.05);
+    // the lab text states these figures (P1-4e): "about 0.99 times the chosen value and no value exceeds 2.32 times it"
+    let nb = 0, sb = 0, sb2 = 0;                                                       // a larger sample (2.6 million points over 30 km × 20 km, about 0.15 s): the spread settles at 0.994 sigma
+    for (let seed = 1; seed <= 3; seed++) for (let x = 0; x < 30000; x += 23.3) for (let y = 0; y < 20000; y += 29.7) { const v = D.shadow({ ...p, seed }, 0, x, y); nb++; sb += v; sb2 += v * v; }
+    const sdBig = Math.sqrt(sb2 / nb - (sb / nb) ** 2) / 6; expect(Math.abs(sdBig - 0.99), 'sd / sigma about 0.99').toBeLessThan(0.006); expect(sdBig).toBeLessThan(1);
+    const text = LAB_LEARN.dt.assump.join(' ');
+    expect(text).toMatch(/about 0\.99 times the chosen value/); expect(text).toMatch(/no value exceeds 2\.32 times it/); expect(mx / 6).toBeLessThan(2.32);
     // the field is value noise on a 50 m grid: points 1 m apart differ by far less than sigma, points 200 m apart are nearly unrelated
     let near1 = 0, far = 0, m1 = 0, mf = 0;
     for (let x = 0; x < 3000; x += 29.3) for (let y = 0; y < 2000; y += 31.7) { const v = D.shadow(p, 0, x, y); near1 += (v - D.shadow(p, 0, x + 1, y)) ** 2; far += v * D.shadow(p, 0, x + 200, y); m1++; mf++; }
@@ -139,10 +149,12 @@ describe('lab-dt: the drive run (shadowing 0 dB), geometry, decision logic and r
 
 // ------------------------------------------------------------------------------------------------------------------------ lab-sa
 describe('lab-sa: automatic rules, sweep time and the displayed trace', () => {
-  it('LIBRARY (scipy.special.erf): the app\'s error function, which sets the skirt of a modulated channel, is the 1.5e-7 rational approximation: within 1.5e-7 of erf from −5 to 5, and it does reach that error (so the channel skirt is not exact below about −130 dB of the channel power)', () => {
-    let worst = 0;
-    R.erf.x.forEach((x, i) => { worst = Math.max(worst, Math.abs(erfx(x) - R.erf.erf[i])); });
-    expect(worst).toBeLessThan(1.5e-7 + 1e-12); expect(worst).toBeGreaterThan(5e-8);
+  it('LIBRARY (scipy.special.erf): the analyzer\'s error function, which sets the skirt of a modulated channel, agrees with erf to 1e-12 from −5 to 5 (the 13-digit rounding of the reference); the Abramowitz and Stegun 7.1.26 fit it used until P1-4e would fail this by more than 1e5 times', () => {
+    let worst = 0, old = 0;
+    const as = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); return (x < 0 ? -1 : 1) * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); };
+    R.erf.x.forEach((x, i) => { worst = Math.max(worst, Math.abs(erfx(x) - R.erf.erf[i])); old = Math.max(old, Math.abs(as(x) - R.erf.erf[i])); });
+    expect(worst).toBeLessThan(1e-12); expect(old, 'the old fit is the 1.5e-7 one').toBeGreaterThan(5e-8);
+    expect(erfx(0)).toBe(0); expect(erfx(-1.3)).toBe(-erfx(1.3)); expect(erfx(40)).toBe(1); expect(erfx(-40)).toBe(-1); expect(erfx(Infinity)).toBe(1);
   });
   it('SECOND ROUTE: the automatic resolution bandwidth is the largest step of the 1-3 sequence not above 1.2 times a hundredth of the span, for 19 spans', () => {
     for (const r of R.sa.auto_rbw) expect(SAN.autoRbw(r.span), `span ${r.span} MHz`).toBe(r.rbw);
@@ -175,7 +187,7 @@ describe('lab-sa: automatic rules, sweep time and the displayed trace', () => {
       o.prods.forEach((x, i) => { near(x.f, c.prods[i].f, { rel: 1e-12 }, `${tag} product ${i} frequency`); near(x.P, c.prods[i].P, { abs: 1e-9 }, `${tag} product ${i} level`); expect(x.kind).toBe(c.prods[i].kind); });
     }
   });
-  it('LIBRARY (scipy quad, checked against mpmath): the displayed trace has the exact statistics of the log-averaged noisy power: within 4.5 standard errors at every point and a mean z² near 1 when several sweeps are averaged, and a uniform probability integral transform for single sweeps', () => {
+  it('LIBRARY (scipy quad, checked against mpmath): the displayed trace has the exact statistics of the log-averaged noisy power: inside the exact support at every point, at most 1 % of the points beyond 4.5 standard errors (all on the high side, where the exponential noise has its tail) and a mean z² near 1 when several sweeps are averaged, and a uniform probability integral transform for single sweeps', () => {
     let nz = 0, nOne = 0;
     for (const c of R.sa.cases) {
       const o = SAN.calc({ ...SAN.DEF, ...c.p }), tag = JSON.stringify(c.p);
@@ -192,14 +204,17 @@ describe('lab-sa: automatic rules, sweep time and the displayed trace', () => {
         expect(ks, `${tag} Kolmogorov-Smirnov distance of the 401 points from uniform`).toBeLessThan(1.95 / Math.sqrt(401)); nOne++;
         continue;
       }
-      let sz = 0, sz2 = 0, used = 0;
+      let sz = 0, sz2 = 0, used = 0, beyond = 0;
+      const pn = Math.pow(10, c.pn_db / 10), emax = -Math.log(1 - 0.999999);          // each sweep is 10 log10(P + pn E) with 0 <= E <= emax
       for (let k = 0; k < 401; k++) {
         const se = c.sd[k] / Math.sqrt(c.nAvg), z = (o.y[k] - c.mu[k]) / Math.max(se, 1e-9);
-        // where a modulated channel is in the sweep the app's erf (1.5e-7) shifts the noise-free power by at most P_slack_lin, which matters only where the noise is tiny
-        const slackDb = c.P_slack_lin ? 4.343 * c.P_slack_lin / Math.max(c.P_lin[k], 1e-300) : 0;
-        expect(Math.abs(o.y[k] - c.mu[k]), `${tag} point ${k} level ${o.y[k]} expected ${c.mu[k]} ± ${se}`).toBeLessThan(4.5 * se + slackDb + 1e-9);
+        const slack = c.P_slack_lin || 0;                                              // the 13-digit rounding of the reference (the app's erf is exact to 1e-15 since P1-4e)
+        expect(o.y[k], `${tag} point ${k} below the noise-free power`).toBeGreaterThanOrEqual(10 * Math.log10(Math.max(c.P_lin[k] - slack, 1e-30)) - 1e-9);
+        expect(o.y[k], `${tag} point ${k} above the largest the noise can give`).toBeLessThanOrEqual(10 * Math.log10(c.P_lin[k] + slack + pn * emax) + 1e-9);
+        if (Math.abs(o.y[k] - c.mu[k]) > 4.5 * se + 4.343 * slack / Math.max(c.P_lin[k], 1e-300) + 1e-9) { beyond++; expect(o.y[k] - c.mu[k], `${tag} point ${k} beyond 4.5 standard errors on the low side`).toBeGreaterThan(0); }
         if (se > 1e-3) { sz += z; sz2 += z * z; used++; }
       }
+      expect(beyond, `${tag} points beyond 4.5 standard errors`).toBeLessThanOrEqual(4);
       if (used >= 100) { expect(Math.abs(sz / used), `${tag} mean z`).toBeLessThan(4.5 / Math.sqrt(used)); expect(sz2 / used, `${tag} mean z²`).toBeGreaterThan(0.6); expect(sz2 / used).toBeLessThan(1.5); nz++; }
     }
     expect(nz).toBeGreaterThanOrEqual(2); expect(nOne).toBeGreaterThanOrEqual(6);
@@ -330,6 +345,11 @@ describe('lab-mw: the Vigants form against ITU-R P.530-17 (a comparison of two p
     // P.530-17 depends on the place (geoclimatic factor and antenna altitude); the lab's form does not: at one distance, frequency and target the ITU answer varies by several dB between the seven locations
     const grp = R.mw_p530.rows.filter((r) => r.d === 30 && r.f === 6 && r.target === 99.99).map((r) => r.fade_itu);
     expect(Math.max(...grp) - Math.min(...grp), 'ITU-R P.530-17 spread between locations at 30 km, 6 GHz, 99.99 %').toBeGreaterThan(5);
+  });
+  it('the lab text says the Vigants form is not ITU-R P.530-17 and gives the spread the comparison found: about 17 dB below to 11 dB above (P1-4e)', () => {
+    const d = dev(1, 0.25).map((q) => q.diff), text = LAB_LEARN.mw.assump.join(' ');
+    expect(Math.round(-Math.min(...d)), 'largest shortfall, dB').toBe(17); expect(Math.round(Math.max(...d)), 'largest excess, dB').toBe(11);
+    expect(text).toMatch(/not the ITU-R P\.530-17 method/); expect(text).toMatch(/from about 17 dB below to 11 dB above the P\.530-17 fade depth/); expect(text).toMatch(/ignores the location/);
   });
   it('the ITU-R P.530-17 depths grow with distance and frequency at each location, as the Recommendation\'s d^3.4 and f^0.8 terms require (sanity check on the reference)', () => {
     for (const site of new Set(R.mw_p530.rows.map((r) => r.site))) {

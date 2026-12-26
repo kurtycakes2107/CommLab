@@ -929,7 +929,7 @@ LAB.dt = {
       var qm = D.quality(p, r, srv);
       if (qm.sinr < p.rlf) {
         oos += dt;
-        if (oos >= 1 && !inRlf) {
+        if (oos >= 1 - 1e-9 && !inRlf) {
           inRlf = true;
           events.push({
             k: _k3,
