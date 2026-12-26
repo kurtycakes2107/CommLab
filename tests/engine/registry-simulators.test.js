@@ -65,7 +65,7 @@ describe('simulator registry: completeness', () => {
       expect(m.validation.note, id).toMatch(/They are not comparisons with measurements/); expect(m.validation.note, id).toMatch(/Not checked: /);
     }
     // the findings are written where the panel shows them
-    expect(byId('lab-dt').validation.note).toMatch(/one sample late/); expect(byId('lab-dt').validation.note).toMatch(/2\.315 σ/);
+    expect(byId('lab-dt').validation.note).toMatch(/P1-4e/); expect(byId('lab-dt').validation.note).toMatch(/2\.315 σ/);
     expect(byId('lab-sa').validation.note).toMatch(/1\.5e-7/); expect(byId('lab-mw').validation.note).toMatch(/not a validation of either method/);
     // lab-sa has a phase-noise skirt, so its limitations must not say it has none
     expect(byId('lab-sa').limitations.join(' ')).not.toMatch(/No phase noise/);

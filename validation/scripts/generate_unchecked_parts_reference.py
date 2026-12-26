@@ -170,6 +170,9 @@ DT_CASES = [
 ]
 dt_cases = []
 STRIDE = 29
+# Allowance for the app's error function in the analyzer trace tests. Until P1-4e the app used the 1.5e-7 Abramowitz-Stegun fit (two evaluations per
+# channel: 3e-7); it now uses the engine's erfc (about 1e-15), so what is left is the 13-digit rounding of this file.
+ERF_ERR = 2.0e-12
 for ov in DT_CASES:
     p = dict(DT_DEF); p.update(ov)
     run_exact = dt_run(p, False); run_float = dt_run(p, True)
@@ -384,7 +387,7 @@ def sa_case(ov):
                 if P_s > -50 and abs(d[k]) < span: P[k] += undb(P_s + pnL(d[k]) + 10 * math.log10(enbw))
         else:
             # the channel: its power spread evenly over bw MHz, seen through the Gaussian filter (numerical integral)
-            slack += 3.0e-7 * undb(P_s) / bw * math.sqrt(math.pi / a) / 2
+            slack += ERF_ERR * undb(P_s) / bw * math.sqrt(math.pi / a) / 2
             for k in range(NPT):
                 v, _ = integrate.quad(lambda u: math.exp(-a * (d[k] - u) ** 2), -bw / 2, bw / 2, epsabs=0, epsrel=1e-12, points=[d[k]] if abs(d[k]) < bw / 2 else None)
                 P[k] += undb(P_s) / bw * v
