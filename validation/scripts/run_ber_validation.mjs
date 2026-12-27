@@ -78,6 +78,7 @@ for (const t of REF.theory || []) {
   const lnp0 = B.lnProbZeroErrorsBpsk(t.ebn0_db, t.phase_deg, t.N), refp0 = num(t.ln_P0_mp);
   if (Number.isFinite(refp0)) cmp({ case_id: t.id, requirement: 'R01.4', criterion: 'T3', quantity: 'ln P(K=0)', inputs: inp }, lnp0, refp0, { abs: (1e-12 + 8 * EPS * x2) * Math.max(1, Math.abs(refp0)) });
   else row({ case_id: t.id, requirement: 'R01.4', criterion: 'T3', quantity: 'ln P(K=0)', inputs: inp, app: { value: lnp0 }, ref: { value: '1 - p below 1e-60 (not representable in the reference either)' }, tol: null, tolKind: 'one-sided: app < -1e7', decision: lnp0 < -1e7 ? 'PASS' : 'FAIL', reason: lnp0 < -1e7 ? '' : 'P(K=0) should be astronomically small' });
+  if (t.p_mp > 0 && t.p_mp < 0.5 && Number.isFinite(refp0)) cmp({ case_id: t.id, requirement: 'R01.4', criterion: 'T3', quantity: 'ln P(K=0) from p alone, lnProbZeroErrors(N, p)', inputs: { ...inp, p: t.p_mp } }, B.lnProbZeroErrors(t.N, t.p_mp), refp0, { abs: (1e-12 + 8 * EPS * x2) * Math.max(1, Math.abs(refp0)) });
   const ek = B.expectedErrors(t.N, Math.min(1, p));
   cmp({ case_id: t.id, requirement: 'R01.4', criterion: 'T4', quantity: 'E[K] = N p', inputs: inp }, ek, t.expected_errors_Np, { abs: 1e-300, rel: 1e-12 + 1e-12 + 8 * EPS * x2 });
 }
@@ -208,8 +209,8 @@ async function simulateCell(c, ebn0Db, phaseDeg, blocks, seed) {
 /** Every planned block is kept, every block evaluated all N decisions, and the run is complete: a run that drops empty blocks or stops early cannot pass. */
 function completeness(id, run, c) {
   const okBlocks = run.status === 'complete' && run.blocks.length === c.blocks && run.blocks.every((b) => b.complete && b.decisionsEvaluated === c.N);
-  const okTotal = run.decisionsEvaluated === c.blocks * c.N && run.blocks.reduce((s2, b) => s2 + b.errors, 0) === run.errors;
-  row({ case_id: id, requirement: 'R03.2', criterion: 'completeness', quantity: 'all planned blocks retained (empty ones included), each with N decisions; totals consistent', units: 'decisions',
+  const okTotal = run.decisionsEvaluated === c.blocks * c.N && run.blocks.reduce((s2, b) => s2 + b.errors, 0) === run.errors && run.seed === c.master_seed && run.seedSource === 'given';
+  row({ case_id: id, requirement: 'R03.2', criterion: 'completeness', quantity: 'all planned blocks retained (empty ones included), each with N decisions; totals consistent; the seed used is the manifest seed and is recorded as given', units: 'decisions',
     inputs: { blocks: c.blocks, N: c.N }, app: { status: run.status, blocks_retained: run.blocks.length, decisions: run.decisionsEvaluated, empty_blocks: run.blocks.filter((b) => b.errors === 0).length }, ref: { blocks: c.blocks, decisions: c.blocks * c.N },
     residual: run.decisionsEvaluated - c.blocks * c.N, tol: 0, tolKind: 'exact', decision: okBlocks && okTotal ? 'PASS' : 'FAIL', seed: c.master_seed, evidence: 'APP_NUMERICAL' });
 }

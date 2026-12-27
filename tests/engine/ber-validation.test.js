@@ -312,3 +312,31 @@ describe('BER-02: negative controls. Each wrong implementation must be caught by
     expect(e.marginRatio).toBeGreaterThan(2.5); expect(e.marginRatio).toBeLessThan(4.5); expect(e.boundRatio).toBeGreaterThan(1.2); expect(e.meaning).toMatch(/no longer holds/); expect(e.inflatedN).toBe(1e6);
   });
 });
+
+describe('Gaps found by fault injection (docs/validation/VALIDATION_PLAN.md change log): checks added after three mutants survived', () => {
+  it('lnProbZeroErrors(N, p), called with p alone, agrees with the 60-digit ln P(K=0) wherever p is below 1/2 (T3); log(1 - p) would lose p below 1e-8', () => {
+    let n = 0;
+    for (const t of REF.theory) {
+      if (!(t.p_mp > 0 && t.p_mp < 0.5)) continue;
+      const x2 = t.x * t.x, ref = num(t.ln_P0_mp), got = B.lnProbZeroErrors(t.N, t.p_mp);
+      expect(Math.abs(got - ref), `${t.id}`).toBeLessThanOrEqual((1e-12 + 8 * EPS * x2) * Math.max(1, Math.abs(ref))); n++;
+    }
+    expect(n).toBeGreaterThan(40);
+    // direct property at a tiny p: ln(1 - p) = -p - p^2/2 - ..., with p = 1e-12 the naive log(1 - p) is wrong in the fifth digit
+    expect(Math.abs(B.lnProbZeroErrors(100000, 1e-12) / (-1e-7) - 1)).toBeLessThan(1e-11);
+  });
+  it('runBlocks records the seed it was given, tags it as given, and a different seed gives different counts', async () => {
+    const f = (seed) => B.runBlocks({ ebn0Db: 6, phaseDeg: 0, N: 20000, blocks: 3, seed, yieldFn: () => Promise.resolve() });
+    const a = await f(111), b = await f(112), a2 = await f(111);
+    expect(a.seed).toBe(111); expect(a.seedSource).toBe('given'); expect(b.seed).toBe(112);
+    expect(a.blocks.map((x) => x.errors)).toEqual(a2.blocks.map((x) => x.errors));
+    expect(a.blocks.map((x) => x.errors)).not.toEqual(b.blocks.map((x) => x.errors));
+  });
+  it('regression anchors: three fixed seeds reproduce these exact per-block counts. These values were produced by this implementation, so they guard against an unintended change of the random streams; they are NOT independent evidence of correctness (the statistical tests are)', async () => {
+    const run = (db, ph, seed) => B.runBlocks({ ebn0Db: db, phaseDeg: ph, N: 200000, blocks: 4, seed, yieldFn: () => Promise.resolve() });
+    expect((await run(6, 0, 111)).blocks.map((b) => b.errors)).toEqual([491, 451, 498, 475]);
+    expect((await run(8, 30, 222)).blocks.map((b) => b.errors)).toEqual([206, 200, 208, 212]);
+    expect((await run(10, 15, 333)).blocks.map((b) => b.errors)).toEqual([1, 3, 4, 0]);
+  });
+});
+
