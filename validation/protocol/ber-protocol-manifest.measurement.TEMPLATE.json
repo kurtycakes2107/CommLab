@@ -1,0 +1,84 @@
+{
+ "schema": "commslab.ber.manifest/1",
+ "protocol_id": "BER-BASEBAND-MEASUREMENT-TEMPLATE",
+ "version": "0.1.0",
+ "objective": "TEMPLATE: describe what the campaign will test, in the operator's words",
+ "campaign_type": "MEASUREMENT",
+ "confidence": 0.95,
+ "configurations": [
+  {
+   "id": "",
+   "ebn0Db_nominal": null,
+   "phaseDeg_nominal": null,
+   "N": 0,
+   "blocks": 0
+  }
+ ],
+ "data_acquisition": {
+  "tx_sequence": "PRBS written to a file before the run, one file per block, SHA-256 recorded in the acquisition; the receiver decisions are stored hard-decided, one bit per symbol",
+  "alignment_method": "known preamble correlated against the received decisions; the offset found is stored per block",
+  "max_alignment_offset_bits": 64
+ },
+ "exclusion_rules": [
+  {
+   "id": "X1",
+   "description": "a block recorded while a logged interference or equipment event was active; the log entry must be cited in the reason"
+  },
+  {
+   "id": "X2",
+   "description": "a block in which the alignment preamble was not found within the allowed offset"
+  }
+ ],
+ "missing_data_policy": {
+  "max_missing_block_fraction": 0.1
+ },
+ "decision_rule": {
+  "alpha": 0.01,
+  "implementation_loss_allowance_db": 0.3,
+  "dispersion_alpha": 0.01
+ },
+ "uncertainty_budget": {
+  "components": [
+   {
+    "id": "snr-estimate",
+    "description": "uncertainty of the Eb/N0 set point",
+    "quantity": "ebn0_db",
+    "type": "B",
+    "distribution": "uniform",
+    "value": 0,
+    "sensitivity": 1,
+    "basis": ""
+   },
+   {
+    "id": "noise-bandwidth",
+    "description": "equivalent noise bandwidth of the receive filter",
+    "quantity": "ebn0_db",
+    "type": "B",
+    "distribution": "normal",
+    "value": 0,
+    "sensitivity": 1,
+    "basis": ""
+   },
+   {
+    "id": "carrier-phase",
+    "description": "residual carrier phase offset",
+    "quantity": "phase_deg",
+    "type": "B",
+    "distribution": "normal",
+    "value": 0,
+    "sensitivity": 1,
+    "basis": ""
+   }
+  ]
+ },
+ "instruments": [
+  {
+   "role": "",
+   "id": "",
+   "model": "",
+   "calibration_certificate_id": "",
+   "calibration_valid_until_utc": ""
+  }
+ ],
+ "notes_on_scope": "Ideal coherent BPSK in real AWGN of known variance, perfect timing, constant known phase offset, independent decisions. Not covered by the model: filtering and intersymbol interference, timing error, quantisation, fading, nonlinearity, colored or impulsive noise. A deviation from the model in a real receiver is expected and is what the implementation-loss allowance is for."
+}

@@ -72,6 +72,7 @@ export function validateManifest(m) {
   if (!d || typeof d !== 'object') p.push('decision_rule is missing');
   else {
     if (!(d.alpha > 0 && d.alpha < 1)) p.push('decision_rule.alpha must be strictly between 0 and 1');
+    if (d.require_independence_check !== undefined && typeof d.require_independence_check !== 'boolean') p.push('decision_rule.require_independence_check must be true or false when given');
     if (!(isNum(d.implementation_loss_allowance_db) && d.implementation_loss_allowance_db >= 0)) p.push('decision_rule.implementation_loss_allowance_db must be a number of at least 0 (dB)');
     if (!(d.dispersion_alpha > 0 && d.dispersion_alpha < 1)) p.push('decision_rule.dispersion_alpha must be strictly between 0 and 1');
   }
@@ -287,12 +288,12 @@ export function importAcquisition(manifest, acq, files = {}) {
  * (correlated or duplicated errors: the binomial interval is then not valid), and an exclusion that changes the decision.
  */
 export function decideConfiguration(manifest, cfgImport, { draws = 20000, seed = 1 } = {}) {
-  const cfg = manifest.configurations.find((c) => c.id === cfgImport.id), d = manifest.decision_rule, alpha = d.alpha, reasons = [], gates = [];
+  const cfg = manifest.configurations.find((c) => c.id === cfgImport.id), d = manifest.decision_rule, alpha = d.alpha, reasons = [], gates = [], caveats = [];
   const K = cfgImport.ok.map((b) => b.errors), blocks = K.length, N = cfg.N, total = K.reduce((a, b) => a + b, 0), decisions = blocks * N;
   const missingFraction = (cfgImport.missing.length) / cfg.blocks, maxMiss = manifest.missing_data_policy.max_missing_block_fraction;
   const ebn0 = isNum(cfgImport.measured_ebn0Db) ? cfgImport.measured_ebn0Db : cfg.ebn0Db_nominal;
   const pred = predictBer({ ebn0Db: ebn0, phaseDeg: cfg.phaseDeg_nominal, components: manifest.uncertainty_budget.components, draws, seed, alpha, lossDb: d.implementation_loss_allowance_db });
-  if (!blocks) return { id: cfg.id, decision: 'INCONCLUSIVE', reasons: ['no retained block'], gates: [], retained_blocks: 0, evidence: 'none' };
+  if (!blocks) return { id: cfg.id, decision: 'INCONCLUSIVE', reasons: ['no retained block'], gates: [], caveats: [], retained_blocks: 0, evidence: 'none' };
   const M = exactTwoSided(total, decisions, alpha), Z = { lo: pred.mc.lo, hi: pred.mc.hiWithLoss };
   if (missingFraction > maxMiss) { gates.push('missing'); reasons.push(`${(100 * missingFraction).toFixed(1)} % of the planned blocks are missing, more than the ${(100 * maxMiss).toFixed(1)} % the manifest allows`); }
   // Independence check: dispersion of the block counts around the OBSERVED mean (so that a real offset from the model, which is what the decision is about, is not
@@ -304,10 +305,14 @@ export function decideConfiguration(manifest, cfgImport, { draws = 20000, seed =
     dispersion = { statistic: D, df, lo, hi, applicable: true, around: 'observed mean', verdict: D > hi ? 'over' : D < lo ? 'under' : 'ok' };
     if (D > hi) { gates.push('overdispersed'); reasons.push(`block counts vary more than independent decisions allow (statistic ${D.toFixed(1)} above ${hi.toFixed(1)}): errors may be correlated or bursty, so the binomial interval is not valid`); }
     if (D < lo) { gates.push('underdispersed'); reasons.push(`block counts vary less than independent decisions allow (statistic ${D.toFixed(1)} below ${lo.toFixed(1)}): duplicated, filtered or synthesised counts?`); }
-  } else dispersion = { applicable: false, note: 'fewer than 100 observed errors per block (or fewer than 3 blocks): the dispersion check cannot be made, so correlated errors cannot be excluded from the counts alone' };
+  } else {
+    dispersion = { applicable: false, note: 'fewer than 100 observed errors per block (or fewer than 3 blocks): the dispersion check cannot be made, so correlated errors cannot be excluded from the counts alone' };
+    caveats.push('independence of the errors is ASSUMED, not verified: with fewer than 100 errors per block the block-to-block dispersion cannot be tested, and bursty errors would make the interval too narrow');
+    if (d.require_independence_check === true) { gates.push('independence-unverified'); reasons.push('the manifest requires the independence check and it cannot be made at this error count, so no PASS or FAIL is claimed'); }
+  }
   let decision = M.lo >= Z.lo && M.hi <= Z.hi ? 'PASS' : M.lo > Z.hi || M.hi < Z.lo ? 'FAIL' : 'INCONCLUSIVE';
   if (decision === 'PASS' && gates.length) { reasons.unshift('the counts lie inside the acceptance zone, but a data-quality gate failed, so no PASS is claimed'); decision = 'INCONCLUSIVE'; }
-  else if (decision === 'FAIL' && (gates.includes('overdispersed') || gates.includes('underdispersed'))) { reasons.unshift('the counts lie outside the acceptance zone, but they do not behave like independent decisions, so no FAIL is claimed'); decision = 'INCONCLUSIVE'; }
+  else if (decision === 'FAIL' && (gates.includes('overdispersed') || gates.includes('underdispersed') || gates.includes('independence-unverified'))) { reasons.unshift('the counts lie outside the acceptance zone, but they do not behave like independent decisions, so no FAIL is claimed'); decision = 'INCONCLUSIVE'; }
   else if (decision === 'PASS') reasons.push('the measured interval lies entirely inside the acceptance zone');
   else if (decision === 'FAIL') reasons.push(M.lo > Z.hi ? 'the measured error probability is above the zone allowed by the model, the input uncertainty and the implementation-loss allowance' : 'the measured error probability is below the ideal model by more than the input uncertainty allows: check the Eb/N0 estimate, the noise bandwidth and the alignment');
   else reasons.push('the measured interval overlaps the edge of the acceptance zone: the data cannot decide');
@@ -319,7 +324,7 @@ export function decideConfiguration(manifest, cfgImport, { draws = 20000, seed =
     if (dec2 !== decision) { gates.push('exclusion-sensitive'); reasons.push(`including the ${cfgImport.excluded.length} excluded block(s) would change the decision to ${dec2}; the exclusion decides the outcome`); if (decision !== 'INCONCLUSIVE') decision = 'INCONCLUSIVE'; }
   }
   const pHat = total / decisions, shift = equivalentEbn0Db(pHat, cfg.phaseDeg_nominal);
-  return { id: cfg.id, decision, reasons, gates, retained_blocks: blocks, excluded_blocks: cfgImport.excluded.length, missing_blocks: cfgImport.missing.length, N, decisions, errors: total, pHat,
+  return { id: cfg.id, decision, reasons, gates, caveats, retained_blocks: blocks, excluded_blocks: cfgImport.excluded.length, missing_blocks: cfgImport.missing.length, N, decisions, errors: total, pHat,
     measured_interval: M, acceptance_zone: Z, predicted: { nominalP: pred.nominalP, mc: { ...pred.mc }, linear: pred.linear, ebn0Db_used: ebn0 }, dispersion, with_excluded: withExcluded,
     equivalent_ebn0Db: shift, equivalent_shift_db: shift === null ? null : shift - ebn0, mixture: mixtureTail(total, decisions, pred.ps.length > 400 ? pred.ps.subarray(0, 400) : pred.ps),
     sizing: { nDetect95: B.nDetect(pred.nominalP, 0.95), expectedErrorsRetained: decisions * pred.nominalP } };

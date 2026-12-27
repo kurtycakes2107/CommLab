@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commslab.invalid/schemas/ber-ledger-row-1.json",
+  "title": "CommsLab BER validation case-ledger row",
+  "description": "One comparison of the application with a reference or a statistical rule. decision is PASS, FAIL, INCONCLUSIVE, NOT_RUN or NOT_APPLICABLE. measured_inputs is null in every row of this project: nothing was measured.",
+  "type": "object",
+  "required": ["case_id", "requirement_id", "criterion_id", "quantity", "units", "revision_id", "reference_revision", "replicate_id", "configured_inputs", "measured_inputs", "reference_outputs", "application_outputs", "instrument_id", "timestamp", "signed_residual", "abs_residual", "tolerance", "tolerance_kind", "uncertainty_basis", "decision", "reason", "evidence_class", "seed", "raw_file_digest", "calibration_status", "exclusions"],
+  "properties": {
+    "case_id": { "type": "string", "minLength": 1 }, "requirement_id": { "type": "string", "pattern": "^R0[1-4]\\.[0-9]+$" }, "criterion_id": { "type": "string", "minLength": 1 }, "quantity": { "type": "string", "minLength": 1 }, "units": { "type": "string" },
+    "revision_id": { "type": "string", "minLength": 1 }, "reference_revision": { "type": "string", "minLength": 1 }, "replicate_id": { "type": "integer", "minimum": 0 },
+    "configured_inputs": {}, "measured_inputs": { "type": "null" }, "reference_outputs": {}, "application_outputs": {}, "instrument_id": { "type": "null" },
+    "timestamp": { "type": "string", "minLength": 10 }, "signed_residual": { "type": ["number", "null"] }, "abs_residual": { "type": ["number", "null"], "minimum": 0 }, "tolerance": { "type": ["number", "null"], "minimum": 0 }, "tolerance_kind": { "type": ["string", "null"] },
+    "uncertainty_basis": { "type": "string", "minLength": 1 }, "decision": { "enum": ["PASS", "FAIL", "INCONCLUSIVE", "NOT_RUN", "NOT_APPLICABLE"] }, "reason": { "type": "string" },
+    "evidence_class": { "type": "string", "minLength": 1 }, "seed": { "type": ["number", "null"] }, "raw_file_digest": { "type": ["string", "null"] }, "calibration_status": { "const": "not_applicable" }, "exclusions": { "type": "array" }
+  }
+}

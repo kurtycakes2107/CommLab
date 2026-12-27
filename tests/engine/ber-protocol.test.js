@@ -202,6 +202,18 @@ describe('R04.3 decisions: PASS, FAIL and INCONCLUSIVE with synthetic acquisitio
   it('correlated (bursty) errors trip the dispersion gate, so neither PASS nor FAIL is claimed and the reason says why', async () => {
     const d = await run({ kind: 'bursts', burst: 50, seed: 6 }); expect(d.dispersion.verdict).toBe('over'); expect(d.dispersion.df).toBe(19); expect(d.dispersion.hi).toBeCloseTo(P.chiSquareQuantile(1 - 0.01 / 2, 19), 10); expect(d.dispersion.around).toBe('observed mean'); expect(d.decision).toBe('INCONCLUSIVE'); expect(d.gates).toContain('overdispersed'); expect(d.reasons.join(' ')).toMatch(/correlated or bursty/);
   });
+  it('below 100 errors per block the independence of errors cannot be tested: a PASS carries that caveat, and a manifest that requires the check turns it into INCONCLUSIVE', async () => {
+    const low = (req) => frozen({ configurations: [{ id: 'L', ebn0Db_nominal: 8, phaseDeg_nominal: 0, N: 100000, blocks: 20 }], decision_rule: { alpha: 0.01, implementation_loss_allowance_db: 0.3, dispersion_alpha: 0.01, ...(req === undefined ? {} : { require_independence_check: req }) } });
+    const a = await run({ kind: 'nominal', seed: 21 }, low());
+    expect(a.decision).toBe('PASS'); expect(a.dispersion.applicable).toBe(false); expect(a.caveats.join(' ')).toMatch(/ASSUMED, not verified/); expect(a.gates).toEqual([]);
+    expect((await run({ kind: 'bursts', burst: 40, seed: 15 }, low())).caveats.length).toBe(1);              // bursty data carry the same caveat: the gap is stated, not hidden
+    for (const kind of [{ kind: 'nominal', seed: 21 }, { kind: 'bursts', burst: 40, seed: 15 }]) {
+      const b = await run(kind, low(true)); expect(b.decision).toBe('INCONCLUSIVE'); expect(b.gates).toContain('independence-unverified'); expect(b.reasons.join(' ')).toMatch(/requires the independence check/);
+    }
+    const c = await run({ kind: 'shifted', shiftDb: -1, seed: 3 }, low(true)); expect(c.decision).toBe('INCONCLUSIVE');
+    expect(() => P.freezeManifest(draft({ decision_rule: { alpha: 0.01, implementation_loss_allowance_db: 0.3, dispersion_alpha: 0.01, require_independence_check: 'yes' } }), {})).toThrow(/require_independence_check/);
+    const hi = await run({ kind: 'nominal', seed: 100 }); expect(hi.caveats).toEqual([]);
+  });
   it('duplicated blocks (identical counts) trip the under-dispersion gate', async () => {
     const acq = await P.makeSyntheticAcquisition(m, { kind: 'nominal', seed: 7 }), rows = acq.configurations[0].blocks, e0 = rows[0].errors; rows.forEach((r) => { r.errors = e0; });
     const d = P.analyseAcquisition(m, P.importAcquisition(m, acq)).configurations[0]; expect(d.dispersion.verdict).toBe('under'); expect(d.decision).toBe('INCONCLUSIVE');

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commslab.invalid/schemas/ber-manifest-1.json",
+  "title": "CommsLab BER acquisition manifest (commslab.ber.manifest/1)",
+  "description": "Frozen plan of a BER acquisition. The digest covers every field except digest, frozen and sign_off. A MEASUREMENT manifest additionally needs named instruments with calibration identifiers and a sign-off typed by a person; nothing is defaulted.",
+  "type": "object",
+  "required": ["schema", "protocol_id", "version", "objective", "campaign_type", "confidence", "configurations", "data_acquisition", "exclusion_rules", "missing_data_policy", "decision_rule", "uncertainty_budget", "instruments", "notes_on_scope"],
+  "properties": {
+    "schema": { "const": "commslab.ber.manifest/1" },
+    "protocol_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "objective": { "type": "string", "minLength": 1 },
+    "campaign_type": { "enum": ["MEASUREMENT", "SYNTHETIC_DRY_RUN"] },
+    "confidence": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+    "configurations": { "type": "array", "minItems": 1, "items": {
+      "type": "object", "required": ["id", "ebn0Db_nominal", "phaseDeg_nominal", "N", "blocks"],
+      "properties": { "id": { "type": "string", "minLength": 1 }, "ebn0Db_nominal": { "type": "number" }, "phaseDeg_nominal": { "type": "number" }, "N": { "type": "integer", "minimum": 1 }, "blocks": { "type": "integer", "minimum": 1 } } } },
+    "data_acquisition": { "type": "object", "required": ["tx_sequence", "alignment_method", "max_alignment_offset_bits"],
+      "properties": { "tx_sequence": { "type": "string", "minLength": 1 }, "alignment_method": { "type": "string", "minLength": 1 }, "max_alignment_offset_bits": { "type": "integer", "minimum": 0 } } },
+    "exclusion_rules": { "type": "array", "items": { "type": "object", "required": ["id", "description"], "properties": { "id": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 } } } },
+    "missing_data_policy": { "type": "object", "required": ["max_missing_block_fraction"], "properties": { "max_missing_block_fraction": { "type": "number", "minimum": 0, "maximum": 1 } } },
+    "decision_rule": { "type": "object", "required": ["alpha", "implementation_loss_allowance_db", "dispersion_alpha"],
+      "properties": { "alpha": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }, "implementation_loss_allowance_db": { "type": "number", "minimum": 0 }, "dispersion_alpha": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }, "require_independence_check": { "type": "boolean" } } },
+    "uncertainty_budget": { "type": "object", "required": ["components"], "properties": { "components": { "type": "array", "items": { "type": "object",
+      "required": ["id", "quantity", "type", "distribution", "value", "sensitivity", "basis"],
+      "properties": { "id": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "quantity": { "enum": ["ebn0_db", "phase_deg"] }, "type": { "enum": ["A", "B"] },
+        "distribution": { "enum": ["normal", "uniform", "triangular"] }, "value": { "type": "number", "minimum": 0 }, "sensitivity": { "type": "number" }, "basis": { "type": "string", "minLength": 1 } } } } } },
+    "instruments": { "type": "array", "items": { "type": "object", "required": ["role", "id", "calibration_certificate_id", "calibration_valid_until_utc"],
+      "properties": { "role": { "type": "string" }, "id": { "type": "string" }, "model": { "type": "string" }, "calibration_certificate_id": { "type": "string" }, "calibration_valid_until_utc": { "type": "string" } } } },
+    "notes_on_scope": { "type": "string", "minLength": 1 },
+    "frozen": { "type": "boolean" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "sign_off": { "type": "object", "properties": { "operator": { "type": "string" }, "reviewer": { "type": "string" }, "date_utc": { "type": "string" }, "digest_attested": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } }
+  }
+}

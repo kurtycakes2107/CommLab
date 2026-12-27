@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      full_ber_benchmark:
+        description: 'Also run the full BER simulation tier (bit-level, about 30 s) and the fault-injection harness (about 10 min)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,3 +44,34 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm run test:equiv
+
+  ber-validation:
+    name: BER validation (deterministic subset, development set)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Every deterministic comparison with the independent references (theory, bounds, coverage, sizing, bit fixtures, malformed input, repeatability) and the
+      # numeric negative controls. Exits non-zero on any FAIL or any uncaught negative control. The held-out set is NOT run here: it is evaluated once per frozen revision.
+      - run: node validation/scripts/run_ber_validation.mjs --set development --tier quick --out "$RUNNER_TEMP/ber-quick"
+      # The seeded bit-level simulations (Appendix A and the 21 extended cells): 100 blocks x 100,000 decisions each, about 30 s.
+      - run: node validation/scripts/run_ber_validation.mjs --set development --tier full --out "$RUNNER_TEMP/ber-full"
+      # The acquisition-protocol machinery with SYNTHETIC data only (freeze, import, uncertainty, decisions). Not a measurement.
+      - run: node validation/scripts/ber_protocol_cli.mjs dryrun --out "$RUNNER_TEMP/ber-dryrun"
+      - name: Fault injection (manual runs only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_ber_benchmark }}
+        run: node validation/scripts/ber_fault_injection.mjs --out "$RUNNER_TEMP/ber-fault-injection.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ber-validation-results
+          path: |
+            ${{ runner.temp }}/ber-quick
+            ${{ runner.temp }}/ber-full
+            ${{ runner.temp }}/ber-dryrun
+            ${{ runner.temp }}/ber-fault-injection.json
+          if-no-files-found: ignore
