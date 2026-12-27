@@ -1,0 +1,4 @@
+# Pins the kit's versions (Python 3.12 / NumPy 2.3.5 / SciPy 1.17.0). mpmath is added for the high-precision tail check; it is not used by the two original scripts.
+numpy==2.3.5
+scipy==1.17.0
+mpmath==1.4.1

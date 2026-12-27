@@ -1,0 +1,388 @@
+{
+ "schema_version": "commslab.ber.fault_injection/1",
+ "node": "v22.23.5",
+ "summary": {
+  "mutants": 20,
+  "detected": 17,
+  "survived": [
+   "M12",
+   "M14",
+   "M19"
+  ],
+  "invalid": [],
+  "control": "CONTROL_OK"
+ },
+ "results": [
+  {
+   "id": "M00",
+   "what": "control: the unmutated engine (must NOT be detected)",
+   "status": "CONTROL_OK",
+   "channels": {
+    "unit_tests": {
+     "detected": false,
+     "failed": 0
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  366 ms"
+    },
+    "runner_full": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/full: 1339 rows  PASS 1324  FAIL 0  N/A 15;  negative controls 11/11 caught;  29744 ms"
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "what": "noise variance 1/gamma instead of 1/(2 gamma) (the 3 dB error), in the noise scale used by the simulator and by decideBlock",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1231  FAIL 12  N/A 0;  negative controls 7/8 caught;  373 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1339 rows  PASS 1273  FAIL 51  N/A 15;  negative controls 10/11 caught;  27700 ms"
+    }
+   }
+  },
+  {
+   "id": "M02",
+   "what": "theory p = erfc(x) instead of 0.5 erfc(x)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 8
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 958  FAIL 285  N/A 0;  negative controls 8/8 caught;  392 ms"
+    }
+   }
+  },
+  {
+   "id": "M03",
+   "what": "wrong phase factor: cos^2(phi) in the erfc argument",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 9
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1032  FAIL 211  N/A 0;  negative controls 8/8 caught;  378 ms"
+    }
+   }
+  },
+  {
+   "id": "M04",
+   "what": "phase given in degrees but passed to Math.cos as radians",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 10
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 973  FAIL 270  N/A 0;  negative controls 8/8 caught;  528 ms"
+    }
+   }
+  },
+  {
+   "id": "M05",
+   "what": "two-sided z (alpha/2) used for the one-sided Wald/Wilson bounds",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 5
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 975  FAIL 268  N/A 0;  negative controls 8/8 caught;  360 ms"
+    }
+   }
+  },
+  {
+   "id": "M06",
+   "what": "exact k = 0 bound by the first-order formula -ln(1 - C)/N",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 4
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1199  FAIL 44  N/A 0;  negative controls 8/8 caught;  377 ms"
+    }
+   }
+  },
+  {
+   "id": "M07",
+   "what": "Clopper-Pearson beta parameters shifted: (k, N - k + 1) instead of (k + 1, N - k)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1117  FAIL 126  N/A 0;  negative controls 8/8 caught;  403 ms"
+    }
+   }
+  },
+  {
+   "id": "M08",
+   "what": "Wilson score centre term z^2/N instead of z^2/(2N)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1144  FAIL 99  N/A 0;  negative controls 8/8 caught;  398 ms"
+    }
+   }
+  },
+  {
+   "id": "M09",
+   "what": "Wilson bound at k = N left to floating-point rounding (not defined as 1)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  371 ms"
+    }
+   }
+  },
+  {
+   "id": "M10",
+   "what": "N_min computed with log(1 - x) instead of log1p(-x) (cancellation for small targets)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1237  FAIL 6  N/A 0;  negative controls 8/8 caught;  371 ms"
+    }
+   }
+  },
+  {
+   "id": "M11",
+   "what": "N_detect computed with log(1 - p) instead of log1p(-p)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1238  FAIL 5  N/A 0;  negative controls 8/8 caught;  389 ms"
+    }
+   }
+  },
+  {
+   "id": "M12",
+   "what": "ln P(K=0) computed as N log(1 - p) instead of N log1p(-p)",
+   "status": "SURVIVED",
+   "channels": {
+    "unit_tests": {
+     "detected": false,
+     "failed": 0
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  394 ms"
+    }
+   }
+  },
+  {
+   "id": "M13",
+   "what": "tie convention: sign(0) = -1 in decideBlock",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1241  FAIL 2  N/A 0;  negative controls 8/8 caught;  362 ms"
+    }
+   }
+  },
+  {
+   "id": "M14",
+   "what": "noise stream shares the bit stream (same tag)",
+   "status": "SURVIVED",
+   "channels": {
+    "unit_tests": {
+     "detected": false,
+     "failed": 0
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  363 ms"
+    },
+    "runner_full": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/full: 1339 rows  PASS 1324  FAIL 0  N/A 15;  negative controls 11/11 caught;  25099 ms"
+    }
+   }
+  },
+  {
+   "id": "M15",
+   "what": "every block reuses block index 0 (identical blocks)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  352 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1339 rows  PASS 1297  FAIL 27  N/A 15;  negative controls 11/11 caught;  26332 ms"
+    }
+   }
+  },
+  {
+   "id": "M16",
+   "what": "empty blocks left out of the pooled totals",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  376 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1339 rows  PASS 1313  FAIL 11  N/A 15;  negative controls 10/11 caught;  26636 ms"
+    }
+   }
+  },
+  {
+   "id": "M17",
+   "what": "simulated decision made on the wrong side (error when y > 0 for s = +1)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  382 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1339 rows  PASS 1285  FAIL 39  N/A 15;  negative controls 11/11 caught;  25649 ms"
+    }
+   }
+  },
+  {
+   "id": "M18",
+   "what": "a run that is cancelled still reports status complete",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  437 ms"
+    }
+   }
+  },
+  {
+   "id": "M19",
+   "what": "seed ignored: every run uses seed 1",
+   "status": "SURVIVED",
+   "channels": {
+    "unit_tests": {
+     "detected": false,
+     "failed": 0
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1243 rows  PASS 1243  FAIL 0  N/A 0;  negative controls 8/8 caught;  361 ms"
+    },
+    "runner_full": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/full: 1339 rows  PASS 1324  FAIL 0  N/A 15;  negative controls 11/11 caught;  26819 ms"
+    }
+   }
+  },
+  {
+   "id": "M20",
+   "what": "exact coverage counts the lower tail instead of the upper (cum > alpha)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1243 rows  PASS 1189  FAIL 54  N/A 0;  negative controls 8/8 caught;  371 ms"
+    }
+   }
+  }
+ ]
+}

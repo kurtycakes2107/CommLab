@@ -1,0 +1,572 @@
+{
+ "N": 100000,
+ "alpha": 0.05,
+ "cases": {
+  "bit_fixtures": [
+   {
+    "ebn0_db": 5,
+    "id": "HO-BIT-0",
+    "numpy_seed": 7900,
+    "phase_deg": 45,
+    "symbols": 1000
+   },
+   {
+    "ebn0_db": 10,
+    "id": "HO-BIT-1",
+    "numpy_seed": 7901,
+    "phase_deg": 270,
+    "symbols": 1000
+   }
+  ],
+  "extended": [
+   {
+    "N": 100000,
+    "blocks": 100,
+    "confidence": 0.95,
+    "ebn0_db": 8.5,
+    "id": "HO-EXT-8p5dB-22p5deg",
+    "master_seed": 20270900,
+    "phase_deg": 22.5
+   },
+   {
+    "N": 100000,
+    "blocks": 100,
+    "confidence": 0.95,
+    "ebn0_db": 9.5,
+    "id": "HO-EXT-9p5dB-10deg",
+    "master_seed": 20270901,
+    "phase_deg": 10
+   },
+   {
+    "N": 100000,
+    "blocks": 100,
+    "confidence": 0.95,
+    "ebn0_db": 11.5,
+    "id": "HO-EXT-11p5dB-45deg",
+    "master_seed": 20270902,
+    "phase_deg": 45
+   },
+   {
+    "N": 100000,
+    "blocks": 100,
+    "confidence": 0.95,
+    "ebn0_db": 5,
+    "id": "HO-EXT-5dB-0deg",
+    "master_seed": 20270903,
+    "phase_deg": 0
+   },
+   {
+    "N": 100000,
+    "blocks": 100,
+    "confidence": 0.95,
+    "ebn0_db": 10,
+    "id": "HO-EXT-10dB-0deg-repeat",
+    "master_seed": 20270904,
+    "note": "repeated control: the same cell as EXT-10dB-0deg with a different seed schedule",
+    "phase_deg": 0
+   }
+  ],
+  "malformed": [
+   {
+    "args": {
+     "N": 0,
+     "confidence": 0.95,
+     "k": 0
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-N0"
+   },
+   {
+    "args": {
+     "N": -5,
+     "confidence": 0.95,
+     "k": 0
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-Nneg"
+   },
+   {
+    "args": {
+     "N": 1.5,
+     "confidence": 0.95,
+     "k": 0
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-Nfrac"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 0.95,
+     "k": -1
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-kneg"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 0.95,
+     "k": 101
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-kgtN"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 0.95,
+     "k": 2.5
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-kfrac"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 0,
+     "k": 1
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-conf0"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 1,
+     "k": 1
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-conf1"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": 95,
+     "k": 1
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-confpct",
+    "note": "a percentage given as a probability"
+   },
+   {
+    "args": {
+     "N": 100,
+     "confidence": "NaN",
+     "k": 1
+    },
+    "call": "upper_bound",
+    "expect": "reject",
+    "id": "HO-BAD-confnan"
+   },
+   {
+    "args": {
+     "ebn0_db": 10,
+     "phase_deg": "NaN"
+    },
+    "call": "theory",
+    "expect": "reject",
+    "id": "HO-BAD-phasenan"
+   },
+   {
+    "args": {
+     "ebn0_db": 10,
+     "phase_deg": "Infinity"
+    },
+    "call": "theory",
+    "expect": "reject",
+    "id": "HO-BAD-phaseinf"
+   },
+   {
+    "args": {
+     "ebn0_db": "NaN",
+     "phase_deg": 0
+    },
+    "call": "theory",
+    "expect": "reject",
+    "id": "HO-BAD-ebn0nan"
+   },
+   {
+    "args": {
+     "ebn0_db": "10 dB",
+     "phase_deg": 0
+    },
+    "call": "theory",
+    "expect": "reject",
+    "id": "HO-BAD-ebn0str",
+    "note": "a string with a unit is ambiguous input"
+   },
+   {
+    "args": {
+     "ebn0_db": 10,
+     "phase_deg": {
+      "unit": "rad",
+      "value": 0.5
+     }
+    },
+    "call": "theory",
+    "expect": "reject",
+    "id": "HO-BAD-phaserad",
+    "note": "radians given where degrees are required"
+   },
+   {
+    "args": {
+     "confidence": 0.95,
+     "p": 1.5
+    },
+    "call": "detect",
+    "expect": "reject",
+    "id": "HO-BAD-detect-p-gt1"
+   },
+   {
+    "args": {
+     "confidence": 0.95,
+     "p": -1e-06
+    },
+    "call": "detect",
+    "expect": "reject",
+    "id": "HO-BAD-detect-pneg"
+   },
+   {
+    "args": {
+     "N": 0,
+     "ebn0_db": 10,
+     "phase_deg": 0,
+     "seed": 1
+    },
+    "call": "run_block",
+    "expect": "reject",
+    "id": "HO-BAD-run-bits0"
+   },
+   {
+    "args": {
+     "N": 1000000000000.0,
+     "ebn0_db": 10,
+     "phase_deg": 0,
+     "seed": 1
+    },
+    "call": "run_block",
+    "expect": "reject",
+    "id": "HO-BAD-run-toomany"
+   }
+  ],
+  "sizing": {
+   "confidences": [
+    0.95
+   ],
+   "detect_confidences": [
+    0.95,
+    0.999
+   ],
+   "detect_p": [
+    2e-07,
+    0.25,
+    3e-06
+   ],
+   "targets": [
+    2.5e-05,
+    1e-05
+   ]
+  },
+  "theory": [
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": -5,
+    "id": "HOTH-m5dB-179p9deg",
+    "phase_deg": 179.9
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": 2.5,
+    "id": "HOTH-2p5dB-179p9deg",
+    "phase_deg": 179.9
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": 6.5,
+    "id": "HOTH-6p5dB-179p9deg",
+    "phase_deg": 179.9
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": 9.25,
+    "id": "HOTH-9p25dB-179p9deg",
+    "phase_deg": 179.9
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": 13.5,
+    "id": "HOTH-13p5dB-179p9deg",
+    "phase_deg": 179.9
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-m75deg",
+    "phase_deg": -75
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-5deg",
+    "phase_deg": 5
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-22p5deg",
+    "phase_deg": 22.5
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-45deg",
+    "phase_deg": 45
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-89p9deg",
+    "phase_deg": 89.9
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-90p1deg",
+    "phase_deg": 90.1
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-135deg",
+    "phase_deg": 135
+   },
+   {
+    "ebn0_db": 25,
+    "id": "HOTH-25dB-179p9deg",
+    "phase_deg": 179.9
+   }
+  ],
+  "upper_bounds": [
+   {
+    "N": 12345,
+    "confidence": 0.975,
+    "id": "HO-UB-k7-N12345-c0p975",
+    "k": 7
+   },
+   {
+    "N": 299572,
+    "confidence": 0.95,
+    "id": "HO-UB-k0-N299572-c0p95",
+    "k": 0
+   },
+   {
+    "N": 299571,
+    "confidence": 0.95,
+    "id": "HO-UB-k0-N299571-c0p95",
+    "k": 0
+   },
+   {
+    "N": 2,
+    "confidence": 0.95,
+    "id": "HO-UB-k1-N2-c0p95",
+    "k": 1
+   },
+   {
+    "N": 100,
+    "confidence": 0.8,
+    "id": "HO-UB-k99-N100-c0p8",
+    "k": 99
+   },
+   {
+    "N": 1000000,
+    "confidence": 0.9999,
+    "id": "HO-UB-k2500-N1000000-c0p9999",
+    "k": 2500
+   }
+  ]
+ },
+ "conventions": {
+  "N": "independent decisions per block (denominator = all evaluated decisions)",
+  "bound": "one-sided upper confidence bound at confidence 1 - alpha, z = Phi^-1(1 - alpha); NOT two-sided, NOT z = 1.96",
+  "ebn0": "Eb/N0 in dB; gamma = 10^(dB/10); bipolar symbols s = +-1, Eb = 1; real decision-noise variance sigma^2 = 1/(2 gamma)",
+  "p": "theoretical bit-error probability p = 0.5 erfc(sqrt(gamma) cos(phi)) = Phi(-sqrt(2 gamma) cos(phi))",
+  "phase": "constant phase offset at the decision input in DEGREES; y = s cos(phi) + noise; hard decision sign(y), sign(0) = +1"
+ },
+ "description": "Withheld from development. Evaluate once against a frozen revision. If a case here is used to change code it becomes development evidence and is replaced (the old entry is kept and labelled).",
+ "manifest_id": "BER-HELDOUT-1",
+ "role": "heldout",
+ "schema_version": "commslab.ber.manifest/1"
+}

@@ -1,0 +1,97 @@
+{
+ "schema": "commslab.ber.manifest/1",
+ "protocol_id": "BER-BASEBAND-DRYRUN-001",
+ "version": "0.1.0",
+ "objective": "DRY RUN with synthetic data only: exercise the freeze, import, uncertainty and decision machinery of the baseband/SDR BER protocol. Not a measurement.",
+ "campaign_type": "SYNTHETIC_DRY_RUN",
+ "confidence": 0.95,
+ "configurations": [
+  {
+   "id": "C-6dB-0deg",
+   "ebn0Db_nominal": 6,
+   "phaseDeg_nominal": 0,
+   "N": 100000,
+   "blocks": 20
+  },
+  {
+   "id": "C-8dB-0deg",
+   "ebn0Db_nominal": 8,
+   "phaseDeg_nominal": 0,
+   "N": 100000,
+   "blocks": 20
+  },
+  {
+   "id": "C-8dB-15deg",
+   "ebn0Db_nominal": 8,
+   "phaseDeg_nominal": 15,
+   "N": 100000,
+   "blocks": 20
+  },
+  {
+   "id": "C-10dB-0deg",
+   "ebn0Db_nominal": 10,
+   "phaseDeg_nominal": 0,
+   "N": 1000000,
+   "blocks": 10
+  }
+ ],
+ "data_acquisition": {
+  "tx_sequence": "PRBS written to a file before the run, one file per block, SHA-256 recorded in the acquisition; the receiver decisions are stored hard-decided, one bit per symbol",
+  "alignment_method": "known preamble correlated against the received decisions; the offset found is stored per block",
+  "max_alignment_offset_bits": 64
+ },
+ "exclusion_rules": [
+  {
+   "id": "X1",
+   "description": "a block recorded while a logged interference or equipment event was active; the log entry must be cited in the reason"
+  },
+  {
+   "id": "X2",
+   "description": "a block in which the alignment preamble was not found within the allowed offset"
+  }
+ ],
+ "missing_data_policy": {
+  "max_missing_block_fraction": 0.1
+ },
+ "decision_rule": {
+  "alpha": 0.01,
+  "implementation_loss_allowance_db": 0.3,
+  "dispersion_alpha": 0.01
+ },
+ "uncertainty_budget": {
+  "components": [
+   {
+    "id": "snr-estimate",
+    "description": "uncertainty of the Eb/N0 set point",
+    "quantity": "ebn0_db",
+    "type": "B",
+    "distribution": "uniform",
+    "value": 0.2,
+    "sensitivity": 1,
+    "basis": "ILLUSTRATIVE value for the dry run only; replace with the figure derived from the signal-power and noise-power measurements and their calibration certificates"
+   },
+   {
+    "id": "noise-bandwidth",
+    "description": "equivalent noise bandwidth of the receive filter",
+    "quantity": "ebn0_db",
+    "type": "B",
+    "distribution": "normal",
+    "value": 0.1,
+    "sensitivity": 1,
+    "basis": "ILLUSTRATIVE value for the dry run only; replace with the figure from the filter measurement"
+   },
+   {
+    "id": "carrier-phase",
+    "description": "residual carrier phase offset",
+    "quantity": "phase_deg",
+    "type": "B",
+    "distribution": "normal",
+    "value": 1,
+    "sensitivity": 1,
+    "basis": "ILLUSTRATIVE value for the dry run only; replace with the figure from the carrier-recovery loop measurement"
+   }
+  ]
+ },
+ "instruments": [],
+ "notes_on_scope": "Ideal coherent BPSK in real AWGN of known variance, perfect timing, constant known phase offset, independent decisions. Not covered by the model: filtering and intersymbol interference, timing error, quantisation, fading, nonlinearity, colored or impulsive noise. A deviation from the model in a real receiver is expected and is what the implementation-loss allowance is for."
+}

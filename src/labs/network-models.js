@@ -2,16 +2,16 @@
 // Recovered from CommsLab v34 (main script lines 23815-25543).
 import { DB, LU, UNDB, lgx } from './lab-models.js';
 import { _createForOfIteratorHelper, _objectSpread, _toConsumableArray } from '../core/helpers.js';
+import { erfc } from '../engine/digital.js';
 
 export var l2f = function l2f(x) {
   var d = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 1;
   return Number.isFinite(x) ? (+x).toFixed(d) : 'n/a';
 };
+// erf from the engine's erfc (about 1e-15 relative; P1-4e). v34 used the Abramowitz and Stegun 7.1.26 fit, good to 1.5e-7 only.
 export var erfx = function erfx(x) {
-  var s = x < 0 ? -1 : 1,
-    t = 1 / (1 + 0.3275911 * Math.abs(x)),
-    y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-  return s * y;
+  var e = erfc(Math.abs(x));
+  return x < 0 ? e - 1 : 1 - e;
 };
 export var lgm = function lgm(x, lo, hi) {
   return Math.min(hi, Math.max(lo, x));

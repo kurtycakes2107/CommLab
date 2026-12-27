@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commslab.invalid/schemas/ber-raw-1.json",
+  "title": "CommsLab BER raw acquisition (commslab.ber.raw/1)",
+  "description": "Per-block counts (or transmitted/received bit strings) recorded against a frozen manifest. data_origin MEASURED needs the traceability fields; SYNTHETIC needs a generator and can never count as a measurement.",
+  "type": "object",
+  "required": ["schema", "manifest_digest", "data_origin", "configurations"],
+  "properties": {
+    "schema": { "const": "commslab.ber.raw/1" },
+    "manifest_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "acquisition_id": { "type": "string" },
+    "data_origin": { "enum": ["MEASURED", "SYNTHETIC"] },
+    "generator": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string", "minLength": 1 } } },
+    "operator": { "type": "string" }, "started_utc": { "type": "string" },
+    "instrument_ids": { "type": "array", "items": { "type": "string" } },
+    "raw_files": { "type": "array", "items": { "type": "object", "required": ["name", "sha256"], "properties": { "name": { "type": "string", "minLength": 1 }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "bytes": { "type": "integer", "minimum": 0 } } } },
+    "configurations": { "type": "array", "items": { "type": "object", "required": ["configuration_id", "blocks"],
+      "properties": { "configuration_id": { "type": "string" }, "measured_ebn0Db": { "type": "number" },
+        "blocks": { "type": "array", "items": { "type": "object", "required": ["block"],
+          "properties": { "block": { "type": "integer", "minimum": 0 }, "status": { "enum": ["OK", "EXCLUDED", "MISSING"] }, "errors": { "type": "integer", "minimum": 0 }, "decisions": { "type": "integer", "minimum": 1 },
+            "rule_id": { "type": "string" }, "reason": { "type": "string" }, "tx": { "type": "string", "pattern": "^[01]*$" }, "rx": { "type": "string", "pattern": "^[01]*$" }, "alignment_offset_bits": { "type": "integer", "minimum": 0 } } } } } } }
+  },
+  "allOf": [ { "if": { "properties": { "data_origin": { "const": "SYNTHETIC" } } }, "then": { "required": ["generator"], "properties": { "generator": { "type": "object" } } } } ]
+}

@@ -1,0 +1,213 @@
+{
+ "schema_version": "commslab.ber.run/1",
+ "run_id": "20261227T072729Z-10168515-heldout-full",
+ "set": "heldout",
+ "tier": "full",
+ "command": "node validation/scripts/run_ber_validation.mjs --set heldout --tier full",
+ "started_utc": "2026-12-27T07:27:29.833Z",
+ "elapsed_ms": 4706,
+ "revision_id": "1016851520d0199879ce29857ad7b82691186c63",
+ "working_tree_dirty": false,
+ "dirty_files": [],
+ "node": "v22.23.5",
+ "platform": "linux x64",
+ "input_digests": {
+  "validation/cases/ber/manifest-heldout.json": "f2bee9c10550ef148993531138f8956f8205be5eb0b4a5088a1a173bd96cfc59",
+  "validation/reference_cases/ber-reference-heldout.json": "e93db069688330b34b39d1f61d9132f5b22d90b5f9cd90ff358ef396fb70543f",
+  "validation/reference_cases/ber-bit-fixtures-heldout.json": "9488a99a1cd81d8cc595ab777c27c360536bacb00a290957e64b21a1bd3b1e1c"
+ },
+ "reference_provenance": {
+  "generator": "validation/reference/ber/generate_ber_fixtures.py",
+  "generator_sha256": "daeec55b1ffacfc47c295c9ea0a2f3e4010626541d259cc599d50722744a9aae",
+  "manifest_sha256": "f2bee9c10550ef148993531138f8956f8205be5eb0b4a5088a1a173bd96cfc59",
+  "python": "3.12.3",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "mpmath": "1.4.1",
+  "mp_dps": 60,
+  "generated_utc": "2026-12-27T01:59:02+00:00",
+  "note": "imports nothing from the application; every value is checked by at least two routes before it is written"
+ },
+ "family_wise": {
+  "family_alpha": 0.01,
+  "tests_planned": 11,
+  "per_test_alpha": 0.0009090909090909091,
+  "per_test_level": 0.9990909090909091,
+  "method": "Bonferroni; two-sided exact binomial prediction intervals at the per-test level; dispersion interval from chi-square"
+ },
+ "counts": {
+  "rows": 390,
+  "PASS": 386,
+  "FAIL": 0,
+  "NOT_APPLICABLE": 4,
+  "INCONCLUSIVE": 0,
+  "NOT_RUN": 0
+ },
+ "negative_controls": {
+  "total": 11,
+  "caught": 9,
+  "missed": 2
+ },
+ "by_requirement": {
+  "R01.1": {
+   "PASS": 53,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.2": {
+   "PASS": 48,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.4": {
+   "PASS": 136,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.4": {
+   "PASS": 40,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.3": {
+   "PASS": 17,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.5": {
+   "PASS": 20,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.1": {
+   "PASS": 24,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.7": {
+   "PASS": 12,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.6": {
+   "PASS": 19,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R03.3": {
+   "PASS": 1,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R03.2": {
+   "PASS": 5,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.9": {
+   "PASS": 11,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 4,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  }
+ },
+ "largest_residual_to_tolerance_ratio": {
+  "T3 ln P(K=0)": {
+   "case_id": "HOTH-6p5dB-22p5deg",
+   "ratio": 0.07915285710065693,
+   "abs_residual": 2.2964741219766438e-11,
+   "tolerance": 2.9013155129148e-10
+  },
+  "T2 ln p": {
+   "case_id": "HOTH-6p5dB-22p5deg",
+   "ratio": 0.0785161144094154,
+   "abs_residual": 7.904787935331115e-14,
+   "tolerance": 1.0067726854276423e-12
+  },
+  "T4 E[K] = N p": {
+   "case_id": "HOTH-6p5dB-22p5deg",
+   "ratio": 0.03966880740652129,
+   "abs_residual": 2.290789780090563e-11,
+   "tolerance": 5.774788630812159e-10
+  },
+  "T4 E[K]": {
+   "case_id": "HO-EXT-5dB-0deg",
+   "ratio": 0.020374020823421362,
+   "abs_residual": 2.432898327242583e-11,
+   "tolerance": 1.1941179153237127e-9
+  },
+  "T5 z (one-sided)": {
+   "case_id": "HO-UB-k2500-N1000000-c0p9999",
+   "ratio": 0.007761675365823829,
+   "abs_residual": 2.886579864025407e-14,
+   "tolerance": 3.7190164854556805e-12
+  },
+  "T1 p": {
+   "case_id": "HOTH-25dB-89p9deg",
+   "ratio": 0.005551115123125783,
+   "abs_residual": 5.551115123125783e-16,
+   "tolerance": 1e-13
+  },
+  "T5 Wald upper bound": {
+   "case_id": "HO-UB-k2500-N1000000-c0p9999",
+   "ratio": 0.00048443004462144304,
+   "abs_residual": 1.3010426069826053e-18,
+   "tolerance": 2.685718240286485e-15
+  },
+  "T5 Wilson upper bound": {
+   "case_id": "HO-UB-k2500-N1000000-c0p9999",
+   "ratio": 0.0004831694606928785,
+   "abs_residual": 1.3010426069826053e-18,
+   "tolerance": 2.6927252503021897e-15
+  },
+  "T3 ln P(K=0) from p alone, lnProbZeroErrors(N, p)": {
+   "case_id": "HOTH-2p5dB-45deg",
+   "ratio": 0.00018995365484721194,
+   "abs_residual": 1.8189894035458565e-12,
+   "tolerance": 9.57596422668966e-9
+  },
+  "T7 coverage of the one-sided wilson bound": {
+   "case_id": "HO-EXT-5dB-0deg",
+   "ratio": 0.00015054624213917123,
+   "abs_residual": 1.5054624213917123e-13,
+   "tolerance": 1e-9
+  },
+  "T7 coverage of the one-sided wald bound": {
+   "case_id": "HO-EXT-5dB-0deg",
+   "ratio": 0.00014199752484955752,
+   "abs_residual": 1.4199752484955752e-13,
+   "tolerance": 1e-9
+  },
+  "T7 coverage of the one-sided exact bound": {
+   "case_id": "HO-EXT-5dB-0deg",
+   "ratio": 0.00011313172620930344,
+   "abs_residual": 1.1313172620930345e-13,
+   "tolerance": 1e-9
+  }
+ },
+ "first_failures": [],
+ "exit_code": 1
+}
