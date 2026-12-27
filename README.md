@@ -52,6 +52,20 @@ Then open the address Vite prints (normally http://localhost:5173).
 | `npm run test:equiv` | Runs the same scripted session on the untouched v34 file and on both new builds and fails on any unexplained difference (about 3 minutes) |
 | `npm run perf` | Measures a build (default `dist/`) on a phone-sized viewport: elements, buttons, canvases, animation frames and React commits at idle, time to a usable UI at 1×/4×/6× CPU throttle, and time to open each heavy module (about 10 minutes) |
 
+### BER validation (module 16, "BER validation" panel)
+
+A seeded, bit-level experiment for **uncoded coherent BPSK in real AWGN** (a fixed number of decisions per block, error count of every block including empty ones, one-sided Wald, Wilson and exact upper bounds, the exact coverage of those bounds, N_detect and N_min), and the protocol for a later baseband/SDR measurement. **Everything it produces is simulated or synthetic. No measurement has been made.** The plan, the frozen pass criteria, the protocol, the data dictionary and the report are in `docs/validation/` (`VALIDATION_PLAN.md`, `LAB_PROTOCOL.md`, `DATA_DICTIONARY.md`, `UNCERTAINTY_BUDGET.md`, `VALIDATION_REPORT.md`).
+
+| Command | What it does |
+|---|---|
+| `node validation/scripts/run_ber_validation.mjs --set development --tier quick` | Every deterministic comparison with the independent Python references, the numeric negative controls and the case ledger (about 1 s). Writes `ledger.json/csv`, `negative_controls.json`, `run.json`, `SHA256SUMS` to `validation/results/ber/<run-id>/`. Exit 1 on any FAIL |
+| `node validation/scripts/run_ber_validation.mjs --set development --tier full` | Adds the seeded bit-level simulations (4 Appendix A cells and 21 extended cells, 100 blocks of 100,000 decisions each; about 30 s) |
+| `node validation/scripts/run_ber_validation.mjs --set heldout --tier full --require-clean` | The held-out set. **Run once per frozen revision**, on a clean tree; never rerun to make it pass |
+| `node validation/scripts/ber_fault_injection.mjs` | Injects 37 faults one at a time into a copy of the BER modules (the working tree is never changed) and checks that the tests and the runner catch each one (about 10 minutes) |
+| `node validation/scripts/ber_protocol_cli.mjs dryrun --out DIR` | Sends SYNTHETIC acquisitions through freeze, import, uncertainty and decision, to show every outcome class |
+| `node validation/scripts/ber_protocol_cli.mjs freeze\|verify\|analyze ...` | The commands for a real campaign (see `docs/validation/LAB_PROTOCOL.md`) |
+| `python validation/reference/ber/generate_ber_fixtures.py MANIFEST REFERENCE_OUT BITS_OUT` | Regenerates the independent reference fixtures of one set, for example `validation/cases/ber/manifest-development.json validation/reference_cases/ber-reference-development.json validation/reference_cases/ber-bit-fixtures-development.json` (Python 3.12, numpy 2.3.5, scipy 1.17.0, mpmath 1.4.1; imports nothing from the application). Compare the new files with `validation/cases/ber/FIXTURE_SHA256SUMS` before using them |
+
 ## Two builds from one source
 
 * **`dist/`** is a normal static site (index.html + assets). The main site's build copies it to `/commslab/`; it also works from any folder of any static host.

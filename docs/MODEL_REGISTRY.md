@@ -6,7 +6,7 @@ does not exist; `tests/engine/registry-simulators.test.js` fails if a simulator 
 table in prose, plus what is still missing.
 
 Classes used: Analytical · Numerical · Statistical · Empirical · Illustrative · Time-scaled visualization · Simplified educational approximation · Imported measurement data.
-Engine version 1.3.4; every entry below was last verified 2026-12-26 (the date its tests last passed in the session that edited it).
+Engine version 1.4.0; every entry below was last verified 2026-12-27 (the date its tests last passed in the session that edited it).
 
 ## Registered (in `src/engine/`, tested against independent references)
 
@@ -21,6 +21,7 @@ Engine version 1.3.4; every entry below was last verified 2026-12-26 (the date i
 | `analog-am-fm-pcm` | AM power split (m ≤ 1), FM index and Carson, PCM rate and SQNR, aliasing | Analytical | engine only |
 | `digital-ber` | erfc (10⁻¹⁵), Q and its inverse, BPSK/QPSK/coherent FSK/DPSK/non-coherent FSK error probability (exact), M-PSK and square M-QAM (nearest-neighbour approximation, measured against the exact symbol error rate), Clopper–Pearson upper bound on BER | Analytical (binary schemes), Approximation (M-ary) | Bench `berTheory`, Digital Lab Q and BER (module 17), `units.js` erfc/Q; the regression suite |
 | `statistics-monte-carlo` | Seeded generator and Gaussian draw, simulated BPSK errors with exact (Clopper–Pearson) and Wilson intervals, Student t quantiles and intervals, bits needed for a target error count; log-beta and incomplete beta function (`special.js`) | Statistical | Digital Lab, Bit errors page: the simulated run and its exact interval and seed; `berUpperBound` (Bench) uses the same quantile |
+| `ber-validation` | BER validation workspace (module 16): fixed-N seeded bit-level BPSK/AWGN blocks with a phase offset, one-sided Wald, Wilson and exact bounds, exact coverage, N_detect and N_min, empty-block handling, export/import of every block, in-page comparison with the independent Python reference, and the baseband/SDR acquisition protocol (manifest freeze, importer, uncertainty budget, decision rule). All data SIMULATED or SYNTHETIC | Statistical | Module 16, "BER validation" panel; `validation/scripts/` |
 | `dsp-spectrum` | Radix-2 FFT, six windows, coherent gain, ENBW, calibrated one-sided amplitude spectrum | Numerical | engine only; module 3 does not use it yet |
 | `constants-units` | 2019-SI exact constants, CODATA 2022 vacuum constants, textbook set, dimension-checked conversion (`convert`, `Quantity`), dB helpers | Analytical | `src/core/units.js` takes its constants from here; the formula calculators' unit selectors (module 7) convert with `Quantity` |
 
