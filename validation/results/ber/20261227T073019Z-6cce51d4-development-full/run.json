@@ -1,0 +1,221 @@
+{
+ "schema_version": "commslab.ber.run/1",
+ "run_id": "20261227T073019Z-6cce51d4-development-full",
+ "set": "development",
+ "tier": "full",
+ "command": "node validation/scripts/run_ber_validation.mjs --set development --tier full",
+ "started_utc": "2026-12-27T07:30:19.829Z",
+ "elapsed_ms": 17543,
+ "revision_id": "6cce51d4b141435c9607a92c05713439ccd880ab",
+ "working_tree_dirty": false,
+ "dirty_files": [],
+ "node": "v22.23.5",
+ "platform": "linux x64",
+ "input_digests": {
+  "validation/cases/ber/manifest-development.json": "c63ed046cf0f5a555f23d499259ca2a2d9c5809214baa36fe627434c76d7e9c0",
+  "validation/reference_cases/ber-reference-development.json": "3549c29989987b140acbbdc87ae1891d3b21e07f0f06991b6a1726ab3a6025cb",
+  "validation/reference_cases/ber-bit-fixtures-development.json": "a2bb7b64deb49be5f555b1562b11585ef078fa5fb96aa80a01bcd01f1ead67b0"
+ },
+ "reference_provenance": {
+  "generator": "validation/reference/ber/generate_ber_fixtures.py",
+  "generator_sha256": "daeec55b1ffacfc47c295c9ea0a2f3e4010626541d259cc599d50722744a9aae",
+  "manifest_sha256": "c63ed046cf0f5a555f23d499259ca2a2d9c5809214baa36fe627434c76d7e9c0",
+  "python": "3.12.3",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "mpmath": "1.4.1",
+  "mp_dps": 60,
+  "generated_utc": "2026-12-27T01:58:44+00:00",
+  "note": "imports nothing from the application; every value is checked by at least two routes before it is written"
+ },
+ "family_wise": {
+  "family_alpha": 0.01,
+  "tests_planned": 52,
+  "per_test_alpha": 0.0001923076923076923,
+  "per_test_level": 0.9998076923076923,
+  "method": "Bonferroni; two-sided exact binomial prediction intervals at the per-test level; dispersion interval from chi-square"
+ },
+ "counts": {
+  "rows": 1380,
+  "PASS": 1365,
+  "FAIL": 0,
+  "NOT_APPLICABLE": 15,
+  "INCONCLUSIVE": 0,
+  "NOT_RUN": 0
+ },
+ "negative_controls": {
+  "total": 11,
+  "caught": 11,
+  "missed": 0,
+  "not_exercised": 0
+ },
+ "by_requirement": {
+  "R01.1": {
+   "PASS": 105,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.2": {
+   "PASS": 80,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.4": {
+   "PASS": 247,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.4": {
+   "PASS": 168,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.3": {
+   "PASS": 195,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.5": {
+   "PASS": 108,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.1": {
+   "PASS": 348,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R02.2": {
+   "PASS": 4,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.7": {
+   "PASS": 28,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R03.3": {
+   "PASS": 1,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R03.2": {
+   "PASS": 25,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.8": {
+   "PASS": 8,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 0,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  },
+  "R01.9": {
+   "PASS": 48,
+   "FAIL": 0,
+   "NOT_APPLICABLE": 15,
+   "INCONCLUSIVE": 0,
+   "NOT_RUN": 0
+  }
+ },
+ "largest_residual_to_tolerance_ratio": {
+  "statistical (manuscript Appendix A) empty-block fraction of 100,000 AGGREGATE binomial draws (not bit-level)": {
+   "case_id": "ORIG-10dB",
+   "ratio": 0.35290566603640716,
+   "abs_residual": 0.002117433996218443,
+   "tolerance": 0.006
+  },
+  "T2 ln p": {
+   "case_id": "TH-40dB-60deg",
+   "ratio": 0.2507386707844,
+   "abs_residual": 1.3642420526593924e-12,
+   "tolerance": 5.440892098500628e-12
+  },
+  "T3 ln P(K=0)": {
+   "case_id": "TH-12dB-60deg",
+   "ratio": 0.08438546666642811,
+   "abs_residual": 2.0747847884194925e-11,
+   "tolerance": 2.458699193572066e-10
+  },
+  "T4 E[K] = N p": {
+   "case_id": "TH-30dB-60deg",
+   "ratio": 0.04650702817409666,
+   "abs_residual": 5.402265721214799e-119,
+   "tolerance": 1.161602005828387e-117
+  },
+  "T4 E[K]": {
+   "case_id": "EXT-6dB-0deg",
+   "ratio": 0.028875468828611094,
+   "abs_residual": 1.3841372492606752e-11,
+   "tolerance": 4.793471086049382e-10
+  },
+  "T6 beta route vs tail route": {
+   "case_id": "UB-k50000-N100000-c0.95",
+   "ratio": 0.008757099259791686,
+   "abs_residual": 4.4013681588239706e-12,
+   "tolerance": 5.02605717744105e-10
+  },
+  "T6 exact upper bound (bisection on the binomial tail)": {
+   "case_id": "UB-k50000-N100000-c0.95",
+   "ratio": 0.008731475621634248,
+   "abs_residual": 4.388489571738319e-12,
+   "tolerance": 5.026057177397165e-10
+  },
+  "T5 Wilson upper bound": {
+   "case_id": "UB-k0-N100000-c0.99",
+   "ratio": 0.002754781501175712,
+   "abs_residual": 1.4907779871675686e-19,
+   "tolerance": 5.4116015608908366e-17
+  },
+  "T1 p": {
+   "case_id": "TH-12dB-120deg",
+   "ratio": 0.002220446049250313,
+   "abs_residual": 2.220446049250313e-16,
+   "tolerance": 1e-13
+  },
+  "T5 z (one-sided)": {
+   "case_id": "UB-k0-N100000-c0.99",
+   "ratio": 0.0013362681066055658,
+   "abs_residual": 3.1086244689504383e-15,
+   "tolerance": 2.3263478740408413e-12
+  },
+  "T6 exact upper bound (beta quantile)": {
+   "case_id": "UB-k1-N100000-c0.95",
+   "ratio": 0.0010561986038327045,
+   "abs_residual": 5.0103692895986374e-17,
+   "tolerance": 4.743775717386055e-14
+  },
+  "T5 Wald upper bound": {
+   "case_id": "UB-k1-N10-c0.99",
+   "ratio": 0.0010385727966357096,
+   "abs_residual": 3.3306690738754696e-16,
+   "tolerance": 3.206967373557866e-13
+  }
+ },
+ "first_failures": [],
+ "exit_code": 0
+}

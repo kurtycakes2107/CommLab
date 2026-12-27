@@ -1,0 +1,656 @@
+{
+ "schema_version": "commslab.ber.fault_injection/1",
+ "node": "v22.23.5",
+ "summary": {
+  "mutants": 37,
+  "detected": 37,
+  "survived": [],
+  "invalid": [],
+  "control": "CONTROL_OK"
+ },
+ "results": [
+  {
+   "id": "M00",
+   "what": "control: the unmutated engine (must NOT be detected)",
+   "status": "CONTROL_OK",
+   "channels": {
+    "unit_tests": {
+     "detected": false,
+     "failed": 0
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  238 ms"
+    },
+    "runner_full": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/full: 1380 rows  PASS 1365  FAIL 0  N/A 15;  negative controls 11/11 caught;  17436 ms"
+    }
+   }
+  },
+  {
+   "id": "M01",
+   "what": "noise variance 1/gamma instead of 1/(2 gamma) (the 3 dB error), in the noise scale used by the simulator and by decideBlock",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 4
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1272  FAIL 12  N/A 0;  negative controls 7/8 caught;  230 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1380 rows  PASS 1314  FAIL 51  N/A 15;  negative controls 10/11 caught;  17516 ms"
+    }
+   }
+  },
+  {
+   "id": "M02",
+   "what": "theory p = erfc(x) instead of 0.5 erfc(x)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 8
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 999  FAIL 285  N/A 0;  negative controls 8/8 caught;  231 ms"
+    }
+   }
+  },
+  {
+   "id": "M03",
+   "what": "wrong phase factor: cos^2(phi) in the erfc argument",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 9
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1073  FAIL 211  N/A 0;  negative controls 8/8 caught;  231 ms"
+    }
+   }
+  },
+  {
+   "id": "M04",
+   "what": "phase given in degrees but passed to Math.cos as radians",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 10
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1014  FAIL 270  N/A 0;  negative controls 8/8 caught;  306 ms"
+    }
+   }
+  },
+  {
+   "id": "M05",
+   "what": "two-sided z (alpha/2) used for the one-sided Wald/Wilson bounds",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 5
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1016  FAIL 268  N/A 0;  negative controls 8/8 caught;  227 ms"
+    }
+   }
+  },
+  {
+   "id": "M06",
+   "what": "exact k = 0 bound by the first-order formula -ln(1 - C)/N",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 4
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1240  FAIL 44  N/A 0;  negative controls 8/8 caught;  226 ms"
+    }
+   }
+  },
+  {
+   "id": "M07",
+   "what": "Clopper-Pearson beta parameters shifted: (k, N - k + 1) instead of (k + 1, N - k)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1158  FAIL 126  N/A 0;  negative controls 8/8 caught;  310 ms"
+    }
+   }
+  },
+  {
+   "id": "M08",
+   "what": "Wilson score centre term z^2/N instead of z^2/(2N)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1185  FAIL 99  N/A 0;  negative controls 8/8 caught;  237 ms"
+    }
+   }
+  },
+  {
+   "id": "M09",
+   "what": "Wilson bound at k = N left to floating-point rounding (not defined as 1)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  230 ms"
+    }
+   }
+  },
+  {
+   "id": "M10",
+   "what": "N_min computed with log(1 - x) instead of log1p(-x) (cancellation for small targets)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1278  FAIL 6  N/A 0;  negative controls 8/8 caught;  231 ms"
+    }
+   }
+  },
+  {
+   "id": "M11",
+   "what": "N_detect computed with log(1 - p) instead of log1p(-p)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1279  FAIL 5  N/A 0;  negative controls 8/8 caught;  222 ms"
+    }
+   }
+  },
+  {
+   "id": "M12",
+   "what": "ln P(K=0) computed as N log(1 - p) instead of N log1p(-p)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1277  FAIL 7  N/A 0;  negative controls 8/8 caught;  229 ms"
+    }
+   }
+  },
+  {
+   "id": "M13",
+   "what": "tie convention: sign(0) = -1 in decideBlock",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1282  FAIL 2  N/A 0;  negative controls 8/8 caught;  224 ms"
+    }
+   }
+  },
+  {
+   "id": "M14",
+   "what": "noise stream shares the bit stream (same tag)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  228 ms"
+    },
+    "runner_full": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/full: 1380 rows  PASS 1365  FAIL 0  N/A 15;  negative controls 11/11 caught;  17340 ms"
+    }
+   }
+  },
+  {
+   "id": "M15",
+   "what": "every block reuses block index 0 (identical blocks)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  233 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1380 rows  PASS 1338  FAIL 27  N/A 15;  negative controls 10/11 caught, 1 not exercised;  17650 ms"
+    }
+   }
+  },
+  {
+   "id": "M16",
+   "what": "empty blocks left out of the pooled totals",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  231 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1380 rows  PASS 1354  FAIL 11  N/A 15;  negative controls 10/11 caught;  17247 ms"
+    }
+   }
+  },
+  {
+   "id": "M17",
+   "what": "simulated decision made on the wrong side (error when y > 0 for s = +1)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 4
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  228 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1380 rows  PASS 1326  FAIL 39  N/A 15;  negative controls 10/11 caught, 1 not exercised;  17320 ms"
+    }
+   }
+  },
+  {
+   "id": "M18",
+   "what": "a run that is cancelled still reports status complete",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  232 ms"
+    }
+   }
+  },
+  {
+   "id": "M19",
+   "what": "seed ignored: every run uses seed 1",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": 0,
+     "first": "BER validation development/quick: 1284 rows  PASS 1284  FAIL 0  N/A 0;  negative controls 8/8 caught;  227 ms"
+    },
+    "runner_full": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/full: 1380 rows  PASS 1340  FAIL 25  N/A 15;  negative controls 11/11 caught;  17328 ms"
+    }
+   }
+  },
+  {
+   "id": "P01",
+   "what": "manifest digest leaves out the configurations",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P02",
+   "what": "uniform distribution divisor 2 instead of sqrt(3)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 2
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P03",
+   "what": "FAIL only when the measurement is above the zone (better-than-ideal not detected)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P04",
+   "what": "the implementation-loss allowance is not applied to the acceptance zone",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P05",
+   "what": "two-sided exact interval uses alpha instead of alpha/2 at the lower end",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P06",
+   "what": "the missing-block gate is switched off",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P07",
+   "what": "a block with the wrong number of decisions is accepted",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P08",
+   "what": "the alignment offset is ignored when counting bit errors",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P09",
+   "what": "dispersion check uses B degrees of freedom instead of B - 1",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P10",
+   "what": "dispersion measured around the model mean instead of the observed mean",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 4
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P11",
+   "what": "synthetic data can be classified as measured when traceability fields are present",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 17
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "P12",
+   "what": "an excluded block is accepted under a rule the manifest does not define",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "R01",
+   "what": "the raw digest leaves out N",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "R02",
+   "what": "a stored analysis that disagrees with the counts is not reported",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "R03",
+   "what": "a record that claims to be measured is accepted by the simulator importer",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "R04",
+   "what": "a block with fewer decisions than N is accepted",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 1
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "H01",
+   "what": "SHA-256 rotation constant wrong in sigma1 (19 -> 18)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": false,
+     "exit": null,
+     "first": "not applicable: the runner does not import this module"
+    }
+   }
+  },
+  {
+   "id": "M20",
+   "what": "exact coverage counts the lower tail instead of the upper (cum > alpha)",
+   "status": "DETECTED",
+   "channels": {
+    "unit_tests": {
+     "detected": true,
+     "failed": 3
+    },
+    "runner_quick": {
+     "detected": true,
+     "exit": 1,
+     "first": "BER validation development/quick: 1284 rows  PASS 1230  FAIL 54  N/A 0;  negative controls 8/8 caught;  227 ms"
+    }
+   }
+  }
+ ]
+}

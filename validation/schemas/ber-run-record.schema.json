@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commslab.invalid/schemas/ber-run-record-1.json",
+  "title": "CommsLab BER simulator record (commslab.ber.run/1)",
+  "description": "Export of a seeded bit-level BER run: configuration, every block (empty ones included) and the analysis recomputable from them. Always SIMULATED. Non-finite numbers are written as the strings NaN, Infinity, -Infinity.",
+  "type": "object",
+  "required": ["schema", "data_origin", "evidence_class", "notice", "noise_convention", "config", "blocks", "status", "raw_digest", "analysis"],
+  "properties": {
+    "schema": { "const": "commslab.ber.run/1" }, "data_origin": { "const": "SIMULATED" }, "evidence_class": { "const": "APP_NUMERICAL" },
+    "notice": { "type": "string", "minLength": 1 }, "noise_convention": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["complete", "cancelled"] },
+    "config": { "type": "object", "required": ["ebn0Db", "phaseDeg", "N", "blocksPlanned", "seed", "seedSource", "confidence"],
+      "properties": { "ebn0Db": { "type": "number" }, "phaseDeg": { "type": "number" }, "N": { "type": "integer", "minimum": 1 }, "blocksPlanned": { "type": "integer", "minimum": 1 }, "seed": { "type": "number" }, "seedSource": { "enum": ["given", "generated"] }, "confidence": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 } } },
+    "blocks": { "type": "array", "items": { "type": "object", "required": ["block", "decisionsEvaluated", "errors"], "properties": { "block": { "type": "integer", "minimum": 0 }, "decisionsEvaluated": { "type": "integer", "minimum": 1 }, "errors": { "type": "integer", "minimum": 0 } } } },
+    "cancelled_block": { "type": ["object", "null"] },
+    "raw_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "analysis": { "type": ["object", "null"], "properties": { "theory": { "type": "object" }, "sizing": { "type": "object" }, "pooled": { "type": "object", "required": ["decisions", "errors", "bounds"], "properties": { "decisions": { "type": "integer", "minimum": 1 }, "errors": { "type": "integer", "minimum": 0 }, "bounds": { "type": "object" } } }, "dispersion": { "type": "object" }, "perBlock": { "type": "array" } } }
+  }
+}

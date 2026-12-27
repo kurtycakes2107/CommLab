@@ -32,6 +32,7 @@ Order and exit criteria: `docs/IMPLEMENTATION_PLAN.md`. State: `docs/IMPLEMENTAT
 * Decide with the owner whether the navigation and home page should be restructured (nothing measured calls for it).
 
 ## Engineering
+* **BER validation follow-ups (G5 and beyond).** Physical measurements (gate G5) need a transmit/receive pair or a baseband loopback with an adjustable noise source, calibrated power and noise instruments, and a named operator and reviewer: see the prerequisites table in `docs/validation/LAB_PROTOCOL.md`. Software items left: run the simulator in a Web Worker so a long run does not share the main thread; correlated components in the uncertainty budget; a coded-BER and a QPSK/QAM version of the same protocol; a longer-memory generator cross-check (a test against a second independent PRNG family); promote the held-out set to development evidence after any change that it informs and write a new held-out set.
 * **Es/N0 from link SNR (decision 5 chose disclosure only).** If wanted later: offer the exact conversion
   Es/N0 = SNR + 10 log(B/R_s) as an option, keep the simple link as the default, and update the challenges that depend on it.
   An external audit patch made it the default in the Bench panel only; that was not applied because `BD.ctx` in

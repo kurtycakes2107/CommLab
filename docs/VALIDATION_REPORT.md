@@ -312,3 +312,7 @@ Run on the final source of branch `upgrade/p1-4e-findings`, 2026-12-26.
 * None of this is a comparison with measurements; the handover and radio-link-failure rules, the analyzer's noise and phase-noise numbers, and the 4G/5G presets are still the lab's own.
 * The gas table is unchanged (only its description), and the Vigants form is unchanged (only its description); P.530-17 itself is ITU-Rpy's implementation, not the Recommendation text.
 * The equivalence run does not exercise the changed texts, the channel scenario or a 180 km/h drive.
+
+## 14. BER validation (coherent BPSK in AWGN): see `docs/validation/VALIDATION_REPORT.md`
+
+A separate report covers the BER validation workspace, its frozen criteria, the comparison with independent references, the negative controls, the injected faults, the held-out evaluation (run once, exit 1, explained) and the synthetic rehearsal of the acquisition protocol. **No physical measurement was made; gate G5 is NOT_RUN.** Engine 1.4.0.

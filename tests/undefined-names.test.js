@@ -14,6 +14,7 @@ const BROWSER_GLOBALS = new Set([
   'window', 'document', 'navigator', 'localStorage', 'performance', 'fetch', 'URL', 'Blob', 'FileReader', 'Image', 'CSS',
   'CustomEvent', 'XMLSerializer', 'IntersectionObserver', 'ResizeObserver', 'getComputedStyle', 'btoa',
   'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
+  'AbortController', 'TextEncoder',   // BER experiment: cancel signal for the chunked runner; UTF-8 bytes for the SHA-256 in engine/hash.js
 ]);
 const missing = (code) => findUndefinedNames(code).filter((n) => !ES_GLOBALS.has(n) && !BROWSER_GLOBALS.has(n));
 

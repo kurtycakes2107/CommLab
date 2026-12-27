@@ -14,7 +14,7 @@ Baseline measured and recorded (`docs/ENGINEERING_AUDIT.md`); findings F-1…F-1
 | 17 regression tests (TEST 1–17) and edge-case tests | done: `tests/engine/regression.test.js`, `edge-cases.test.js` |
 | External reference generation (numpy, scipy, mpmath, scikit-rf) and generated JS fixture | done: `validation/` |
 | In-app Verification (engine) panel, categories, JSON export, NOT IMPLEMENTED labelling | done in module 16 |
-| Model registry and Model information panels | done: 39 registry entries (10 engine, 29 simulator screens) and a panel on every simulator screen (P1-4) |
+| Model registry and Model information panels | done: 40 registry entries (11 engine, 29 simulator screens) and a panel on every simulator screen (P1-4) |
 | Link Lab: path-model note, feeder physical temperature, NF-shortcut note, capacity caption | done |
 | Link Lab computed through the engine | done (`linkMath`) |
 | Other production code computed through the engine | **partly done**: Smith chart arithmetic, Bench receiver relations and BER, Q function and Digital Lab BER (P1-2); the copies that are kept on purpose are counted by a test (P1-2b); scope/spectrum (module 3) is not (P3) |

@@ -1,0 +1,90 @@
+[
+ {
+  "id": "NC1a",
+  "requirement": "R02.8",
+  "description": "3 dB noise-scaling error: p computed at Eb/N0 - 3 dB, compared with T1",
+  "caught": 51,
+  "total": 51,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC2a",
+  "requirement": "R02.8",
+  "description": "wrong phase factor: cos^2(phi) instead of cos(phi) in the erfc argument",
+  "caught": 38,
+  "total": 38,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC2b",
+  "requirement": "R02.8",
+  "description": "wrong phase factor: sin(phi) instead of cos(phi)",
+  "caught": 38,
+  "total": 38,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC3",
+  "requirement": "R02.8",
+  "description": "a zero error count taken as an exact BER of 0 (compared with the theoretical p > 0 of the stress cells)",
+  "caught": 2,
+  "total": 2,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC4",
+  "requirement": "R02.8",
+  "description": "two-sided z = 1.96 used for a one-sided 95 % Wald bound",
+  "caught": 20,
+  "total": 20,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": "1 row(s) excluded as equivalent: the Wald bound is clamped to 1 for either z, so no comparator could tell the two apart",
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC5",
+  "requirement": "R02.8",
+  "description": "wrong confidence level: the exact bound at confidence + 0.02",
+  "caught": 63,
+  "total": 63,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC6",
+  "requirement": "R01.7",
+  "description": "one corrupted noise sample forcing one decision to flip: the exact comparator must report exactly that one mismatch in every fixture",
+  "caught": 10,
+  "total": 10,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC7",
+  "requirement": "R01.7",
+  "description": "wrong tie convention (sign(0) = -1): the tie fixture must fail",
+  "caught": 1,
+  "total": 1,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ }
+]
