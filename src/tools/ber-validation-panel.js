@@ -5,6 +5,7 @@
 // measurement. The physical experiment that would test the model against hardware has not been run: docs/validation/LAB_PROTOCOL.md says what it needs.
 import * as React from 'react';
 import { Box } from '../labs/lab-ui.js';
+import { ScreenModels } from '../ui/model-info.js';
 import { DgNum } from '../digital/digital-lab.js';
 import { F_INPUT } from '../reference/formula-data.js';
 import { sySaveFile, syDay } from '../sync/offline-sync.js';
@@ -140,7 +141,7 @@ export function BerValidationPanel() {
         React.createElement(DgNum, { id: 'ber-ebn0', label: 'Eb/N0', unit: 'dB', value: prm.ebn0Db, onChange: set('ebn0Db'), min: -10, max: 30, step: 0.1 }),
         React.createElement(DgNum, { id: 'ber-phase', label: 'Phase offset \u03C6', unit: '\u00B0', value: prm.phaseDeg, onChange: set('phaseDeg'), min: -360, max: 360, step: 1, hint: 'p = \u00BD erfc(\u221A\u03B3 cos \u03C6)' }),
         React.createElement(DgNum, { id: 'ber-n', label: 'Decisions per block N', value: prm.N, onChange: function (v) { set('N')(Math.round(v)); }, min: 1, max: MAX_N, step: 1000 }),
-        React.createElement(DgNum, { id: 'ber-blocks', label: 'Blocks', value: prm.blocks, onChange: function (v) { set('blocks')(Math.round(v)); }, min: 1, max: MAX_BLOCKS, step: 1 }),
+        React.createElement(DgNum, { id: 'ber-blocks', label: 'Blocks to run', value: prm.blocks, onChange: function (v) { set('blocks')(Math.round(v)); }, min: 1, max: MAX_BLOCKS, step: 1 }),
         React.createElement('div', { className: 'min-w-0' }, React.createElement('label', { htmlFor: 'ber-conf', className: 'lab block mb-0.5' }, 'Confidence of the one-sided bounds'),
           React.createElement('select', { id: 'ber-conf', className: 'mono', value: prm.confidence, onChange: function (e) { set('confidence')(+e.target.value); }, style: F_INPUT }, [0.9, 0.95, 0.99].map(function (c) { return React.createElement('option', { key: c, value: c }, Math.round(c * 100) + ' %'); }))),
         React.createElement('div', { className: 'min-w-0' },
@@ -186,5 +187,6 @@ export function BerValidationPanel() {
           React.createElement('div', { className: 'overflow-auto', style: { maxHeight: 360 }, tabIndex: 0, role: 'region', 'aria-label': 'Every compared value, scrollable' }, React.createElement('table', { className: 'mono text-[12px] w-full' },
             React.createElement('thead', null, React.createElement('tr', null, ['Case', 'Quantity', 'Application', 'Reference', 'Residual', 'OK'].map(function (h) { return React.createElement('th', { key: h, scope: 'col', className: 'text-left pr-2' }, h); }))),
             React.createElement('tbody', null, cmp.rows.map(function (r, i) { return React.createElement('tr', { key: i }, React.createElement('th', { scope: 'row', className: 'text-left pr-2' }, r.id), React.createElement('td', { className: 'pr-2' }, r.quantity), React.createElement('td', { className: 'pr-2' }, String(r.app)), React.createElement('td', { className: 'pr-2' }, String(r.ref)), React.createElement('td', { className: 'pr-2' }, r.residual === null ? 'n/a' : sci(r.residual, 2)), React.createElement('td', { className: r.ok ? 'g' : 'r' }, r.ok ? 'yes' : 'NO')); }))))))),
-    React.createElement('p', { className: 'm-0 d text-[12px] max-w-3xl' }, 'Scope: ideal coherent BPSK, real AWGN of known variance, perfect timing and a constant known phase offset, independent decisions. Not covered: filtering, intersymbol interference, fading, quantisation, a real receiver. The physical test of the model has not been run; see docs/validation/LAB_PROTOCOL.md.'));
+    React.createElement('p', { className: 'm-0 d text-[12px] max-w-3xl' }, 'Scope: ideal coherent BPSK, real AWGN of known variance, perfect timing and a constant known phase offset, independent decisions. Not covered: filtering, intersymbol interference, fading, quantisation, a real receiver. The physical test of the model has not been run; see docs/validation/LAB_PROTOCOL.md.'),
+    React.createElement(ScreenModels, { screen: 'm16:ber' }));
 }

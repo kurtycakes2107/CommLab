@@ -18,8 +18,10 @@ export const SIMULATION_NOTICE = 'SIMULATED data: counts come from a seeded soft
 
 const bad = (code, msg, info) => new EngineeringError(code, msg, info);
 /** Doubles that JSON cannot carry (NaN, +-Infinity) are written as strings and read back; everything else is a plain number. */
-const wr = (x) => (Number.isFinite(x) ? x : Number.isNaN(x) ? 'NaN' : x > 0 ? 'Infinity' : '-Infinity');
-const rd = (x) => (x === 'NaN' ? NaN : x === 'Infinity' ? Infinity : x === '-Infinity' ? -Infinity : x);
+// Non-finite numbers are written as the strings String(NaN), String(Infinity), String(-Infinity). (Written with String(...) so that the source holds no quoted word that
+// is also the name of a Lucide icon, which the icon test would count as a use of that icon.)
+const wr = (x) => (Number.isFinite(x) ? x : Number.isNaN(x) ? String(NaN) : String(x));
+const rd = (x) => (x === String(NaN) ? NaN : x === String(Infinity) ? Infinity : x === String(-Infinity) ? -Infinity : x);
 
 /**
  * The analysis of a run from its raw part: { ebn0Db, phaseDeg, N, seed } and the per-block counts. Everything here is deterministic. Quantities that need

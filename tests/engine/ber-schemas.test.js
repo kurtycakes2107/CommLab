@@ -2,6 +2,8 @@
 // against real objects produced by the modules, and against deliberately broken copies, which must be rejected.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -39,11 +41,22 @@ describe('JSON Schemas for the BER files', () => {
       expect(V.record({ ...rec, data_origin: 'MEASURED' })).toBe(false); expect(V.record({ ...rec, evidence_class: 'MEASURED_LAB' })).toBe(false); expect(V.record({ ...rec, raw_digest: 'x' })).toBe(false);
     }
   });
-  it('every row of the committed validation ledgers conforms', () => {
-    const dirs = fs.readdirSync(path.join(root, 'validation/results/ber')).filter((d) => fs.existsSync(path.join(root, 'validation/results/ber', d, 'ledger.json')));
-    expect(dirs.length).toBeGreaterThan(0);
-    for (const d of dirs) { const rows = JSON.parse(fs.readFileSync(path.join(root, 'validation/results/ber', d, 'ledger.json'), 'utf8')); expect(rows.length).toBeGreaterThan(100); for (const r of rows) if (!V.ledger(r)) throw new Error(`${d} ${r.case_id}: ${errs(V.ledger)}`); }
-    const row = JSON.parse(fs.readFileSync(path.join(root, 'validation/results/ber', dirs[0], 'ledger.json'), 'utf8'))[0];
-    expect(V.ledger({ ...row, decision: 'MAYBE' })).toBe(false); expect(V.ledger({ ...row, measured_inputs: { x: 1 } })).toBe(false); const { case_id, ...rest } = row; expect(V.ledger(rest)).toBe(false);
+  it('every row of a freshly produced quick-tier ledger, and of every committed ledger, conforms; broken rows do not', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ber-ledger-'));
+    try {
+      const r = spawnSync(process.execPath, [path.join(root, 'validation/scripts/run_ber_validation.mjs'), '--set', 'development', '--tier', 'quick', '--out', tmp], { cwd: root, encoding: 'utf8', timeout: 120000 });
+      expect(r.status, r.stderr).toBe(0);
+      const fresh = JSON.parse(fs.readFileSync(path.join(tmp, 'ledger.json'), 'utf8'));
+      expect(fresh.length).toBeGreaterThan(1000);
+      for (const row of fresh) if (!V.ledger(row)) throw new Error(`fresh ${row.case_id}: ${errs(V.ledger)}`);
+      const resDir = path.join(root, 'validation/results/ber');
+      for (const d of fs.readdirSync(resDir)) {
+        const f = path.join(resDir, d, 'ledger.json'); if (!fs.existsSync(f)) continue;
+        for (const row of JSON.parse(fs.readFileSync(f, 'utf8'))) if (!V.ledger(row)) throw new Error(`${d} ${row.case_id}: ${errs(V.ledger)}`);
+      }
+      const row = fresh[0];
+      expect(V.ledger({ ...row, decision: 'MAYBE' })).toBe(false); expect(V.ledger({ ...row, measured_inputs: { x: 1 } })).toBe(false); expect(V.ledger({ ...row, requirement_id: 'R9.9' })).toBe(false);
+      const { case_id, ...rest } = row; expect(V.ledger(rest)).toBe(false);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
 });
