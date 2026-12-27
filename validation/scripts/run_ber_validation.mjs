@@ -9,7 +9,7 @@
 // The acceptance rules are the frozen T1 to T12 and the statistical rules of docs/validation/VALIDATION_PLAN.md. Nothing here changes a tolerance.
 // The reference values are read from validation/reference_cases/ber-*.json and are never computed here; the manifests are inputs only.
 // A stochastic cell is run ONCE with its manifest seed. A failure is reported as a failure, never rerun.
-// Exit code: 0 all required cases PASS and all negative controls were CAUGHT; 1 otherwise; 2 setup problem (digest mismatch, missing file).
+// Exit code: 0 all required cases PASS and no negative control was MISSED (a control with no applicable case in the set is listed as NOT EXERCISED, never as caught); 1 otherwise; 2 setup problem (digest mismatch, missing file).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -170,25 +170,30 @@ for (const m of REF.malformed || []) {
 
 // ---- numeric negative controls: every wrong implementation must FAIL the comparator the correct one passes -----------------------------------------
 function nc(id, requirement, description, caught, total, detail) {
-  negatives.push({ id, requirement, description, caught, total, decision: caught === total ? 'PASS' : 'FAIL', meaning: caught === total ? 'CAUGHT: the comparator failed the wrong implementation in every case' : `MISSED: the comparator accepted the wrong implementation in ${total - caught} of ${total} cases`, detail: detail || null, evidence_class: 'NEGATIVE_CONTROL' });
+  negatives.push({ id, requirement, description, caught, total, decision: total === 0 ? 'NOT_APPLICABLE' : caught === total ? 'PASS' : 'FAIL', meaning: total === 0 ? 'NOT EXERCISED: this set holds no case in which the wrong implementation differs from the right one, so the control proves nothing here (it is not counted as caught)' : caught === total ? 'CAUGHT: the comparator failed the wrong implementation in every case' : `MISSED: the comparator accepted the wrong implementation in ${total - caught} of ${total} cases`, detail: detail || null, evidence_class: 'NEGATIVE_CONTROL' });
 }
 {
   const cells = [...(REF.theory || []).filter((t) => t.p_mp > 1e-13 && t.p_mp < 0.4).map((t) => ({ id: t.id, db: t.ebn0_db, ph: t.phase_deg, p: t.p_mp })), ...(REF.extended || []).map((e) => ({ id: e.id, db: e.ebn0_db, ph: e.phase_deg, p: e.p_mp }))];
   let c = 0; for (const x of cells) if (Math.abs(B.berBpskPhase(x.db - 3, x.ph) - x.p) > 1e-13 && Math.abs(B.berBpskPhase(x.db - 3, x.ph) - x.p) / x.p > 1e-6) c++;
   nc('NC1a', 'R02.8', '3 dB noise-scaling error: p computed at Eb/N0 - 3 dB, compared with T1', c, cells.length);
-  const ph = cells.filter((x) => Math.abs(x.ph) > 0 && Math.abs(x.ph) < 90 && x.p > 1e-300); let c2 = 0, c3 = 0;
-  for (const x of ph) { const g = 10 ** (x.db / 10), a = x.ph * Math.PI / 180; if (Math.abs(0.5 * erfc(Math.sqrt(g) * Math.cos(a) ** 2) - x.p) > 1e-13 + 1e-6 * x.p) c2++; if (Math.abs(0.5 * erfc(Math.sqrt(g) * Math.sin(a)) - x.p) > 1e-13 + 1e-6 * x.p) c3++; }
-  nc('NC2a', 'R02.8', 'wrong phase factor: cos^2(phi) instead of cos(phi) in the erfc argument', c2, ph.length); nc('NC2b', 'R02.8', 'wrong phase factor: sin(phi) instead of cos(phi)', c3, ph.length);
+  const ph = cells.filter((x) => Math.abs(x.ph) > 0 && Math.abs(x.ph) < 90 && x.p > 1e-300); let c2 = 0, c3 = 0, eq3 = 0;
+  // sin(phi) and cos(phi) are the same number at 45 degrees (and 225, ...): the wrong code is then not wrong, an equivalent mutant that no comparator can tell apart.
+  // Decided from the angle alone, before any comparison, and listed in the control's detail (added 2026-12-27 after the held-out run, see VALIDATION_PLAN section 8).
+  for (const x of ph) {
+    if (Math.abs(Math.sin(x.ph * Math.PI / 180) - Math.cos(x.ph * Math.PI / 180)) < 1e-12) { eq3++; continue; } const g = 10 ** (x.db / 10), a = x.ph * Math.PI / 180; if (Math.abs(0.5 * erfc(Math.sqrt(g) * Math.cos(a) ** 2) - x.p) > 1e-13 + 1e-6 * x.p) c2++; if (Math.abs(0.5 * erfc(Math.sqrt(g) * Math.sin(a)) - x.p) > 1e-13 + 1e-6 * x.p) c3++; }
+  nc('NC2a', 'R02.8', 'wrong phase factor: cos^2(phi) instead of cos(phi) in the erfc argument', c2, ph.length); nc('NC2b', 'R02.8', 'wrong phase factor: sin(phi) instead of cos(phi)', c3, ph.length - eq3, eq3 ? `${eq3} cell(s) at phi = 45 degrees excluded as equivalent: sin(phi) = cos(phi) there, so the wrong code gives the right number` : null);
   const st = REF.stress || []; let c4 = 0; for (const s of st) if (!(0 === s.p_mp) && Math.abs(0 - s.p_mp) / s.p_mp > 0.5) c4++;
   nc('NC3', 'R02.8', 'a zero error count taken as an exact BER of 0 (compared with the theoretical p > 0 of the stress cells)', c4, st.length);
-  const ub = (REF.upper_bounds || []).filter((u) => u.k > 0 && u.k < u.N); let c5 = 0, c6 = 0, equivalent = 0, n5 = 0;
+  const ub = (REF.upper_bounds || []).filter((u) => u.k > 0 && u.k < u.N); let c5 = 0, c6 = 0, equivalent = 0, n5 = 0, n6 = 0, eq6 = 0;
   for (const u of ub) {
     const p = u.k / u.N, wrong = Math.min(1, p + 1.959963984540054 * Math.sqrt(p * (1 - p) / u.N));
     if (u.confidence === 0.95) { if (wrong === u.wald) equivalent++; else { n5++; if (Math.abs(wrong - u.wald) / u.wald > 1e-12) c5++; } }      // when both z give the clamped value 1 the wrong code is indistinguishable (an equivalent mutant)
-    const wrongC = B.exactUpper(u.k, u.N, Math.min(0.9999, u.confidence + 0.02)); if (Math.abs(wrongC - u.exact) / u.exact > 1e-9) c6++;
+    // the control clamps the wrong confidence to 0.9999; for a case already at 0.9999 the wrong code is the right code (an equivalent mutant), decided from the confidence alone
+    if (u.confidence >= 0.9999) { eq6++; continue; }
+    n6++; const wrongC = B.exactUpper(u.k, u.N, Math.min(0.9999, u.confidence + 0.02)); if (Math.abs(wrongC - u.exact) / u.exact > 1e-9) c6++;
   }
   nc('NC4', 'R02.8', 'two-sided z = 1.96 used for a one-sided 95 % Wald bound', c5, n5, equivalent ? `${equivalent} row(s) excluded as equivalent: the Wald bound is clamped to 1 for either z, so no comparator could tell the two apart` : null);
-  nc('NC5', 'R02.8', 'wrong confidence level: the exact bound at confidence + 0.02', c6, ub.length);
+  nc('NC5', 'R02.8', 'wrong confidence level: the exact bound at confidence + 0.02', c6, n6, eq6 ? `${eq6} case(s) at confidence 0.9999 excluded as equivalent: the control cannot raise the confidence above 0.9999, so its wrong code equals the right code` : null);
   const fx = BITS.fixtures.filter((f) => f.symbols > 8); let c7 = 0;
   for (const f of fx) {
     // corrupt ONE noise sample so that the decision at the middle symbol is forced to the opposite value (y = -d), then replay and compare exactly
@@ -285,7 +290,7 @@ async function fullTier() {
   const run = { schema_version: 'commslab.ber.run/1', run_id: runId, set: SET, tier: TIER, command: `node validation/scripts/run_ber_validation.mjs --set ${SET} --tier ${TIER}`, started_utc: timestamp, elapsed_ms: Date.now() - t0,
     revision_id: revision, working_tree_dirty: dirty.length > 0, dirty_files: dirty, node: process.version, platform: `${process.platform} ${process.arch}`, input_digests: digests,
     reference_provenance: REF.provenance, family_wise: REF.family_wise, counts: { rows: rows.length, PASS: count('PASS'), FAIL: count('FAIL'), NOT_APPLICABLE: count('NOT_APPLICABLE'), INCONCLUSIVE: count('INCONCLUSIVE'), NOT_RUN: count('NOT_RUN') },
-    negative_controls: { total: negatives.length, caught: negatives.filter((n) => n.decision === 'PASS').length, missed: missed.length }, by_requirement: byReq, largest_residual_to_tolerance_ratio: Object.fromEntries(Object.entries(worst).sort((a, b) => b[1].ratio - a[1].ratio).slice(0, 12)),
+    negative_controls: { total: negatives.length, caught: negatives.filter((n) => n.decision === 'PASS').length, missed: missed.length, not_exercised: negatives.filter((n) => n.decision === 'NOT_APPLICABLE').length }, by_requirement: byReq, largest_residual_to_tolerance_ratio: Object.fromEntries(Object.entries(worst).sort((a, b) => b[1].ratio - a[1].ratio).slice(0, 12)),
     first_failures: failed.slice(0, 20).map((r) => ({ case_id: r.case_id, criterion: r.criterion_id, quantity: r.quantity, reason: r.reason })), exit_code: failed.length || missed.length ? 1 : 0 };
   const csvCell = (v) => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const cols = ['case_id', 'requirement_id', 'criterion_id', 'quantity', 'units', 'revision_id', 'reference_revision', 'replicate_id', 'configured_inputs', 'reference_outputs', 'application_outputs', 'signed_residual', 'abs_residual', 'tolerance', 'tolerance_kind', 'uncertainty_basis', 'decision', 'reason', 'evidence_class', 'seed', 'raw_file_digest', 'timestamp'];
@@ -296,7 +301,7 @@ async function fullTier() {
   fs.writeFileSync(path.join(outDir, 'run.json'), JSON.stringify(run, null, 1) + '\n');
   const sums = fs.readdirSync(outDir).filter((f) => f !== 'SHA256SUMS').sort().map((f) => `${sha256File(path.join(outDir, f))}  ${f}`);
   fs.writeFileSync(path.join(outDir, 'SHA256SUMS'), sums.join('\n') + '\n');
-  console.log(`BER validation ${SET}/${TIER}: ${rows.length} rows  PASS ${run.counts.PASS}  FAIL ${run.counts.FAIL}  N/A ${run.counts.NOT_APPLICABLE};  negative controls ${run.negative_controls.caught}/${run.negative_controls.total} caught;  ${run.elapsed_ms} ms`);
+  console.log(`BER validation ${SET}/${TIER}: ${rows.length} rows  PASS ${run.counts.PASS}  FAIL ${run.counts.FAIL}  N/A ${run.counts.NOT_APPLICABLE};  negative controls ${run.negative_controls.caught}/${run.negative_controls.total} caught${run.negative_controls.not_exercised ? ', ' + run.negative_controls.not_exercised + ' not exercised' : ''};  ${run.elapsed_ms} ms`);
   for (const f of run.first_failures) console.log(`  FAIL ${f.case_id} [${f.criterion}] ${f.quantity}: ${f.reason}`);
   for (const n of missed) console.log(`  MISSED negative control ${n.id}: ${n.meaning}`);
   console.log('wrote ' + path.relative(ROOT, outDir));
