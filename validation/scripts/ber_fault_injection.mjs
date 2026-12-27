@@ -15,9 +15,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name, dflt) => { const i = process.argv.indexOf('--' + name); return i < 0 ? dflt : process.argv[i + 1]; };
 const only = (arg('only', '') || '').split(',').filter(Boolean);
-const ENGINE = fs.readFileSync(path.join(ROOT, 'src/engine/ber-validation.js'), 'utf8');
+const SRC = (f) => fs.readFileSync(path.join(ROOT, 'src/engine', f), 'utf8');
+const DEFAULT_FILE = 'ber-validation.js', DEFAULT_TESTS = ['tests/engine/ber-validation.test.js'];
 
-/** id, what the defect models, [old, new] replacement (old must occur exactly once), channels that are expected to be able to see it. */
+/** id, what the defect models, [old, new] replacement (old must occur exactly once), `file` (default ber-validation.js), `tests` (default the engine test file), `full` (also run the full-tier simulation runner). */
 const MUTANTS = [
   { id: 'M01', what: 'noise variance 1/gamma instead of 1/(2 gamma) (the 3 dB error), in the noise scale used by the simulator and by decideBlock', full: true,
     edit: ['Math.sqrt(1 / (2 * ebn0DbToGamma(ebn0Db)))', 'Math.sqrt(1 / ebn0DbToGamma(ebn0Db))'] },
@@ -39,17 +40,34 @@ const MUTANTS = [
   { id: 'M17', what: 'simulated decision made on the wrong side (error when y > 0 for s = +1)', full: true, edit: ['if (s > 0 ? y < 0 : y >= 0) errors++;', 'if (s > 0 ? y > 0 : y <= 0) errors++;'] },
   { id: 'M18', what: 'a run that is cancelled still reports status complete', edit: ["out.status = 'cancelled';", "out.status = 'complete';"] },
   { id: 'M19', what: 'seed ignored: every run uses seed 1', full: true, edit: ['usedSeed = seed === undefined ? generateSeed() : finiteNumber(seed, \'seed\')', 'usedSeed = 1'] },
+  { id: 'P01', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'manifest digest leaves out the configurations', edit: ['const { digest, frozen, sign_off, ...rest } = m; return rest;', 'const { digest, frozen, sign_off, configurations, ...rest } = m; return rest;'] },
+  { id: 'P02', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'uniform distribution divisor 2 instead of sqrt(3)', edit: ['uniform: Math.sqrt(3)', 'uniform: 2'] },
+  { id: 'P03', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'FAIL only when the measurement is above the zone (better-than-ideal not detected)', edit: ['M.lo > Z.hi || M.hi < Z.lo ? \'FAIL\' : \'INCONCLUSIVE\';\n  if (decision === \'PASS\' && gates.length)', 'M.lo > Z.hi ? \'FAIL\' : \'INCONCLUSIVE\';\n  if (decision === \'PASS\' && gates.length)'] },
+  { id: 'P04', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'the implementation-loss allowance is not applied to the acceptance zone', edit: ['hi: pred.mc.hiWithLoss }', 'hi: pred.mc.hi }'] },
+  { id: 'P05', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'two-sided exact interval uses alpha instead of alpha/2 at the lower end', edit: ['betaQuantile(alpha / 2, k, N - k + 1)', 'betaQuantile(alpha, k, N - k + 1)'] },
+  { id: 'P06', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'the missing-block gate is switched off', edit: ['if (missingFraction > maxMiss) {', 'if (false) {'] },
+  { id: 'P07', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'a block with the wrong number of decisions is accepted', edit: ['if (decisions !== cfg.N) {', 'if (false) {'] },
+  { id: 'P08', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'the alignment offset is ignored when counting bit errors', edit: ['rx.charCodeAt(i + off)', 'rx.charCodeAt(i)'] },
+  { id: 'P09', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'dispersion check uses B degrees of freedom instead of B - 1', edit: ['df = blocks - 1, lo = chiSquareQuantile', 'df = blocks, lo = chiSquareQuantile'] },
+  { id: 'P10', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'dispersion measured around the model mean instead of the observed mean', edit: ['(k - kbar) ** 2 / v', '(k - N * pred.nominalP) ** 2 / v'] },
+  { id: 'P11', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'synthetic data can be classified as measured when traceability fields are present', edit: ["if (acq.data_origin === 'SYNTHETIC') evidence = EVIDENCE.SYNTHETIC;", "if (false) evidence = EVIDENCE.SYNTHETIC;"] },
+  { id: 'P12', file: 'ber-protocol.js', tests: ['tests/engine/ber-protocol.test.js'], what: 'an excluded block is accepted under a rule the manifest does not define', edit: ['if (!rules.has(r.rule_id)) problems.push', 'if (false) problems.push'] },
+  { id: 'R01', file: 'ber-records.js', tests: ['tests/engine/ber-records.test.js'], what: 'the raw digest leaves out N', edit: ['c.ebn0Db, c.phaseDeg, c.N, c.blocksPlanned,', 'c.ebn0Db, c.phaseDeg, c.blocksPlanned,'] },
+  { id: 'R02', file: 'ber-records.js', tests: ['tests/engine/ber-records.test.js'], what: 'a stored analysis that disagrees with the counts is not reported', edit: ['if (rec.analysis && analysis && !same(rec.analysis, analysis))', 'if (false)'] },
+  { id: 'R03', file: 'ber-records.js', tests: ['tests/engine/ber-records.test.js'], what: 'a record that claims to be measured is accepted by the simulator importer', edit: ["if (rec.data_origin !== 'SIMULATED') throw", "if (false) throw"] },
+  { id: 'R04', file: 'ber-records.js', tests: ['tests/engine/ber-records.test.js'], what: 'a block with fewer decisions than N is accepted', edit: ['if (b.decisionsEvaluated !== cfg.N) throw', 'if (false) throw'] },
+  { id: 'H01', file: 'hash.js', tests: ['tests/engine/hash.test.js'], what: 'SHA-256 rotation constant wrong in sigma1 (19 -> 18)', edit: ['rotr(W[t - 2], 17) ^ rotr(W[t - 2], 19)', 'rotr(W[t - 2], 17) ^ rotr(W[t - 2], 18)'] },
   { id: 'M20', what: 'exact coverage counts the lower tail instead of the upper (cum > alpha)', edit: ['if (jExact === Infinity && cum >= alpha)', 'if (jExact === Infinity && cum > 1 - alpha)'] },
 ];
 
-function mirror(dir, mutated) {
+function mirror(dir, mutated, file) {
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'src/engine'), path.join(dir, 'src/engine'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'src/engine/ber-validation.js'), mutated);
+  fs.writeFileSync(path.join(dir, 'src/engine', file), mutated);
   for (const f of ['package.json', 'vite.config.js']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
   fs.mkdirSync(path.join(dir, 'tests/engine'), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, 'tests/engine/ber-validation.test.js'), path.join(dir, 'tests/engine/ber-validation.test.js'));
+  for (const t of fs.readdirSync(path.join(ROOT, 'tests/engine')).filter((x) => /^(ber-.*|hash)\.test\.js$/.test(x))) fs.copyFileSync(path.join(ROOT, 'tests/engine', t), path.join(dir, 'tests/engine', t));
   fs.mkdirSync(path.join(dir, 'validation/scripts'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'validation/scripts/run_ber_validation.mjs'), path.join(dir, 'validation/scripts/run_ber_validation.mjs'));
   for (const d of ['validation/cases', 'validation/reference_cases', 'validation/reference']) { fs.mkdirSync(path.dirname(path.join(dir, d)), { recursive: true }); fs.symlinkSync(path.join(ROOT, d), path.join(dir, d)); }
@@ -63,14 +81,14 @@ async function main() {
   try {
     const cases = [{ id: 'M00', what: 'control: the unmutated engine (must NOT be detected)', edit: null }, ...MUTANTS].filter((m) => !only.length || only.includes(m.id) || m.id === 'M00');
     for (const m of cases) {
-      let src = ENGINE;
+      const file = m.file || DEFAULT_FILE; let src = SRC(file);
       if (m.edit) { const n = src.split(m.edit[0]).length - 1; if (n !== 1) { results.push({ id: m.id, what: m.what, status: 'INVALID', reason: `the text to replace occurs ${n} times, not once` }); continue; } src = src.replace(m.edit[0], () => m.edit[1]); }
-      const dir = path.join(tmpBase, m.id); mirror(dir, src);
+      const dir = path.join(tmpBase, m.id); mirror(dir, src, file);
       const channels = {};
-      const unit = run('npx', ['vitest', 'run', 'tests/engine/ber-validation.test.js', '--reporter=dot'], dir, 300000);
+      const unit = run('npx', ['vitest', 'run', ...(m.tests || DEFAULT_TESTS), '--reporter=dot'], dir, 300000);
       channels.unit_tests = { detected: unit.code !== 0, failed: (unit.out.match(/(\d+) failed/) || [])[1] ? Number(unit.out.match(/(\d+) failed/)[1]) : 0 };
-      const quick = run('node', ['validation/scripts/run_ber_validation.mjs', '--set', 'development', '--tier', 'quick', '--out', path.join(dir, 'out-quick')], dir, 300000);
-      channels.runner_quick = { detected: quick.code !== 0, exit: quick.code, first: (quick.out.split('\n').find((l) => /FAIL|MISSED/.test(l)) || '').slice(0, 200) };
+      const quick = (file !== DEFAULT_FILE) ? { code: null, out: '' } : run('node', ['validation/scripts/run_ber_validation.mjs', '--set', 'development', '--tier', 'quick', '--out', path.join(dir, 'out-quick')], dir, 300000);
+      channels.runner_quick = file !== DEFAULT_FILE ? { detected: false, exit: null, first: 'not applicable: the runner does not import this module' } : { detected: quick.code !== 0, exit: quick.code, first: (quick.out.split('\n').find((l) => /FAIL|MISSED/.test(l)) || '').slice(0, 200) };
       if (m.full || m.id === 'M00') { const full = run('node', ['validation/scripts/run_ber_validation.mjs', '--set', 'development', '--tier', 'full', '--out', path.join(dir, 'out-full')], dir, 590000); channels.runner_full = { detected: full.code !== 0, exit: full.code, first: (full.out.split('\n').find((l) => /FAIL|MISSED/.test(l)) || '').slice(0, 200) }; }
       const detected = Object.values(channels).some((c) => c.detected);
       results.push({ id: m.id, what: m.what, status: m.id === 'M00' ? (detected ? 'CONTROL_FAILED' : 'CONTROL_OK') : detected ? 'DETECTED' : 'SURVIVED', channels });
