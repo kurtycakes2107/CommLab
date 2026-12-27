@@ -1,0 +1,123 @@
+[
+ {
+  "id": "NC1a",
+  "requirement": "R02.8",
+  "description": "3 dB noise-scaling error: p computed at Eb/N0 - 3 dB, compared with T1",
+  "caught": 25,
+  "total": 25,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC2a",
+  "requirement": "R02.8",
+  "description": "wrong phase factor: cos^2(phi) instead of cos(phi) in the erfc argument",
+  "caught": 23,
+  "total": 23,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC2b",
+  "requirement": "R02.8",
+  "description": "wrong phase factor: sin(phi) instead of cos(phi)",
+  "caught": 17,
+  "total": 23,
+  "decision": "FAIL",
+  "meaning": "MISSED: the comparator accepted the wrong implementation in 6 of 23 cases",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC3",
+  "requirement": "R02.8",
+  "description": "a zero error count taken as an exact BER of 0 (compared with the theoretical p > 0 of the stress cells)",
+  "caught": 0,
+  "total": 0,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC4",
+  "requirement": "R02.8",
+  "description": "two-sided z = 1.96 used for a one-sided 95 % Wald bound",
+  "caught": 0,
+  "total": 0,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": "1 row(s) excluded as equivalent: the Wald bound is clamped to 1 for either z, so no comparator could tell the two apart",
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC5",
+  "requirement": "R02.8",
+  "description": "wrong confidence level: the exact bound at confidence + 0.02",
+  "caught": 3,
+  "total": 4,
+  "decision": "FAIL",
+  "meaning": "MISSED: the comparator accepted the wrong implementation in 1 of 4 cases",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC6",
+  "requirement": "R01.7",
+  "description": "one corrupted noise sample forcing one decision to flip: the exact comparator must report exactly that one mismatch in every fixture",
+  "caught": 2,
+  "total": 2,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC7",
+  "requirement": "R01.7",
+  "description": "wrong tie convention (sign(0) = -1): the tie fixture must fail",
+  "caught": 1,
+  "total": 1,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC1b",
+  "requirement": "R02.8",
+  "description": "3 dB noise-scaling error in the SIMULATION (Eb/N0 - 3 dB), pooled count tested against the correct interval, first three cells with >= 1000 expected pooled errors",
+  "caught": 2,
+  "total": 2,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC2c",
+  "requirement": "R02.8",
+  "description": "wrong phase factor in the SIMULATION (phi' with cos phi' = cos^2 phi), same cells that have a phase offset",
+  "caught": 1,
+  "total": 1,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": null,
+  "evidence_class": "NEGATIVE_CONTROL"
+ },
+ {
+  "id": "NC8",
+  "requirement": "R02.8",
+  "description": "empty blocks omitted: the BER from the non-empty blocks only, tested against the pooled interval, in the simulated cells where the effect is larger than the interval",
+  "caught": 1,
+  "total": 1,
+  "decision": "PASS",
+  "meaning": "CAUGHT: the comparator failed the wrong implementation in every case",
+  "detail": "not applicable (listed, not hidden): HO-EXT-8p5dB-22p5deg: no empty block was observed, so the wrong estimator equals the right one | HO-EXT-9p5dB-10deg: the wrong estimate's expectation 201.0 lies inside the interval [120,204] (effect 25.1 %) | HO-EXT-11p5dB-45deg: no empty block was observed, so the wrong estimator equals the right one | HO-EXT-5dB-0deg: no empty block was observed, so the wrong estimator equals the right one",
+  "evidence_class": "NEGATIVE_CONTROL"
+ }
+]
