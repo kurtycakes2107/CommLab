@@ -10,8 +10,8 @@
   "scikit-rf": "2.3.0",
   "note": "Values are produced by the libraries above, not typed in. The JavaScript engine is never imported."
  },
- "ranAt": "2026-12-27T07:22:24.080Z",
- "ms": 219,
+ "ranAt": "2026-12-27T07:41:00.083Z",
+ "ms": 216,
  "random": "the statistical cases use fixed seeds (named in each case), so a run gives the same numbers every time; every other case is deterministic",
  "total": 54,
  "passed": 54,

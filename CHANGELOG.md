@@ -2,6 +2,31 @@
 
 Format: newest first. "v34" is the single-file build handed over from Claude Cowork (`legacy/commslab-v34.html`).
 
+## Unreleased (BER validation): coherent BPSK/AWGN bit-error validation workspace, protocol and evidence (engine 1.4.0)
+
+Everything here is **simulated or synthetic. No physical measurement has been made; gate G5 is NOT_RUN.** The account, the requirement status table and the numbers are in `docs/validation/VALIDATION_REPORT.md`.
+
+### Added
+* **Module 16, "BER validation" panel** (`src/tools/ber-validation-panel.js`, `src/engine/ber-validation.js`, `ber-records.js`, `hash.js`): a seeded, bit-level, fixed-N experiment for uncoded coherent BPSK in real AWGN with a constant phase offset. Per block the error count (zero-error blocks kept), one-sided Wald, Wilson and exact upper bounds with the z of the chosen confidence (never 1.96), the exact coverage of those bounds, N_detect and N_min, a log plot with a downward marker at the upper bound for every block with no error, export of every block at full precision (JSON, CSV) and re-import with a SHA-256 check. Runs in cancellable chunks on the main thread (not a Web Worker); an unseeded run records the seed it drew; a cancelled block is kept and not counted. An in-page comparison with the independent Python reference compares 231 values.
+* **Independent references and frozen criteria** (`validation/reference/ber/`, `validation/cases/ber/`, `validation/reference_cases/ber-*`, `docs/validation/VALIDATION_PLAN.md`): each reference value comes from two or three routes (SciPy, 60-digit mpmath, a root finder on the binomial tail); the acceptance criteria T1–T12 were committed before any production comparison and never changed.
+* **Comparison runner, case ledger, negative controls** (`validation/scripts/run_ber_validation.mjs`): 1,380 comparisons on the development set, 11 deliberately wrong implementations that must fail, results with checksums under `validation/results/ber/`. **Fault-injection harness** (`ber_fault_injection.mjs`): 37 faults added one at a time to a copy of the code, all detected (it found seven missing checks, which were added without loosening a tolerance).
+* **Baseband/SDR acquisition protocol** (`src/engine/ber-protocol.js`, `validation/scripts/ber_protocol_cli.mjs`, `docs/validation/LAB_PROTOCOL.md`, `UNCERTAINTY_BUDGET.md`, `DATA_DICTIONARY.md`, four JSON Schemas in `validation/schemas/`): manifest freeze with a canonical digest and a person's sign-off, an importer that keeps excluded and missing blocks with reasons and verifies raw-file checksums, an uncertainty budget propagated by seeded Monte Carlo, and a PASS / FAIL / INCONCLUSIVE rule with gates. Exercised with SYNTHETIC data only; the evidence class of synthetic data can never become MEASURED_LAB.
+* A registry entry (`ber-validation`, engine 1.4.0), a CI job `ber-validation` (quick and full tiers and the dry run), `ajv` as a development dependency for the schema tests.
+
+### Findings (details in the report, section 8)
+* The existing seeded Monte Carlo uses `mulberry32` (32-bit state), whose streams for some seed pairs are the same sequence shifted. **Not changed** (existing behaviour); the new engine uses independent hashed streams. ln P(K = 0) lost digits for phase offsets beyond 90°, `Math.cos` gave 6e−17 at 90°, and the reference generator itself had a tie defect in N_detect (corrected, fixtures regenerated, the first ones kept in git). My own decision rule measured dispersion around the wrong mean (corrected after three of my tests failed).
+
+### The held-out set
+Evaluated once: 386 comparisons PASS, 0 FAIL, and the run **exited 1** because two negative controls reported "missed" on equivalent mutants (sin φ = cos φ at 45°; a case at confidence 0.9999). The runner's control definitions were then corrected and the held-out set was **not** run again; no claim is made that the corrected runner exits 0 on it.
+
+### Not done
+* Gate G5 (a physical measurement): NOT_RUN; the prerequisites are in `docs/validation/LAB_PROTOCOL.md`.
+* R02.7 is partial: the screen does not say that stopping at the first k errors has no fixed-N confidence.
+* No Web Worker; correlated components in the uncertainty budget; the older Digital Lab BER tab and the Es/N0 shortcut are unchanged.
+
+### Checks (revision 1a3db8e)
+457 unit tests in 26 files (baseline 356 in 20), 38 browser checks (baseline 35), 7 data checks, 54/54 engine cases (626 values), the v34 equivalence run with no new mask.
+
 ## Unreleased (P1-4e): the four decisions on the P1-4c and P1-4d findings (engine 1.3.4; `lab-dt` and `lab-sa` 1.0.1)
 
 You decided each of these when I asked; all four were the option I recommended.
