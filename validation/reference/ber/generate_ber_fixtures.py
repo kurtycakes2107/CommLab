@@ -12,6 +12,7 @@ Writes: ber-reference-<role>.json and ber-bit-fixtures-<role>.json. Deterministi
 Run:  python generate_ber_fixtures.py <manifest.json> <reference-output.json> <bit-fixture-output.json>
 """
 import json, sys, os, hashlib, math, datetime, platform, re
+from fractions import Fraction
 import numpy as np
 import mpmath as mp
 import scipy
@@ -234,7 +235,7 @@ def coverage_record(case, N, alpha, family_level):
     }
 
 
-def detect_size(p, alpha):
+def detect_size(p, alpha, exact_inputs=None):
     """smallest integer n with (1-p)^n <= alpha  (P(at least one error in n independent decisions) >= 1 - alpha); exact in mpmath, neighbours checked"""
     p = D(p)
     alpha = D(alpha)
@@ -245,11 +246,28 @@ def detect_size(p, alpha):
     r = mp.log(alpha) / mp.log(1 - p)
     n = int(mp.ceil(r))
     n = max(n, 1)
-    while (1 - p) ** n > alpha:                                           # neighbours, exactly, in 60 digits
+    while (1 - p) ** n > alpha:                                           # neighbours in 60 digits
         n += 1
     while n > 1 and (1 - p) ** (n - 1) <= alpha:
         n -= 1
+    if n <= 3000 and exact_inputs is not None:
+        # a decimal tie ((1 - p)^n = alpha exactly, e.g. p = 0.9 and confidence 0.99 at n = 2) cannot be decided by 60-digit binary arithmetic, whose
+        # rounding of 0.9 and 0.99 is unrelated; rational arithmetic on the decimals typed decides it exactly
+        pf, af = exact_inputs
+        while (1 - pf) ** n > af:
+            n += 1
+        while n > 1 and (1 - pf) ** (n - 1) <= af:
+            n -= 1
     return n, float(np.ceil(np.log(float(alpha)) / np.log1p(-float(p))))
+
+
+def ratio_is_tie(p, alpha):
+    """True when ln(alpha)/ln(1-p) is a whole number to 40 digits: the inequality then holds with equality at that n, and a double cannot decide it"""
+    p, alpha = D(p), D(alpha)
+    if p == 0 or p == 1:
+        return False
+    r = mp.log(alpha) / mp.log(1 - p)
+    return bool(abs(r - mp.nint(r)) < mp.mpf(10) ** -40)
 
 
 def min_n_zero_count(target, conf):
@@ -318,9 +336,10 @@ def sizing_records(spec):
                                             'note': 'the smallest N for which a ZERO observed count gives a one-sided upper bound <= target (design of the upper bound)'})
     for c in spec['detect_confidences']:
         for p in spec['detect_p']:
-            n, n_np = detect_size(p, 1 - c)
+            n, n_np = detect_size(p, 1 - D(c), (Fraction(repr(p)), 1 - Fraction(repr(c))))     # alpha from the DECIMAL confidence; exact rationals decide ties
+            tie = ratio_is_tie(p, 1 - D(c))
             out['detect'].append({'p': p, 'confidence': c, 'n_detect': n, 'n_detect_numpy_ceil': n_np,
-                                  'infeasible': n is None,
+                                  'infeasible': n is None, 'exact_tie': tie,
                                   'note': 'N_detect = ceil(ln(alpha)/ln(1-p)): P(at least one error in N independent decisions at true p) >= confidence. Not the same as N_min.'})
     return out
 
