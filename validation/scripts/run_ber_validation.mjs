@@ -205,10 +205,19 @@ function nc(id, requirement, description, caught, total, detail) {
 async function simulateCell(c, ebn0Db, phaseDeg, blocks, seed) {
   const run = await B.runBlocks({ ebn0Db, phaseDeg, N: c.N, blocks, seed, yieldFn }); return run;
 }
+/** Every planned block is kept, every block evaluated all N decisions, and the run is complete: a run that drops empty blocks or stops early cannot pass. */
+function completeness(id, run, c) {
+  const okBlocks = run.status === 'complete' && run.blocks.length === c.blocks && run.blocks.every((b) => b.complete && b.decisionsEvaluated === c.N);
+  const okTotal = run.decisionsEvaluated === c.blocks * c.N && run.blocks.reduce((s2, b) => s2 + b.errors, 0) === run.errors;
+  row({ case_id: id, requirement: 'R03.2', criterion: 'completeness', quantity: 'all planned blocks retained (empty ones included), each with N decisions; totals consistent', units: 'decisions',
+    inputs: { blocks: c.blocks, N: c.N }, app: { status: run.status, blocks_retained: run.blocks.length, decisions: run.decisionsEvaluated, empty_blocks: run.blocks.filter((b) => b.errors === 0).length }, ref: { blocks: c.blocks, decisions: c.blocks * c.N },
+    residual: run.decisionsEvaluated - c.blocks * c.N, tol: 0, tolKind: 'exact', decision: okBlocks && okTotal ? 'PASS' : 'FAIL', seed: c.master_seed, evidence: 'APP_NUMERICAL' });
+}
 async function fullTier() {
   // Appendix A: bit-level pooled counts against the manuscript's 99.9 % exact binomial prediction interval, plus the binomial adapter (a separate experiment)
   for (const a of REF.appendix_a || []) {
     const c = manifest.cases.appendix_a.find((x) => x.id === a.id), s = Date.now(), run = await simulateCell(c, c.ebn0_db, 0, c.blocks, c.master_seed);
+    completeness(a.id, run, c);
     const [lo, hi] = a.pooled_interval_0p999, inside = run.errors >= lo && run.errors <= hi, seedAd = c.master_seed;
     simulations.push({ id: a.id, kind: 'appendix_a_bit_level', ebn0_db: c.ebn0_db, phase_deg: 0, N: c.N, blocks: c.blocks, seed: c.master_seed, decisions_evaluated: run.decisionsEvaluated, pooled_errors: run.errors, per_block_errors: run.blocks.map((b) => b.errors), elapsed_ms: Date.now() - s, evidence_class: 'APP_NUMERICAL', status: run.status });
     row({ case_id: a.id, requirement: 'R01.8', criterion: 'statistical (manuscript Appendix A)', quantity: 'pooled errors in 100 blocks x 100,000 bit-level decisions', units: 'errors', inputs: { ebn0_db: c.ebn0_db, N: c.N, blocks: c.blocks }, app: { pooled_errors: run.errors, decisions: run.decisionsEvaluated, expected: a.pooled_expected }, ref: { interval_99p9: [lo, hi] },
@@ -222,6 +231,7 @@ async function fullTier() {
   // the extended (or held-out) cells
   for (const e of REF.extended || []) {
     const c = manifest.cases.extended.find((x) => x.id === e.id), plan = e.simulation_plan, s = Date.now(), run = await simulateCell(c, c.ebn0_db, c.phase_deg, c.blocks, c.master_seed);
+    completeness(e.id, run, c);
     const K = run.blocks.map((b) => b.errors), empty = K.filter((k) => k === 0).length, mean = e.expected_errors_Np, v = mean * (1 - e.p_mp), disp = K.reduce((s2, k) => s2 + (k - mean) ** 2 / v, 0);
     const inPooled = run.errors >= plan.pooled_interval[0] && run.errors <= plan.pooled_interval[1], inEmpty = empty >= plan.empty_blocks_interval[0] && empty <= plan.empty_blocks_interval[1];
     simulations.push({ id: e.id, kind: 'extended_bit_level', ebn0_db: c.ebn0_db, phase_deg: c.phase_deg, N: c.N, blocks: c.blocks, seed: c.master_seed, decisions_evaluated: run.decisionsEvaluated, pooled_errors: run.errors, empty_blocks: empty, per_block_errors: K, dispersion_statistic: disp, elapsed_ms: Date.now() - s, evidence_class: 'APP_NUMERICAL', status: run.status, theoretical_p: run.theoreticalP, expected_pooled: plan.pooled_expected });
