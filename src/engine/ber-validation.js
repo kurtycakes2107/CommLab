@@ -408,6 +408,11 @@ export function createBlockSimulator({ ebn0Db, phaseDeg, N, seed, block = 0 }) {
     snapshot() { return { decisionsEvaluated: done, errors }; },
   };
 }
+/** A warning (or null) when the Gaussian generator cannot represent the error probability at this Eb/N0 and phase (below MIN_SIMULABLE_P), so a run can only ever show zero errors. */
+export function simulabilityWarning(ebn0Db, phaseDeg) {
+  const p = berBpskPhase(ebn0Db, phaseDeg);
+  return p < MIN_SIMULABLE_P ? `The error probability here (${p === 0 ? 'below 1e-300' : p.toExponential(2)}) is below ${MIN_SIMULABLE_P.toExponential(0)}: the noise generator cannot produce a deviation beyond 8.57 standard deviations, so this simulation can only show zero errors. That says nothing about the true probability, which the formula gives.` : null;
+}
 /** Run one whole block synchronously. */
 export function simulateBlock(opts) {
   const sim = createBlockSimulator(opts);
@@ -427,7 +432,7 @@ export async function runBlocks({ ebn0Db, phaseDeg, N, blocks, seed, signal, onP
   const seedSource = seed === undefined ? 'generated' : 'given', usedSeed = seed === undefined ? generateSeed() : finiteNumber(seed, 'seed');
   const p = berBpskPhase(ebn0Db, phaseDeg), started = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const yielder = yieldFn || (() => new Promise((r) => setTimeout(r, 0)));
-  const out = { ebn0Db, phaseDeg, N, blocksPlanned: blocks, seed: usedSeed, seedSource, theoreticalP: p, blocks: [], cancelledBlock: null, status: 'complete', decisionsEvaluated: 0, errors: 0 };
+  const out = { ebn0Db, phaseDeg, N, blocksPlanned: blocks, seed: usedSeed, seedSource, theoreticalP: p, warnings: [simulabilityWarning(ebn0Db, phaseDeg)].filter(Boolean), blocks: [], cancelledBlock: null, status: 'complete', decisionsEvaluated: 0, errors: 0 };
   for (let b = 0; b < blocks; b++) {
     const sim = createBlockSimulator({ ebn0Db, phaseDeg, N, seed: usedSeed, block: b });
     while (!sim.finished) {

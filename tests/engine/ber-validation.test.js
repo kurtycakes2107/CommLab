@@ -338,5 +338,9 @@ describe('Gaps found by fault injection (docs/validation/VALIDATION_PLAN.md chan
     expect((await run(8, 30, 222)).blocks.map((b) => b.errors)).toEqual([206, 200, 208, 212]);
     expect((await run(10, 15, 333)).blocks.map((b) => b.errors)).toEqual([1, 3, 4, 0]);
   });
+  it('runBlocks warns when the error probability is below what the Gaussian generator can produce (1e-17), and does not otherwise', async () => {
+    const hot = await B.runBlocks({ ebn0Db: 8, phaseDeg: 0, N: 1000, blocks: 1, seed: 1, yieldFn: () => Promise.resolve() }), cold = await B.runBlocks({ ebn0Db: 26, phaseDeg: 0, N: 1000, blocks: 1, seed: 1, yieldFn: () => Promise.resolve() });
+    expect(hot.warnings).toEqual([]); expect(cold.warnings.length).toBe(1); expect(cold.warnings[0]).toMatch(/8\.57 standard deviations/); expect(cold.errors).toBe(0);
+    expect(B.simulabilityWarning(12, 0)).toBe(null); expect(B.simulabilityWarning(200, 0)).toMatch(/below 1e-300/);
+  });
 });
-

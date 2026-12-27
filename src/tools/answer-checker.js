@@ -7,6 +7,7 @@ import { DEP } from '../practice/problem-data.js';
 import { FORMS, F_INPUT } from '../reference/formula-data.js';
 import { Icon } from '../ui/primitives.js';
 import { EnginePanel } from './engine-regression-panel.js';
+import { BerValidationPanel } from './ber-validation-panel.js';
 import { useMemo, useState } from '../core/react-hooks.js';
 import { _asyncToGenerator, _objectSpread, _regeneratorRuntime, _slicedToArray } from '../core/helpers.js';
 
@@ -1600,5 +1601,5 @@ export function CheckerLimits() {
 export function CheckerLab() {
   return React.createElement("div", {
     className: "p-3 md:p-4 min-w-0 grid gap-4 grid-cols-[minmax(0,1fr)]"
-  }, React.createElement(CheckerRun, null), React.createElement(CheckerProof, null), React.createElement(CheckerLimits, null), React.createElement(EnginePanel, null));
+  }, React.createElement(CheckerRun, null), React.createElement(CheckerProof, null), React.createElement(CheckerLimits, null), React.createElement(EnginePanel, null), React.createElement(BerValidationPanel, null));
 }
